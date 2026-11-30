@@ -216,8 +216,18 @@ public class UserService {
                 .toList();
     }
 
+    /**
+     * Removes a lecturer from active departmental access without deleting
+     * the user row. Historical results and allocations retain their user link.
+     */
     public void delete(Long id) {
-        userRepository.deleteById(id);
+        User user = getById(id);
+        String role = user.getRole() == null ? "" : user.getRole().toUpperCase();
+        if (!List.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER").contains(role)) {
+            throw new IllegalArgumentException("Only lecturer accounts can be removed here.");
+        }
+        user.setActive(false);
+        userRepository.save(user);
     }
 
     public String authenticate(String identifier, String password) {
