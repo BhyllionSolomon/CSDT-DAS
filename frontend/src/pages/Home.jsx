@@ -353,11 +353,16 @@ function Home() {
                     </div>
 
                     <div className="mt-auto pt-4">
-                        <div className="pt-3 border-t theme-border flex justify-between items-center gap-3 text-[11px] theme-text-muted">
-                            <span><span className="sm:hidden">Kola Daisi University</span><span className="hidden sm:inline">Kola Daisi University · Ibadan, Nigeria</span></span>
-                            <a href={SIWES_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-medium" style={link}>
-                                SIWES <ExternalLink size={11} />
-                            </a>
+                        <div className="pt-3 border-t theme-border flex flex-col gap-1.5">
+                            <div className="flex justify-between items-center gap-3 text-[11px] theme-text-muted">
+                                <span><span className="sm:hidden">Kola Daisi University</span><span className="hidden sm:inline">Kola Daisi University · Ibadan, Nigeria</span></span>
+                                <a href={SIWES_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-medium" style={link}>
+                                    SIWES <ExternalLink size={11} />
+                                </a>
+                            </div>
+                            <p className="text-[10px] leading-relaxed theme-text-muted tracking-[0.01em]">
+                                Developed and contributed by Mr Solomon Korede Olagunju in support of the Department of Computing, Kola Daisi University.
+                            </p>
                         </div>
                     </div>
                 </section>
