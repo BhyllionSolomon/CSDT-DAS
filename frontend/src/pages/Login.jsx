@@ -116,12 +116,12 @@ function Login() {
                 {recoveryOpen && (
                     <div className="mt-5 border-t border-slate-200 pt-4">
                         <h2 className="font-semibold text-slate-800 mb-1">Reset your password</h2>
-                        <p className="text-xs text-slate-500 mb-3">Use your CSDT-DAS username. The verification code will be sent to the email address currently saved on your account.</p>
+                        <p className="text-xs text-slate-500 mb-3">Enter your CSDT-DAS username, staff email, or student matric number. The code goes to the email address saved on your account.</p>
                         {recoveryError && <div className="mb-3 rounded-md bg-red-50 text-red-700 px-3 py-2 text-xs">{recoveryError}</div>}
                         {recoveryMessage && <div className="mb-3 rounded-md bg-green-50 text-green-700 px-3 py-2 text-xs">{recoveryMessage}</div>}
                         {recoveryStep === 1 && (
                             <form onSubmit={sendRecoveryCode} className="space-y-3">
-                                <input value={recoveryId} onChange={(e) => setRecoveryId(e.target.value)} required placeholder="Your username"
+                                <input value={recoveryId} onChange={(e) => setRecoveryId(e.target.value)} required placeholder="Username, staff email or matric number"
                                        className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm" />
                                 <button disabled={recoveryBusy} className="w-full bg-slate-800 text-white rounded-md py-2 text-sm disabled:opacity-50">
                                     {recoveryBusy ? 'Sending…' : 'Send verification code'}
