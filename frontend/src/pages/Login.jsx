@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { requestPasswordReset, confirmPasswordReset } from '../services/authService'
 
 function Login() {
     const { login } = useAuth()
@@ -10,6 +11,38 @@ function Login() {
     const [password, setPassword] = useState('')
     const [error, setError] = useState(null)
     const [submitting, setSubmitting] = useState(false)
+    const [recoveryOpen, setRecoveryOpen] = useState(false)
+    const [recoveryStep, setRecoveryStep] = useState(1)
+    const [recoveryId, setRecoveryId] = useState('')
+    const [recoveryCode, setRecoveryCode] = useState('')
+    const [newPassword, setNewPassword] = useState('')
+    const [recoveryMessage, setRecoveryMessage] = useState('')
+    const [recoveryError, setRecoveryError] = useState('')
+    const [recoveryBusy, setRecoveryBusy] = useState(false)
+
+    async function sendRecoveryCode(e) {
+        e.preventDefault()
+        setRecoveryError(''); setRecoveryMessage(''); setRecoveryBusy(true)
+        try {
+            await requestPasswordReset(recoveryId.trim())
+            setRecoveryStep(2)
+            setRecoveryMessage('If the account is active, a 6-digit code has been sent to the email address saved on the account. Check your inbox and spam folder.')
+        } catch (err) {
+            setRecoveryError(err.response?.data?.message || 'We could not send the code. Please try again.')
+        } finally { setRecoveryBusy(false) }
+    }
+
+    async function finishRecovery(e) {
+        e.preventDefault()
+        setRecoveryError(''); setRecoveryMessage(''); setRecoveryBusy(true)
+        try {
+            await confirmPasswordReset(recoveryId.trim(), recoveryCode.trim(), newPassword)
+            setRecoveryMessage('Your password has been reset. You can now sign in with your new password.')
+            setRecoveryStep(3)
+        } catch (err) {
+            setRecoveryError(err.response?.data?.message || 'The code could not be verified. Request a new code and try again.')
+        } finally { setRecoveryBusy(false) }
+    }
 
     async function handleSubmit(e) {
         e.preventDefault()
@@ -72,6 +105,49 @@ function Login() {
                         {submitting ? 'Signing in…' : 'Sign In'}
                     </button>
                 </form>
+
+                <div className="mt-4 text-center">
+                    <button type="button" onClick={() => { setRecoveryOpen(!recoveryOpen); setRecoveryStep(1); setRecoveryError(''); setRecoveryMessage('') }}
+                            className="text-sm font-medium text-blue-700 hover:underline">
+                        Forgot password?
+                    </button>
+                </div>
+
+                {recoveryOpen && (
+                    <div className="mt-5 border-t border-slate-200 pt-4">
+                        <h2 className="font-semibold text-slate-800 mb-1">Reset your password</h2>
+                        <p className="text-xs text-slate-500 mb-3">Use your CSDT-DAS username. The verification code will be sent to the email address currently saved on your account.</p>
+                        {recoveryError && <div className="mb-3 rounded-md bg-red-50 text-red-700 px-3 py-2 text-xs">{recoveryError}</div>}
+                        {recoveryMessage && <div className="mb-3 rounded-md bg-green-50 text-green-700 px-3 py-2 text-xs">{recoveryMessage}</div>}
+                        {recoveryStep === 1 && (
+                            <form onSubmit={sendRecoveryCode} className="space-y-3">
+                                <input value={recoveryId} onChange={(e) => setRecoveryId(e.target.value)} required placeholder="Your username"
+                                       className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm" />
+                                <button disabled={recoveryBusy} className="w-full bg-slate-800 text-white rounded-md py-2 text-sm disabled:opacity-50">
+                                    {recoveryBusy ? 'Sending…' : 'Send verification code'}
+                                </button>
+                            </form>
+                        )}
+                        {recoveryStep === 2 && (
+                            <form onSubmit={finishRecovery} className="space-y-3">
+                                <input value={recoveryCode} onChange={(e) => setRecoveryCode(e.target.value)} required inputMode="numeric" maxLength={6} placeholder="6-digit verification code"
+                                       className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm" />
+                                <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} placeholder="New password (at least 8 characters)"
+                                       className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm" />
+                                <button disabled={recoveryBusy} className="w-full bg-slate-800 text-white rounded-md py-2 text-sm disabled:opacity-50">
+                                    {recoveryBusy ? 'Updating…' : 'Set new password'}
+                                </button>
+                                <button type="button" onClick={() => { setRecoveryStep(1); setRecoveryMessage(''); setRecoveryError('') }} className="w-full text-xs text-slate-600 hover:underline">
+                                    Request another code
+                                </button>
+                            </form>
+                        )}
+                        {recoveryStep === 3 && (
+                            <button type="button" onClick={() => { setRecoveryOpen(false); setPassword(''); setRecoveryStep(1) }}
+                                    className="w-full bg-blue-600 text-white rounded-md py-2 text-sm">Return to sign in</button>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     )
