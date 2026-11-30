@@ -43,7 +43,7 @@ function ManageLecturers() {
         const fullName = editForm.fullName.trim()
         const email = editForm.email.trim()
         if (fullName.length < 2) return setError('Enter the staff member’s full name.')
-        if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) return setError('Enter a valid email address supplied by the staff member.')
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Enter a valid email address supplied by the staff member.')
         setError(null); setMessage(null); setBusy(true)
         try {
             await updateUser(u.id, { fullName, email, role: editForm.role })
