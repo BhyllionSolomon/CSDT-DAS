@@ -16,6 +16,8 @@ function unseenPassword() {
 function ManageLecturers() {
     const [users, setUsers] = useState([])
     const [form, setForm] = useState(EMPTY)
+    const [editingId, setEditingId] = useState(null)
+    const [editForm, setEditForm] = useState({ fullName: '', email: '', role: 'LECTURER' })
     const [loading, setLoading] = useState(true)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState(null)
@@ -30,6 +32,26 @@ function ManageLecturers() {
     const lecturers = users.filter((u) => ROLE_LABEL[u.role])
     const inactive = lecturers.filter((u) => !u.active).length
     const set = (name) => (e) => setForm({ ...form, [name]: e.target.value })
+
+    function beginEdit(u) {
+        setError(null); setMessage(null)
+        setEditingId(u.id)
+        setEditForm({ fullName: u.fullName || '', email: u.email || '', role: u.role })
+    }
+
+    async function saveEdit(u) {
+        const fullName = editForm.fullName.trim()
+        const email = editForm.email.trim()
+        if (fullName.length < 2) return setError('Enter the staff member’s full name.')
+        if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) return setError('Enter a valid email address supplied by the staff member.')
+        setError(null); setMessage(null); setBusy(true)
+        try {
+            await updateUser(u.id, { fullName, email, role: editForm.role })
+            setEditingId(null)
+            setMessage('Staff details saved. They can now choose “Forgot password” and receive a verification code at this email address.')
+            await load()
+        } catch (err) { setError(msg(err)) } finally { setBusy(false) }
+    }
 
     async function act(action, success) {
         setError(null); setMessage(null); setBusy(true)
@@ -108,24 +130,44 @@ function ManageLecturers() {
                     <tbody className="divide-y theme-border">
                     {lecturers.map((u) => (
                         <tr key={u.id}>
-                            <td className="px-4 py-2 font-medium">{u.fullName}</td>
-                            <td className="px-4 py-2">{u.email}</td>
+                            <td className="px-4 py-2 font-medium">
+                                {editingId === u.id ? <input value={editForm.fullName} onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })} className="w-full border theme-border rounded-lg px-2 py-1.5 bg-transparent" aria-label="Staff name" /> : u.fullName}
+                            </td>
+                            <td className="px-4 py-2 min-w-64">
+                                {editingId === u.id ? <input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="w-full border theme-border rounded-lg px-2 py-1.5 bg-transparent" aria-label="Staff email" /> : u.email}
+                            </td>
                             <td className="px-4 py-2">
                                 {u.phoneNumber || '—'}{' '}
                                 <button onClick={() => handlePhone(u)} className="text-xs font-medium" style={{ color: 'var(--accent)' }}>edit</button>
                             </td>
-                            <td className="px-4 py-2">{ROLE_LABEL[u.role]}</td>
+                            <td className="px-4 py-2">
+                                {editingId === u.id ? (
+                                    <select value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })} className="border theme-border rounded-lg px-2 py-1.5 bg-transparent" aria-label="Staff role">
+                                        <option value="LECTURER">Lecturer</option>
+                                        <option value="ADJUNCT">Adjunct</option>
+                                        <option value="LEVEL_ADVISER">Level Adviser</option>
+                                    </select>
+                                ) : ROLE_LABEL[u.role]}
+                            </td>
                             <td className="px-4 py-2">
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${u.active ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
                     {u.active ? 'ACTIVE' : 'INACTIVE'}
                   </span>
                             </td>
                             <td className="px-4 py-2 text-right whitespace-nowrap">
-                                <button disabled={busy}
-                                        onClick={() => act(() => updateUser(u.id, { active: !u.active }), u.active ? 'Account deactivated.' : 'Account activated.')}
-                                        className={`text-xs font-medium ${u.active ? 'text-red-600' : ''}`} style={u.active ? undefined : { color: 'var(--accent)' }}>
-                                    {u.active ? 'Deactivate' : 'Activate'}
-                                </button>
+                                {editingId === u.id ? (
+                                    <div className="flex justify-end gap-3">
+                                        <button disabled={busy} onClick={() => saveEdit(u)} className="text-xs font-semibold disabled:opacity-50" style={{ color: 'var(--accent)' }}>Save</button>
+                                        <button disabled={busy} onClick={() => setEditingId(null)} className="text-xs theme-text-muted">Cancel</button>
+                                    </div>
+                                ) : (
+                                    <div className="flex justify-end gap-3">
+                                        <button disabled={busy} onClick={() => beginEdit(u)} className="text-xs font-medium" style={{ color: 'var(--accent)' }}>Edit details</button>
+                                        <button disabled={busy} onClick={() => act(() => updateUser(u.id, { active: !u.active }), u.active ? 'Account deactivated.' : 'Account activated.')} className={`text-xs font-medium ${u.active ? 'text-red-600' : ''}`} style={u.active ? undefined : { color: 'var(--accent)' }}>
+                                            {u.active ? 'Deactivate' : 'Activate'}
+                                        </button>
+                                    </div>
+                                )}
                             </td>
                         </tr>
                     ))}
