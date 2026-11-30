@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getAllUsers, createUser, updateUser, setUserPhone } from '../services/userService'
+import { getAllUsers, createUser, updateUser, deleteUser, setUserPhone } from '../services/userService'
 
 const msg = (err) => err.response?.data?.message || err.message
 const ROLE_LABEL = { LECTURER: 'Lecturer', ADJUNCT: 'Adjunct', LEVEL_ADVISER: 'Level Adviser' }
@@ -22,6 +22,7 @@ function ManageLecturers() {
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState(null)
     const [message, setMessage] = useState(null)
+    const [search, setSearch] = useState('')
 
     async function load() {
         try { setUsers(await getAllUsers()) } catch (err) { setError(msg(err)) }
@@ -30,6 +31,7 @@ function ManageLecturers() {
     useEffect(() => { load().finally(() => setLoading(false)) }, [])
 
     const lecturers = users.filter((u) => ROLE_LABEL[u.role])
+    const visibleLecturers = lecturers.filter((u) => `${u.fullName || ''} ${u.email || ''}`.toLowerCase().includes(search.trim().toLowerCase()))
     const inactive = lecturers.filter((u) => !u.active).length
     const set = (name) => (e) => setForm({ ...form, [name]: e.target.value })
 
@@ -116,6 +118,11 @@ function ManageLecturers() {
 
             <div className="card overflow-hidden">
                 <div className="theme-sidebar text-white px-4 py-2 text-sm font-semibold">Lecturers ({lecturers.length})</div>
+                <div className="p-3">
+                    <input value={search} onChange={(e) => setSearch(e.target.value)}
+                           placeholder="Search lecturer by name or email"
+                           className="w-full border theme-border rounded-lg px-3 py-2 text-sm bg-transparent" />
+                </div>
                 <table className="w-full text-sm text-left">
                     <thead style={{ backgroundColor: 'var(--surface-soft)' }} className="theme-text-muted uppercase text-xs">
                     <tr>
@@ -128,7 +135,7 @@ function ManageLecturers() {
                     </tr>
                     </thead>
                     <tbody className="divide-y theme-border">
-                    {lecturers.map((u) => (
+                    {visibleLecturers.map((u) => (
                         <tr key={u.id}>
                             <td className="px-4 py-2 font-medium">
                                 {editingId === u.id ? <input value={editForm.fullName} onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })} className="w-full border theme-border rounded-lg px-2 py-1.5 bg-transparent" aria-label="Staff name" /> : u.fullName}
@@ -166,6 +173,10 @@ function ManageLecturers() {
                                         <button disabled={busy} onClick={() => act(() => updateUser(u.id, { active: !u.active }), u.active ? 'Account deactivated.' : 'Account activated.')} className={`text-xs font-medium ${u.active ? 'text-red-600' : ''}`} style={u.active ? undefined : { color: 'var(--accent)' }}>
                                             {u.active ? 'Deactivate' : 'Activate'}
                                         </button>
+                                        <button disabled={busy || !u.active} onClick={() => {
+                                            const confirmed = window.confirm(`Remove ${u.fullName} (${u.email}) from CSDT-DAS? Their sign-in access will be revoked. Historical academic records will be retained.`)
+                                            if (confirmed) act(() => deleteUser(u.id), 'Lecturer removed from active access. Historical records have been retained.')
+                                        }} className="text-xs font-semibold text-red-600 disabled:opacity-40">Remove</button>
                                     </div>
                                 )}
                             </td>
