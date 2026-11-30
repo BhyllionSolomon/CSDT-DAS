@@ -98,7 +98,7 @@ public class AccessControlFilter extends OncePerRequestFilter {
                 refuse(response, 413, "The request is too large.", user, role, ip, method, path, "body too large");
                 return;
             }
-            String problem = checkUserBody(create, body);
+            String problem = checkUserBody(create, body, role);
             if (problem != null) {
                 refuse(response, 403, "That change is not allowed here: " + problem + ".", user, role, ip, method, path, problem);
                 return;
@@ -184,7 +184,7 @@ public class AccessControlFilter extends OncePerRequestFilter {
 
     // ------------------------------------------------------------ account management
 
-    private String checkUserBody(boolean create, byte[] body) {
+    private String checkUserBody(boolean create, byte[] body, String actorRole) {
 
         String text = new String(body, StandardCharsets.UTF_8);
         if (text.contains("\\u")) return "unsupported characters in the request";
@@ -192,6 +192,11 @@ public class AccessControlFilter extends OncePerRequestFilter {
         String lower = text.toLowerCase();
 
         if (!create) {
+            // H.O.D and Admin are authorised to correct staff records, including
+            // an outdated email address and staff role. The /api/users/** route
+            // is separately restricted to these two roles in SecurityConfig.
+            if ("HOD".equals(actorRole) || "ADMIN".equals(actorRole)) return null;
+
             if (lower.contains("\"email\"") || lower.contains("\"role\"")
                     || lower.contains("\"username\"") || lower.contains("\"password\"")) {
                 return "only the account owner can change an email, username or password, and roles are assigned from their own screens";
