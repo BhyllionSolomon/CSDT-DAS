@@ -92,7 +92,7 @@ public class AuthController {
 
     private LoginResponse loginFor(String username, String password) {
         String token = userService.authenticate(username, password);
-        User user = userService.getByUsername(username);
+        User user = userService.getByLoginIdentifier(username);
 
         LoginResponse response = new LoginResponse(token, user.getUsername(), user.getFullName(), user.getRole());
         if (user.getProgramme() != null) {
