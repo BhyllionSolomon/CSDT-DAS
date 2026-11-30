@@ -16,6 +16,7 @@ function Login() {
     const [recoveryId, setRecoveryId] = useState('')
     const [recoveryCode, setRecoveryCode] = useState('')
     const [newPassword, setNewPassword] = useState('')
+    const [confirmNewPassword, setConfirmNewPassword] = useState('')
     const [recoveryMessage, setRecoveryMessage] = useState('')
     const [recoveryError, setRecoveryError] = useState('')
     const [recoveryBusy, setRecoveryBusy] = useState(false)
@@ -34,7 +35,12 @@ function Login() {
 
     async function finishRecovery(e) {
         e.preventDefault()
-        setRecoveryError(''); setRecoveryMessage(''); setRecoveryBusy(true)
+        setRecoveryError(''); setRecoveryMessage('')
+        if (newPassword !== confirmNewPassword) {
+            setRecoveryError('The two passwords do not match. Please check and try again.')
+            return
+        }
+        setRecoveryBusy(true)
         try {
             await confirmPasswordReset(recoveryId.trim(), recoveryCode.trim(), newPassword)
             setRecoveryMessage('Your password has been reset. You can now sign in with your new password.')
@@ -74,11 +80,13 @@ function Login() {
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
                         <label className="block text-sm font-medium text-slate-700 mb-1">
-                            Username
+                            Email address, username or matric number
                         </label>
                         <input
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
+                            placeholder="Enter your email, username or matric number"
+                            autoComplete="username"
                             required
                             className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm"
                         />
@@ -132,7 +140,9 @@ function Login() {
                             <form onSubmit={finishRecovery} className="space-y-3">
                                 <input value={recoveryCode} onChange={(e) => setRecoveryCode(e.target.value)} required inputMode="numeric" maxLength={6} placeholder="6-digit verification code"
                                        className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm" />
-                                <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} placeholder="New password (at least 8 characters)"
+                                <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} autoComplete="new-password" placeholder="New password (at least 8 characters)"
+                                       className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm" />
+                                <input type="password" value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} required minLength={8} autoComplete="new-password" placeholder="Confirm new password"
                                        className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm" />
                                 <button disabled={recoveryBusy} className="w-full bg-slate-800 text-white rounded-md py-2 text-sm disabled:opacity-50">
                                     {recoveryBusy ? 'Updating…' : 'Set new password'}
@@ -143,7 +153,7 @@ function Login() {
                             </form>
                         )}
                         {recoveryStep === 3 && (
-                            <button type="button" onClick={() => { setRecoveryOpen(false); setPassword(''); setRecoveryStep(1) }}
+                            <button type="button" onClick={() => { setRecoveryOpen(false); setPassword(''); setRecoveryCode(''); setNewPassword(''); setConfirmNewPassword(''); setRecoveryId(''); setRecoveryStep(1) }}
                                     className="w-full bg-blue-600 text-white rounded-md py-2 text-sm">Return to sign in</button>
                         )}
                     </div>
