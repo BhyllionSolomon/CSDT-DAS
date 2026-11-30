@@ -60,6 +60,12 @@ public class UserService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found."));
     }
 
+    /** Resolve the identifier shown on the sign-in screen without changing the stored username. */
+    @Transactional(readOnly = true)
+    public User getByLoginIdentifier(String identifier) {
+        return findUserByLoginIdentifier(identifier);
+    }
+
     public User create(
             String username,
             String password,
@@ -214,9 +220,13 @@ public class UserService {
         userRepository.deleteById(id);
     }
 
-    public String authenticate(String username, String password) {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid username or password."));
+    public String authenticate(String identifier, String password) {
+        User user;
+        try {
+            user = findUserByLoginIdentifier(identifier);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Invalid sign-in details. Check your email, username or matric number and try again.");
+        }
 
         if (!Boolean.TRUE.equals(user.getActive())) {
             throw new IllegalArgumentException("This account is inactive.");
@@ -227,6 +237,20 @@ public class UserService {
         }
 
         return jwtUtil.generateToken(user.getUsername(), user.getRole());
+    }
+
+    private User findUserByLoginIdentifier(String identifier) {
+        String value = identifier == null ? "" : identifier.trim();
+        if (value.isEmpty()) {
+            throw new IllegalArgumentException("Enter your email address, username or matric number.");
+        }
+        return userRepository.findAll().stream()
+                .filter(user -> user.getUsername() != null && user.getUsername().equalsIgnoreCase(value)
+                        || user.getEmail() != null && user.getEmail().equalsIgnoreCase(value)
+                        || user.getStudent() != null && user.getStudent().getMatricNumber() != null
+                            && user.getStudent().getMatricNumber().equalsIgnoreCase(value))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Invalid sign-in details. Check your email, username or matric number and try again."));
     }
 
     public void resetPassword(String matricNumber, String newPassword) {
