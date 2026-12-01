@@ -124,8 +124,7 @@ export default function FinalYearProjects() {
             <div>
                 <h2 className="text-2xl font-bold mb-1">Final-Year Project Allocation</h2>
                 <p className="theme-text-muted text-sm">
-                    The draft recalculates allocations for the full active 400-level cohort, including students already assigned.
-                    Supervisors are balanced across the full active 400-level cohort. Existing official assignments remain unchanged until the reviewed draft is published.
+                    Select the academic session and load its active 400-level students. You can see every student in one list and choose a supervisor for each student individually. Changes remain a draft until you publish the allocation.
                 </p>
             </div>
 
@@ -142,9 +141,9 @@ export default function FinalYearProjects() {
                 </div>
                 <button onClick={generate} disabled={busy || !sessionId}
                         className="accent-gradient text-white rounded-lg px-5 py-2.5 text-sm font-semibold disabled:opacity-50">
-                    {busy ? 'Working…' : 'Generate / Rebuild Full Allocation Draft'}
+                    {busy ? 'Working…' : 'Load Final-Year Students'}
                 </button>
-                <span className="text-xs theme-text-muted pb-2">{supervisors.length} eligible supervisors · {assignments.length} published/previous assignments</span>
+                <span className="text-xs theme-text-muted pb-2">{supervisors.length} eligible supervisors · {assignments.length} current allocations</span>
             </div>
 
             {draft && (
@@ -169,40 +168,46 @@ export default function FinalYearProjects() {
                         </div>
                     </div>
 
-                    {groups.map(g => (
-                        <div className="card overflow-hidden" key={g.userId}>
-                            <div className="theme-sidebar text-white px-4 py-3 flex justify-between gap-3 flex-wrap">
-                                <strong className="text-sm">{g.fullName} <span className="font-normal text-white/70">· {designationLabel(g.designation)}</span></strong>
-                                <span className="text-xs text-white/75">{g.items.length} student(s)</span>
-                            </div>
-                            {g.items.length === 0 ? <p className="p-3 text-sm theme-text-muted">No students assigned in this draft.</p> : (
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-sm">
-                                        <thead className="theme-text-muted text-xs uppercase" style={{ background: 'var(--surface-soft)' }}>
-                                            <tr><th className="p-3 text-left">Student name</th><th className="p-3 text-left">Matric number</th><th className="p-3 text-left">Programme</th>{canViewCgpa && <th className="p-3 text-left">CGPA</th>}<th className="p-3 text-left">Supervisor</th></tr>
-                                        </thead>
-                                        <tbody className="divide-y theme-border">
-                                            {g.items.map(item => (
-                                                <tr key={item.itemId}>
-                                                    <td className="p-3 font-medium">{item.fullName}</td>
-                                                    <td className="p-3">{item.matricNumber}</td>
-                                                    <td className="p-3">{item.programme}</td>
-                                                    {canViewCgpa && <td className="p-3 tabular-nums">{item.cgpa == null ? "—" : Number(item.cgpa).toFixed(2)}</td>}
-                                                    <td className="p-3">
-                                                        <select disabled={busy || draft.status !== 'DRAFT'} value={item.supervisorId}
-                                                            onChange={e => move(item, e.target.value)}
-                                                            className="border theme-border rounded-lg px-2 py-1.5 text-xs max-w-56">
-                                                            {supervisors.map(s => <option key={s.userId} value={s.userId}>{s.fullName}</option>)}
-                                                        </select>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
+                    <div className="card overflow-hidden">
+                        <div className="p-4 border-b theme-border">
+                            <h3 className="font-semibold">Final-Year Students — Individual Supervisor Allocation</h3>
+                            <p className="text-xs theme-text-muted mt-1">Each row is one student. Select the lecturer who should supervise that student. You can change any selection before publishing.</p>
                         </div>
-                    ))}
+                        {draftItems.length === 0 ? (
+                            <p className="p-5 text-sm theme-text-muted">No active 400-level students were found for this academic session. Check that the students' current session and level are correctly updated.</p>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                    <thead className="theme-text-muted text-xs uppercase" style={{ background: 'var(--surface-soft)' }}>
+                                        <tr>
+                                            <th className="p-3 text-left">S/N</th>
+                                            <th className="p-3 text-left">Student name</th>
+                                            <th className="p-3 text-left">Matric number</th>
+                                            <th className="p-3 text-left">Programme</th>
+                                            <th className="p-3 text-left">Supervisor</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y theme-border">
+                                        {draftItems.map((item, index) => (
+                                            <tr key={item.itemId}>
+                                                <td className="p-3">{index + 1}</td>
+                                                <td className="p-3 font-medium">{item.fullName}</td>
+                                                <td className="p-3">{item.matricNumber}</td>
+                                                <td className="p-3">{item.programme}</td>
+                                                <td className="p-3">
+                                                    <select disabled={busy || draft.status !== 'DRAFT'} value={item.supervisorId}
+                                                        onChange={e => move(item, e.target.value)}
+                                                        className="border theme-border rounded-lg px-3 py-2 text-sm min-w-52">
+                                                        {supervisors.map(s => <option key={s.userId} value={s.userId}>{s.fullName}</option>)}
+                                                    </select>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </div>
 
                     {draft.status === 'DRAFT' && (
                         <div className="flex gap-3 flex-wrap">
