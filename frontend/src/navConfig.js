@@ -226,6 +226,8 @@ export function getGroupsForRole(role) {
             return hodGroups
         case 'LECTURER':
         case 'ADJUNCT':
+        case 'SIWES_COORDINATOR':
+        case 'PROJECT_COORDINATOR':
             return lecturerGroups
         case 'LEVEL_ADVISER':
             return adviserGroups
