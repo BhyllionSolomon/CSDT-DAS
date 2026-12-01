@@ -83,7 +83,7 @@ public class ProjectSuiteService {
     public record StageRequest(String stage, String status, String note) {}
     public record MeetingRequest(String date, String mode, Boolean attended, String summary, String nextSteps) {}
     public record AssessmentRequest(String problemStatement, String objectives, String publishable, Double similarity, Double ai,
-                                    String checkedOn, Integer diligence, Integer communication, Integer initiative, String comment) {}
+                                    String checkedOn, Integer diligence, Integer communication, Integer initiative, Integer conduct, String comment) {}
     public record ScheduleRequest(String scheduledAt, String venue) {}
     public record OutcomeRequest(String outcome, String note) {}
     public record FeedbackRequest(String comments) {}
