@@ -25,7 +25,7 @@ public class SecurityConfig {
 
     // Lab Officers and Technical Staff are deliberately NOT in this list.
     private static final String[] ACADEMIC =
-            {"HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER", "STUDENT"};
+            {"HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER", "STUDENT", "SIWES_COORDINATOR", "PROJECT_COORDINATOR"};
 
     private static final String[] RESULT_WRITERS =
             {"HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER"};
