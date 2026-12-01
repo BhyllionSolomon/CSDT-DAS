@@ -39,12 +39,12 @@ public class ProjectCoordinatorService {
             String programme, Long supervisorId, String supervisor, int approvedStages, int stagesTotal,
             int progressPercent, int meetings, int attended, int missed, boolean noMeetingRecorded,
             String lastMeeting, String latestActivity, String latestOutcome, String severity,
-            Integer diligence, Integer communication, Integer initiative, Double studentRating) {}
+            Integer diligence, Integer communication, Integer initiative, Integer conduct, Double studentRating) {}
     public record SupervisorMetric(Long supervisorId, String supervisor, String designation,
             int students, int studentsWithMeetings, int studentsWithoutMeetings, int meetings,
             int attended, int missed, int studentsAtRisk, int approvedStages, int possibleStages,
             int progressPercent, int studentsRated, Double averageDiligence,
-            Double averageCommunication, Double averageInitiative, Double averageStudentRating) {}
+            Double averageCommunication, Double averageInitiative, Double averageConduct, Double averageStudentRating) {}
     public record DashboardView(Long sessionId, String sessionName, int totalStudents,
             int totalSupervisors, int totalMeetings, int attendedMeetings, int missedMeetings,
             int studentsAtRisk, int studentsWithoutMeetings, int approvedStages, int possibleStages,
@@ -122,7 +122,7 @@ public class ProjectCoordinatorService {
         ProjectPresentation latest = presentationRows.isEmpty() ? null : presentationRows.get(presentationRows.size()-1);
         String severity = meetingRows.isEmpty() ? "NO_MEETING_RECORDED"
                 : missed > 0 ? "MISSED_MEETING" : approved == 0 ? "NO_PROGRESS" : "ON_TRACK";
-        Double rating = assessment == null ? null : average(assessment.getDiligence(), assessment.getCommunication(), assessment.getInitiative());
+        Double rating = assessment == null ? null : average(assessment.getDiligence(), assessment.getCommunication(), assessment.getInitiative(), assessment.getConduct());
         Student student = p.getStudent();
         return new StudentMetric(p.getId(), student.getId(), student.getFullName(), student.getMatricNumber(),
                 student.getProgramme() == null ? "" : student.getProgramme().getName(),
@@ -133,7 +133,7 @@ public class ProjectCoordinatorService {
                 latest == null ? "NONE" : latest.getOutcome(), severity,
                 assessment == null ? null : assessment.getDiligence(),
                 assessment == null ? null : assessment.getCommunication(),
-                assessment == null ? null : assessment.getInitiative(), rating);
+                assessment == null ? null : assessment.getInitiative(), assessment == null ? null : assessment.getConduct(), rating);
     }
 
     private SupervisorMetric supervisorMetric(User user, StaffProfile profile, List<StudentMetric> rows) {
@@ -154,6 +154,7 @@ public class ProjectCoordinatorService {
                 avgInt(rated.stream().map(StudentMetric::diligence).toList()),
                 avgInt(rated.stream().map(StudentMetric::communication).toList()),
                 avgInt(rated.stream().map(StudentMetric::initiative).toList()),
+                avgInt(rated.stream().map(StudentMetric::conduct).toList()),
                 rated.isEmpty() ? null : round(rated.stream().mapToDouble(StudentMetric::studentRating).average().orElse(0)));
     }
 
@@ -254,8 +255,8 @@ public class ProjectCoordinatorService {
         List<Integer> present = values.stream().filter(Objects::nonNull).toList();
         return present.isEmpty() ? null : round(present.stream().mapToInt(Integer::intValue).average().orElse(0));
     }
-    private Double average(Integer a, Integer b, Integer c) {
-        List<Integer> values = Arrays.asList(a,b,c).stream().filter(Objects::nonNull).toList();
+    private Double average(Integer a, Integer b, Integer c, Integer d) {
+        List<Integer> values = Arrays.asList(a,b,c,d).stream().filter(Objects::nonNull).toList();
         return values.isEmpty() ? null : round(values.stream().mapToInt(Integer::intValue).average().orElse(0));
     }
     private double round(double v) { return Math.round(v * 100.0) / 100.0; }
