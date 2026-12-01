@@ -99,9 +99,9 @@ function ManageLecturers() {
                 </div>
             )}
 
-            <form onSubmit={handleCreate} className="card p-4 mb-6 flex gap-3 items-end flex-wrap">
+            <form onSubmit={handleCreate} className="card p-4 mb-6 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 items-end">
                 <input value={form.fullName} onChange={set('fullName')} placeholder="Full name" required
-                       className="border theme-border rounded-lg px-3 py-2 text-sm" />
+                       className="w-full min-w-0 border theme-border rounded-lg px-3 py-2 text-sm" />
                 <input type="email" value={form.email} onChange={set('email')} placeholder="Their own email" required
                        className="border theme-border rounded-lg px-3 py-2 text-sm" />
                 <input value={form.username} onChange={set('username')} placeholder="Username" required
@@ -123,7 +123,8 @@ function ManageLecturers() {
                            placeholder="Search lecturer by name or email"
                            className="w-full border theme-border rounded-lg px-3 py-2 text-sm bg-transparent" />
                 </div>
-                <table className="w-full text-sm text-left">
+                <div className="hidden lg:block overflow-x-auto">
+                <table className="w-full min-w-[900px] text-sm text-left">
                     <thead style={{ backgroundColor: 'var(--surface-soft)' }} className="theme-text-muted uppercase text-xs">
                     <tr>
                         <th className="px-4 py-2">Name</th>
@@ -184,6 +185,59 @@ function ManageLecturers() {
                     ))}
                     </tbody>
                 </table>
+                </div>
+                <div className="lg:hidden divide-y theme-border">
+                    {visibleLecturers.map((u) => (
+                        <article key={u.id} className="p-4 space-y-3">
+                            {editingId === u.id ? (
+                                <div className="space-y-2">
+                                    <label className="block text-xs theme-text-muted">Full name
+                                        <input value={editForm.fullName} onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })} className="mt-1 w-full min-w-0 border theme-border rounded-lg px-3 py-2 bg-transparent" />
+                                    </label>
+                                    <label className="block text-xs theme-text-muted">Email
+                                        <input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="mt-1 w-full min-w-0 border theme-border rounded-lg px-3 py-2 bg-transparent" />
+                                    </label>
+                                    <label className="block text-xs theme-text-muted">Role
+                                        <select value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })} className="mt-1 w-full border theme-border rounded-lg px-3 py-2 bg-transparent">
+                                            <option value="LECTURER">Lecturer</option>
+                                            <option value="ADJUNCT">Adjunct</option>
+                                            <option value="LEVEL_ADVISER">Level Adviser</option>
+                                        </select>
+                                    </label>
+                                </div>
+                            ) : (
+                                <div className="min-w-0">
+                                    <p className="font-semibold break-words">{u.fullName}</p>
+                                    <p className="text-sm theme-text-muted break-all">{u.email || 'No email supplied'}</p>
+                                    <p className="text-sm theme-text-muted">{u.phoneNumber || 'No phone number'} · {ROLE_LABEL[u.role]}</p>
+                                    <span className={`inline-block mt-2 px-2 py-0.5 rounded-full text-xs font-medium ${u.active ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+                                        {u.active ? 'ACTIVE' : 'INACTIVE'}
+                                    </span>
+                                </div>
+                            )}
+                            <div className="flex flex-wrap gap-x-4 gap-y-3 items-center border-t theme-border pt-3">
+                                {editingId === u.id ? (
+                                    <>
+                                        <button disabled={busy} onClick={() => saveEdit(u)} className="text-sm font-semibold disabled:opacity-50" style={{ color: 'var(--accent)' }}>Save changes</button>
+                                        <button disabled={busy} onClick={() => setEditingId(null)} className="text-sm theme-text-muted">Cancel</button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <button onClick={() => beginEdit(u)} className="text-sm font-medium" style={{ color: 'var(--accent)' }}>Edit details</button>
+                                        <button onClick={() => handlePhone(u)} className="text-sm font-medium" style={{ color: 'var(--accent)' }}>Edit phone</button>
+                                        <button disabled={busy} onClick={() => act(() => updateUser(u.id, { active: !u.active }), u.active ? 'Account deactivated.' : 'Account activated.')} className="text-sm font-medium" style={{ color: u.active ? '#dc2626' : 'var(--accent)' }}>
+                                            {u.active ? 'Deactivate' : 'Activate'}
+                                        </button>
+                                        <button disabled={busy || !u.active} onClick={() => {
+                                            const confirmed = window.confirm(`Remove ${u.fullName} (${u.email}) from CSDT-DAS? Their sign-in access will be revoked. Historical academic records will be retained.`)
+                                            if (confirmed) act(() => deleteUser(u.id), 'Lecturer removed from active access. Historical records have been retained.')
+                                        }} className="text-sm font-semibold text-red-600 disabled:opacity-40">Remove</button>
+                                    </>
+                                )}
+                            </div>
+                        </article>
+                    ))}
+                </div>
                 {lecturers.length === 0 && <p className="text-center theme-text-muted py-6 text-sm">No lecturers yet.</p>}
             </div>
         </div>
