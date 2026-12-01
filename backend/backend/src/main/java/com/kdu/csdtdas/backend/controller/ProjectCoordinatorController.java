@@ -49,6 +49,11 @@ public class ProjectCoordinatorController {
         return service.send(name(auth), request);
     }
 
+    @GetMapping("/messages/unread")
+    public java.util.List<ProjectCoordinatorService.UnreadMessagePreview> unreadPreviews(Authentication auth) {
+        return service.unreadMessagePreviews(name(auth));
+    }
+
     @GetMapping("/messages/unread-count")
     public java.util.Map<String, Long> unreadCount(Authentication auth) {
         return java.util.Map.of("count", service.unreadMessageCount(name(auth)));
