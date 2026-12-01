@@ -9,6 +9,7 @@ import { getGroupsForRole, GROUP_ICONS, LAB_ROLES } from '../navConfig'
 import { getMyClearance } from '../services/clearanceService'
 import Logo from './Logo'
 import ThemeSwitcher from './ThemeSwitcher'
+import { getUnreadProjectMessageCount } from '../services/projectSuiteService'
 
 const RELATED_SYSTEMS = [
     { label: 'SIWES (Industrial Training)', url: 'https://ems-frontend-fv32.onrender.com' },
@@ -74,7 +75,7 @@ function NavGroup({ group, locked, onNavigate }) {
     )
 }
 
-function Sidebar({ groups, locked, user, isLab, logout, onNavigate }) {
+function Sidebar({ groups, locked, user, isLab, unreadMessages, logout, onNavigate }) {
     const initials = (user?.fullName || '?').split(' ').map((n) => n[0]).slice(0, 2).join('')
 
     return (
@@ -109,6 +110,7 @@ function Sidebar({ groups, locked, user, isLab, logout, onNavigate }) {
                         <p className="text-sm font-medium truncate">{user?.fullName}</p>
                         <p className="text-xs text-white/40">{user?.role}</p>
                         <NavLink to="/my-account" onClick={onNavigate} className="text-xs text-white/60 hover:text-white underline">My Account</NavLink>
+                        {!isLab && unreadMessages > 0 && <NavLink to={user?.role === 'STUDENT' ? '/my-project-supervisor' : '/project-coordinator'} onClick={onNavigate} className="block text-xs font-semibold text-amber-300 mt-1">{unreadMessages} unread project message{unreadMessages === 1 ? '' : 's'}</NavLink>}
                     </div>
                 </div>
                 <div className="flex items-center justify-between">
@@ -125,12 +127,22 @@ function Layout() {
     const location = useLocation()
     const [clearance, setClearance] = useState(null)
     const [drawer, setDrawer] = useState(false)
+    const [unreadMessages, setUnreadMessages] = useState(0)
 
     const groups = getGroupsForRole(user?.role)
     const isLab = LAB_ROLES.includes(user?.role)
     const quick = QUICK[user?.role] || [['/', 'Home', Home]]
 
     useEffect(() => { setDrawer(false) }, [location.pathname])
+
+    useEffect(() => {
+        if (!user || LAB_ROLES.includes(user.role)) return
+        let active = true
+        const load = () => getUnreadProjectMessageCount().then(r => { if (active) setUnreadMessages(Number(r?.count || 0)) }).catch(() => {})
+        load()
+        const timer = window.setInterval(load, 15000)
+        return () => { active = false; window.clearInterval(timer) }
+    }, [user?.role])
 
     // Students: find out whether the H.O.D has approved their registration.
     useEffect(() => {
@@ -139,7 +151,7 @@ function Layout() {
     }, [user?.role, location.pathname])
 
     const locked = user?.role === 'STUDENT' && !!clearance && clearance.gateEnabled && !clearance.cleared
-    const sidebar = (onNavigate) => <Sidebar groups={groups} locked={locked} user={user} isLab={isLab} logout={logout} onNavigate={onNavigate} />
+    const sidebar = (onNavigate) => <Sidebar groups={groups} locked={locked} user={user} isLab={isLab} unreadMessages={unreadMessages} logout={logout} onNavigate={onNavigate} />
 
     return (
         <div className="lg:flex" style={{ minHeight: '100dvh' }}>
