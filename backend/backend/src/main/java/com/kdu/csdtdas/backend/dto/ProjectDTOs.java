@@ -54,7 +54,7 @@ public final class ProjectDTOs {
     ) {}
 
     public record MyStudent(
-            Long studentId, String matricNumber, String fullName, String programme,
+            Long studentId, Long studentUserId, Long sessionId, String matricNumber, String fullName, String programme,
             String sessionName, LocalDateTime assignedAt
     ) {}
 
