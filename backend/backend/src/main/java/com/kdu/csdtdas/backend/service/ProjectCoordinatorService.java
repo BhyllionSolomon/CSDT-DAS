@@ -43,7 +43,7 @@ public class ProjectCoordinatorService {
     public record SupervisorMetric(Long supervisorId, String supervisor, String designation,
             int students, int studentsWithMeetings, int studentsWithoutMeetings, int meetings,
             int attended, int missed, int studentsAtRisk, int approvedStages, int possibleStages,
-            int progressPercent, int studentsRated, Double averageDiligence,
+            int progressPercent, Double meetingsPerStudent, int studentsRated, Double averageDiligence,
             Double averageCommunication, Double averageInitiative, Double averageConduct, Double averageStudentRating) {}
     public record DashboardView(Long sessionId, String sessionName, int totalStudents,
             int totalSupervisors, int totalMeetings, int attendedMeetings, int missedMeetings,
@@ -150,7 +150,7 @@ public class ProjectCoordinatorService {
                 (int) rows.stream().filter(StudentMetric::noMeetingRecorded).count(),
                 meetingsCount, attended, missed,
                 (int) rows.stream().filter(s -> !"ON_TRACK".equals(s.severity())).count(),
-                approved, possible, percent(approved, possible), rated.size(),
+                approved, possible, percent(approved, possible), students == 0 ? 0.0 : round(meetingsCount / (double) students), rated.size(),
                 avgInt(rated.stream().map(StudentMetric::diligence).toList()),
                 avgInt(rated.stream().map(StudentMetric::communication).toList()),
                 avgInt(rated.stream().map(StudentMetric::initiative).toList()),
