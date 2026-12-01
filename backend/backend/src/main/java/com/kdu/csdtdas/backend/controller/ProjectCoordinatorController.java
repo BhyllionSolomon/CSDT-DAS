@@ -1,0 +1,45 @@
+package com.kdu.csdtdas.backend.controller;
+
+import com.kdu.csdtdas.backend.service.ProjectCoordinatorService;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/project-suite")
+public class ProjectCoordinatorController {
+    private final ProjectCoordinatorService service;
+
+    public ProjectCoordinatorController(ProjectCoordinatorService service) { this.service = service; }
+
+    @GetMapping("/coordinator-access")
+    public ProjectCoordinatorService.AccessView access(Authentication auth) {
+        return service.access(name(auth));
+    }
+
+    @GetMapping("/coordinator-dashboard")
+    public ProjectCoordinatorService.DashboardView dashboard(
+            @RequestParam Long sessionId, Authentication auth) {
+        return service.dashboard(name(auth), sessionId);
+    }
+
+    @GetMapping("/messages")
+    public ProjectCoordinatorService.ConversationView conversation(
+            @RequestParam Long sessionId, @RequestParam(required = false) Long supervisorId,
+            Authentication auth) {
+        return service.conversation(name(auth), sessionId, supervisorId);
+    }
+
+    @PostMapping("/messages")
+    public ProjectCoordinatorService.ConversationView send(
+            @RequestBody ProjectCoordinatorService.MessageRequest request, Authentication auth) {
+        return service.send(name(auth), request);
+    }
+
+    private String name(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new IllegalArgumentException("You must be signed in.");
+        }
+        return authentication.getName();
+    }
+}
