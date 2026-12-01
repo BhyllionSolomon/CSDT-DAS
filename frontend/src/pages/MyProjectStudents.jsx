@@ -50,6 +50,7 @@ function MyProjectStudents() {
                 </div>
             )}
         </div>
+            {chat && <ProjectChat sessionId={chat.sessionId} studentUserId={chat.studentUserId} studentName={chat.fullName} onClose={() => setChat(null)} />}
     )
 }
 
