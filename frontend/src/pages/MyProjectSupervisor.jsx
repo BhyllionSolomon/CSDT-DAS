@@ -17,12 +17,14 @@ function MyProjectSupervisor() {
 
     useEffect(() => {
         Promise.all([getMySupervisor(), getMyStudentProjectConversations()])
-            .then(([assignment, threads]) => { setData(assignment); setConversations(threads || []) })\n            .catch((e) => setError(msg(e))).finally(() => setLoading(false))
+            .then(([assignment, threads]) => { setData(assignment); setConversations(threads || []) })
+            .catch((e) => setError(msg(e))).finally(() => setLoading(false))
     }, [])
 
     if (loading) return <p className="theme-text-muted">Loading…</p>
 
     return (
+        <>
         <div className="max-w-lg">
             <h2 className="text-2xl font-bold mb-2">My Project Supervisor</h2>
             <p className="theme-text-muted text-sm mb-6">The lecturer who supervises your final-year project.</p>
@@ -60,6 +62,7 @@ function MyProjectSupervisor() {
             )}
         </div>
             {chat && chat.coordinatorId && <ProjectChat sessionId={chat.sessionId} studentUserId={chat.coordinatorId} studentName={data?.supervisorName || 'Your supervisor'} onClose={() => setChat(null)} />}
+        </>
     )
 }
 
