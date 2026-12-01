@@ -63,7 +63,7 @@ public class ProjectCoordinatorService {
     @Transactional(readOnly = true)
     public AccessView access(String username) {
         User actor = user(username);
-        return new AccessView(isHod(actor) || isCoordinator(actor));
+        return new AccessView(isHod(actor) || isCoordinator(actor) || isSiwesCoordinator(actor));
     }
 
     @Transactional(readOnly = true)
@@ -312,8 +312,12 @@ public class ProjectCoordinatorService {
     private boolean isCoordinator(User u) {
         return profiles.findByUserId(u.getId()).map(p -> p.isProjectCoordinator() || p.isAssistantCoordinator()).orElse(false);
     }
+    private boolean isSiwesCoordinator(User u) {
+        return "SIWES_COORDINATOR".equalsIgnoreCase(String.valueOf(u.getRole()));
+    }
     private void requireCoordinator(User u) {
-        if (!isHod(u) && !isCoordinator(u)) throw bad("Only the H.O.D or a Project Coordinator can access this dashboard.");
+        if (!isHod(u) && !isCoordinator(u) && !isSiwesCoordinator(u))
+            throw bad("Only the H.O.D, Admin, SIWES Coordinator or Project Coordinator can access this dashboard.");
     }
     private LocalDateTime later(LocalDateTime a, LocalDateTime b) {
         if (b == null) return a;
