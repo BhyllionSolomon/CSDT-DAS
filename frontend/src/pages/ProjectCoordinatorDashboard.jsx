@@ -206,8 +206,8 @@ export default function ProjectCoordinatorDashboard() {
 
             <div className="grid lg:grid-cols-2 gap-4">
                 <div className="card p-4">
-                    <h3 className="font-semibold mb-3">Meetings recorded by supervisor</h3>
-                    <HBars data={data.supervisors.filter(s => s.students > 0).map(s => ({ label: s.supervisor, value: s.meetings }))} />
+                    <h3 className="font-semibold mb-3">Average meetings per student by supervisor</h3>
+                    <HBars suffix=" / student" data={data.supervisors.filter(s => s.students > 0).map(s => ({ label: s.supervisor, value: s.meetingsPerStudent }))} />
                 </div>
                 <div className="card p-4">
                     <h3 className="font-semibold mb-3">Approved project-stage progress by supervisor</h3>
