@@ -563,11 +563,18 @@ public class ProjectSupervisionService {
 
         return repository.findForSession(session.getId()).stream()
                 .filter(p -> p.getSupervisor().getId().equals(user.getId()))
-                .map(p -> new ProjectDTOs.MyStudent(
-                        p.getStudent().getId(), p.getStudent().getMatricNumber(), p.getStudent().getFullName(),
-                        p.getStudent().getProgramme() != null ? p.getStudent().getProgramme().getName() : "",
-                        p.getAcademicSession().getName(), p.getAssignedAt()
-                ))
+                .map(p -> {
+                    Long studentUserId = userRepository.findAll().stream()
+                            .filter(account -> account.getStudent() != null
+                                    && account.getStudent().getId().equals(p.getStudent().getId()))
+                            .map(User::getId).findFirst().orElse(null);
+                    return new ProjectDTOs.MyStudent(
+                            p.getStudent().getId(), studentUserId, p.getAcademicSession().getId(),
+                            p.getStudent().getMatricNumber(), p.getStudent().getFullName(),
+                            p.getStudent().getProgramme() != null ? p.getStudent().getProgramme().getName() : "",
+                            p.getAcademicSession().getName(), p.getAssignedAt()
+                    );
+                })
                 .toList();
     }
 
