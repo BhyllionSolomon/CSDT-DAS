@@ -22,6 +22,20 @@ public class ProjectCoordinatorController {
         return service.dashboard(name(auth), sessionId);
     }
 
+    @GetMapping("/coordinator-ratings/{supervisionId}")
+    public ProjectCoordinatorService.CoordinatorRatingView coordinatorRating(
+            @PathVariable Long supervisionId, Authentication auth) {
+        return service.coordinatorRating(name(auth), supervisionId);
+    }
+
+    @PutMapping("/coordinator-ratings/{supervisionId}")
+    public ProjectCoordinatorService.CoordinatorRatingView saveCoordinatorRating(
+            @PathVariable Long supervisionId,
+            @RequestBody ProjectCoordinatorService.CoordinatorRatingRequest request,
+            Authentication auth) {
+        return service.saveCoordinatorRating(name(auth), supervisionId, request);
+    }
+
     @GetMapping("/messages")
     public ProjectCoordinatorService.ConversationView conversation(
             @RequestParam Long sessionId, @RequestParam(required = false) Long supervisorId,
