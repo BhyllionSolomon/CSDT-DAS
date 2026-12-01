@@ -186,16 +186,6 @@ public class ProjectSupervisionService {
         return buildProposal(username, session, eligibleStudents(session.getId()), true);
     }
 
-    /**
-     * A draft is a complete proposed allocation, not just an allocation for
-     * students who have never been assigned. Rebuild the full active 400-level
-     * cohort so updated CGPAs can correct earlier supervisor allocations.
-     */
-    private ProjectDTOs.Proposal proposeFullCohort(String username, Long sessionId) {
-        AcademicSession session = session(sessionId);
-        return buildProposal(username, session, allocationStudents(session.getId()), false);
-    }
-
     private ProjectDTOs.Proposal buildProposal(
             String username, AcademicSession session, List<Student> cohort, boolean includeExistingLoad
     ) {
@@ -293,8 +283,9 @@ public class ProjectSupervisionService {
 
     public ProjectDTOs.DraftView createDraft(String username, Long sessionId) {
         requireProjectCoordinator(username);
-        ProjectDTOs.Proposal proposal = proposeFullCohort(username, sessionId);
-        AcademicSession academicSession = session(proposal.sessionId());
+        AcademicSession academicSession = session(sessionId);
+        List<Student> unassignedStudents = eligibleStudents(academicSession.getId());
+        ProjectDTOs.Proposal proposal = buildProposal(username, academicSession, unassignedStudents, true);
         draftRepository.findFirstByAcademicSessionIdAndStatusOrderByCreatedAtDesc(academicSession.getId(), "DRAFT")
                 .ifPresent(previous -> previous.setStatus("SUPERSEDED"));
 
@@ -304,7 +295,7 @@ public class ProjectSupervisionService {
         draft.setStatus("DRAFT");
         draftRepository.save(draft);
 
-        Map<Long, Student> studentsById = allocationStudents(academicSession.getId()).stream()
+        Map<Long, Student> studentsById = eligibleStudents(academicSession.getId()).stream()
                 .collect(Collectors.toMap(Student::getId, s -> s));
         Map<Long, User> supervisorsById = supsById(supervisors(academicSession.getId()));
         List<ProjectAllocationDraftItem> items = new ArrayList<>();
@@ -321,7 +312,7 @@ public class ProjectSupervisionService {
         }
         draftItemRepository.saveAll(items);
         logEvent(draft, null, "DRAFT_GENERATED", null, null, username,
-                "Generated " + items.size() + " proposed student assignments.");
+                "Generated " + items.size() + " proposed assignments for previously unassigned students.");
         return draftView(draft);
     }
 
@@ -367,28 +358,31 @@ public class ProjectSupervisionService {
         List<ProjectAllocationDraftItem> items = draftItemRepository.findByDraftId(draftId);
         Map<Long, Long> loadBySupervisor = items.stream().collect(Collectors.groupingBy(i -> i.getSupervisor().getId(), Collectors.counting()));
         for (Sup supervisor : supervisors(draft.getAcademicSession().getId())) {
-            if (loadBySupervisor.getOrDefault(supervisor.user.getId(), 0L) > maxLoad(supervisor.profile))
-                throw bad(supervisor.user.getFullName() + " exceeds the configured supervision limit. Review the draft before publishing.");
+            long totalLoad = supervisor.existing + loadBySupervisor.getOrDefault(supervisor.user.getId(), 0L);
+            if (totalLoad > maxLoad(supervisor.profile))
+                throw bad(supervisor.user.getFullName() + " exceeds the configured supervision limit when existing and new students are counted. Review the draft or adjust capacity.");
         }
         if (items.isEmpty()) throw bad("The draft has no student assignments to publish.");
-        List<Student> currentCohort = allocationStudents(draft.getAcademicSession().getId());
+        List<Student> currentCohort = eligibleStudents(draft.getAcademicSession().getId());
         Set<Long> currentCohortIds = currentCohort.stream().map(Student::getId).collect(Collectors.toSet());
         Set<Long> draftStudentIds = items.stream().map(i -> i.getStudent().getId()).collect(Collectors.toSet());
         if (draftStudentIds.size() != items.size()
                 || !draftStudentIds.equals(currentCohortIds)) {
-            throw bad("The active 400 level cohort has changed since this draft was generated. Generate a fresh draft before publishing.");
+            throw bad("The list of unassigned 400-level students has changed since this draft was generated. Load the new-student list again before publishing.");
         }
 
-        Map<Long, ProjectSupervision> existingByStudent = repository.findForSession(draft.getAcademicSession().getId())
-                .stream().collect(Collectors.toMap(p -> p.getStudent().getId(), p -> p));
+        Set<Long> alreadyAssigned = repository.findForSession(draft.getAcademicSession().getId()).stream()
+                .map(p -> p.getStudent().getId()).collect(Collectors.toSet());
+        if (items.stream().anyMatch(item -> alreadyAssigned.contains(item.getStudent().getId()))) {
+            throw bad("A student in this draft already has a supervisor. Reload the unassigned-student list before publishing.");
+        }
         List<ProjectSupervision> published = new ArrayList<>();
         for (ProjectAllocationDraftItem item : items) {
             if ("FIRST".equals(item.getClassification()) && !profileFor(item.getSupervisor()).isFirstClassEligible())
                 throw bad("A First Class student is assigned to a supervisor who is no longer First Class-eligible.");
 
-            // Update an existing assignment in place when rebuilding the cohort;
-            // otherwise create the first official assignment for this student.
-            ProjectSupervision p = existingByStudent.getOrDefault(item.getStudent().getId(), new ProjectSupervision());
+            // Only new students are included in this draft; existing published assignments are never replaced.
+            ProjectSupervision p = new ProjectSupervision();
             p.setStudent(item.getStudent()); p.setSupervisor(item.getSupervisor());
             p.setAcademicSession(draft.getAcademicSession()); p.setClassification(item.getClassification());
             p.setCgpa(item.getCgpa()); p.setStatus("PUBLISHED"); p.setAssignedAt(LocalDateTime.now()); p.setAssignedBy(username);
