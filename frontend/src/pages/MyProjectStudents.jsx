@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getMyStudents } from '../services/projectService'
+import ProjectChat from '../components/ProjectChat'
 
 const msg = (err) => err.response?.data?.message || err.message
 
@@ -7,6 +8,7 @@ function MyProjectStudents() {
     const [rows, setRows] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
+    const [chat, setChat] = useState(null)
 
     useEffect(() => {
         getMyStudents().then(setRows).catch((e) => setError(msg(e))).finally(() => setLoading(false))
@@ -31,7 +33,7 @@ function MyProjectStudents() {
                         <tr>
                             <th className="px-4 py-2">Student name</th>
                             <th className="px-4 py-2">Matric number</th>
-                            <th className="px-4 py-2">Programme</th>
+                            <th className="px-4 py-2">Programme</th><th className="px-4 py-2">Communication</th>
                         </tr>
                         </thead>
                         <tbody className="divide-y theme-border">
@@ -39,7 +41,7 @@ function MyProjectStudents() {
                             <tr key={r.studentId}>
                                 <td className="px-4 py-2 font-medium">{r.fullName}</td>
                                 <td className="px-4 py-2">{r.matricNumber}</td>
-                                <td className="px-4 py-2">{r.programme}</td>
+                                <td className="px-4 py-2">{r.programme}</td>\n                                <td className="px-4 py-2">{r.studentUserId ? <button onClick={() => setChat(r)} className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>Open chat</button> : <span className="text-xs theme-text-muted">No student login linked</span>}</td>
                             </tr>
                         ))}
                         </tbody>
