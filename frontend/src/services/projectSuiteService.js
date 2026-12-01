@@ -41,3 +41,5 @@ export const sendStudentProjectMessage = (body) => data(api.post('/project-suite
 export const getMyStudentProjectConversations = () => data(api.get('/project-suite/student-messages/mine'))
 
 export const getUnreadProjectMessageCount = () => data(api.get('/project-suite/messages/unread-count'))
+
+export const getUnreadProjectMessages = () => data(api.get('/project-suite/messages/unread'))
