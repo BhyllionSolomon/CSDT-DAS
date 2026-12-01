@@ -288,6 +288,86 @@ public class ProjectCoordinatorService {
         return conversation(username, session.getId(), supervisor.getId());
     }
 
+
+    public record StudentMessageRequest(Long sessionId, Long studentUserId, String content) {}
+
+    @Transactional(readOnly = true)
+    public List<ConversationView> studentMessageInbox(String username, Long sessionId) {
+        User actor = user(username);
+        if (actor.getStudent() != null) {
+            List<ProjectSupervision> own = supervisions.findForStudent(actor.getStudent().getId());
+            return own.stream().filter(p -> sessionId == null || p.getAcademicSession().getId().equals(sessionId))
+                    .map(p -> studentConversation(actor, p.getAcademicSession().getId(), p.getSupervisor(), actor))
+                    .toList();
+        }
+        if (isHod(actor) || isCoordinator(actor) || isSiwesCoordinator(actor))
+            throw bad("Use the department oversight dashboard to review supervision conversations.");
+        List<ProjectSupervision> assigned = supervisions.findForSession(sessionId);
+        return assigned.stream().filter(p -> p.getSupervisor().getId().equals(actor.getId()))
+                .map(p -> {
+                    User studentUser = users.findAll().stream()
+                            .filter(u -> u.getStudent() != null && u.getStudent().getId().equals(p.getStudent().getId()))
+                            .findFirst().orElse(null);
+                    return studentUser == null ? null : studentConversation(actor, sessionId, actor, studentUser);
+                }).filter(Objects::nonNull).toList();
+    }
+
+    public ConversationView studentConversation(String username, Long sessionId, Long studentUserId) {
+        User actor = user(username);
+        User studentUser = users.findById(studentUserId).orElseThrow(() -> bad("Student account not found."));
+        if (studentUser.getStudent() == null) throw bad("This account is not linked to a student.");
+        ProjectSupervision supervision = supervisions.findForStudent(studentUser.getStudent().getId()).stream()
+                .filter(p -> p.getAcademicSession().getId().equals(sessionId)).findFirst()
+                .orElseThrow(() -> bad("No supervision record exists for this student in the selected session."));
+        boolean student = actor.getId().equals(studentUser.getId());
+        boolean supervisor = actor.getId().equals(supervision.getSupervisor().getId());
+        boolean oversight = isHod(actor) || isCoordinator(actor) || isSiwesCoordinator(actor);
+        if (!student && !supervisor && !oversight) throw bad("You are not authorised to view this conversation.");
+        return studentConversation(actor, sessionId, supervision.getSupervisor(), studentUser);
+    }
+
+    public ConversationView sendStudentMessage(String username, StudentMessageRequest request) {
+        User actor = user(username);
+        if (request == null || request.sessionId() == null || request.studentUserId() == null)
+            throw bad("Select a student and academic session.");
+        User studentUser = users.findById(request.studentUserId()).orElseThrow(() -> bad("Student account not found."));
+        if (studentUser.getStudent() == null) throw bad("This account is not linked to a student.");
+        ProjectSupervision supervision = supervisions.findForStudent(studentUser.getStudent().getId()).stream()
+                .filter(p -> p.getAcademicSession().getId().equals(request.sessionId())).findFirst()
+                .orElseThrow(() -> bad("No supervision record exists for this student in the selected session."));
+        boolean student = actor.getId().equals(studentUser.getId());
+        boolean supervisor = actor.getId().equals(supervision.getSupervisor().getId());
+        if (!student && !supervisor) throw bad("Only the assigned student and supervisor can send messages in this conversation.");
+        String content = request.content() == null ? "" : request.content().trim();
+        if (content.isBlank() || content.length() > 2000) throw bad("Write a message of 1 to 2,000 characters.");
+        ProjectCoordinatorMessage message = new ProjectCoordinatorMessage();
+        message.setAcademicSession(supervision.getAcademicSession());
+        message.setSupervisor(supervision.getSupervisor());
+        // The existing conversation table stores the student account in coordinator_id for this private student-supervisor thread.
+        message.setCoordinator(studentUser);
+        message.setSender(actor);
+        message.setRecipient(student ? supervision.getSupervisor() : studentUser);
+        message.setContent(content);
+        messages.save(message);
+        return studentConversation(actor, request.sessionId(), supervision.getSupervisor(), studentUser);
+    }
+
+    private ConversationView studentConversation(User viewer, Long sessionId, User supervisor, User studentUser) {
+        List<ProjectCoordinatorMessage> thread = messages
+                .findByAcademicSessionIdAndSupervisorIdAndCoordinatorIdOrderByCreatedAtAsc(
+                        sessionId, supervisor.getId(), studentUser.getId());
+        LocalDateTime now = LocalDateTime.now();
+        for (ProjectCoordinatorMessage message : thread)
+            if (message.getRecipient().getId().equals(viewer.getId()) && message.getReadAt() == null)
+                message.setReadAt(now);
+        return new ConversationView(sessionId, supervisor.getId(), supervisor.getFullName(),
+                studentUser.getId(), studentUser.getFullName(), thread.stream()
+                .map(m -> new MessageDto(m.getId(), m.getSender().getId(), m.getSender().getFullName(),
+                        m.getRecipient().getId(), m.getContent(), m.getCreatedAt().toString(),
+                        m.getReadAt() == null ? null : m.getReadAt().toString(),
+                        m.getSender().getId().equals(viewer.getId()))).toList());
+    }
+
     private User primaryCoordinator() {
         return profiles.findAll().stream().filter(StaffProfile::isProjectCoordinator)
                 .map(StaffProfile::getUser).findFirst()
