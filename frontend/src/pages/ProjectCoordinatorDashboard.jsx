@@ -25,11 +25,6 @@ function Conversation({ sessionId, supervisor, onClose, onError }) {
     const [draft, setDraft] = useState('')
     const [busy, setBusy] = useState(false)
 
-    async function load() {
-        const result = await getCoordinatorConversation(sessionId, supervisor.supervisorId)
-        setConversation(result)
-    }
-
     useEffect(() => {
         let active = true
         getCoordinatorConversation(sessionId, supervisor.supervisorId)
@@ -81,7 +76,7 @@ function Conversation({ sessionId, supervisor, onClose, onError }) {
     </div>
 }
 
-function SupervisorInbox({ sessionId, sessionName, onError }) {
+function SupervisorInbox({ sessionId, sessionName, onError, error }) {
     const [conversation, setConversation] = useState(null)
     const [draft, setDraft] = useState('')
     const [busy, setBusy] = useState(false)
@@ -110,6 +105,7 @@ function SupervisorInbox({ sessionId, sessionName, onError }) {
     return <div className="max-w-3xl">
         <h2 className="text-2xl font-bold mb-1">Project Coordinator Messages</h2>
         <p className="theme-text-muted text-sm mb-5">Your conversation with the Project Coordinator · {sessionName}</p>
+        {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
         <div className="card overflow-hidden">
             <div className="p-4 border-b theme-border"><p className="font-semibold">{conversation?.coordinator || 'Project Coordinator'}</p><p className="text-xs theme-text-muted">Messages refresh automatically every 8 seconds.</p></div>
             <div className="p-4 min-h-[280px] max-h-[55vh] overflow-y-auto space-y-3">
@@ -164,7 +160,7 @@ export default function ProjectCoordinatorDashboard() {
     ), [data, query])
 
     if (loading) return <p className="theme-text-muted">Loading project supervision workspace…</p>
-    if (access === false) return sessionId ? <SupervisorInbox sessionId={Number(sessionId)} sessionName={sessions.find(s => String(s.id) === sessionId)?.name || ''} onError={setError} /> : <p className="theme-text-muted">Select an academic session to open your messages.</p>
+    if (access === false) return sessionId ? <SupervisorInbox sessionId={Number(sessionId)} sessionName={sessions.find(s => String(s.id) === sessionId)?.name || ''} onError={setError} error={error} /> : <p className="theme-text-muted">Select an academic session to open your messages.</p>
 
     return <div className="max-w-7xl space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -216,6 +212,20 @@ export default function ProjectCoordinatorDashboard() {
                 <div className="card p-4">
                     <h3 className="font-semibold mb-3">Approved project-stage progress by supervisor</h3>
                     <HBars suffix="%" max={100} data={data.supervisors.filter(s => s.students > 0).map(s => ({ label: s.supervisor, value: s.progressPercent }))} />
+                </div>
+            </div>
+
+            <div className="grid lg:grid-cols-2 gap-4">
+                <div className="card p-4">
+                    <h3 className="font-semibold mb-3">Average student engagement and performance rating</h3>
+                    <HBars max={5} suffix="/5" data={data.supervisors.filter(s => s.averageStudentRating != null).map(s => ({ label: s.supervisor, value: s.averageStudentRating }))} />
+                    <p className="text-xs theme-text-muted mt-2">Based on supervisors' recorded diligence, communication and initiative ratings.</p>
+                </div>
+                <div className="card p-4">
+                    <h3 className="font-semibold mb-3">Highest-rated students</h3>
+                    {(data.students.filter(s => s.studentRating != null).sort((a,b) => b.studentRating - a.studentRating).slice(0,5)).length === 0
+                        ? <p className="text-sm theme-text-muted">No student assessments have been recorded yet.</p>
+                        : <ol className="space-y-2">{data.students.filter(s => s.studentRating != null).sort((a,b) => b.studentRating - a.studentRating).slice(0,5).map((s,i) => <li key={s.supervisionId} className="flex justify-between gap-3 text-sm"><span>{i+1}. {s.student}<span className="block text-xs theme-text-muted">{s.supervisor}</span></span><b>{rating(s.studentRating)}</b></li>)}</ol>}
                 </div>
             </div>
 
