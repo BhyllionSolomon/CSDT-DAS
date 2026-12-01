@@ -147,6 +147,7 @@ export const adviserGroups = [
             { to: '/teaching', label: 'Materials & Online Classes' },
             { to: '/my-timetable', label: 'My Timetable Choices' },
             { to: '/timetable', label: 'Department Timetable' },
+            { to: '/project-coordinator', label: 'Project Coordinator / Messages' },
             { to: '/project-cases', label: 'My Project Students' },
             { to: '/project-alerts', label: 'Project Alerts' },
             { to: '/supervisor-export', label: 'Project Allocation (Word)' },
