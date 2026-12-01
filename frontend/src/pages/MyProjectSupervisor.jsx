@@ -16,7 +16,8 @@ function MyProjectSupervisor() {
     const [chat, setChat] = useState(null)
 
     useEffect(() => {
-        Promise.all([getMySupervisor(), getMyStudentProjectConversations()])\n            .then(([assignment, threads]) => { setData(assignment); setConversations(threads || []) })\n            .catch((e) => setError(msg(e))).finally(() => setLoading(false))
+        Promise.all([getMySupervisor(), getMyStudentProjectConversations()])
+            .then(([assignment, threads]) => { setData(assignment); setConversations(threads || []) })\n            .catch((e) => setError(msg(e))).finally(() => setLoading(false))
     }, [])
 
     if (loading) return <p className="theme-text-muted">Loading…</p>
