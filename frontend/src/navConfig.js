@@ -59,6 +59,7 @@ export const hodGroups = [
             { to: '/advisers', label: 'Manage Advisers' },
         ] },
     { label: 'Final-Year Projects', items: [
+            { to: '/project-coordinator', label: 'Project Coordinator Dashboard / Messages' },
             { to: '/final-year-projects', label: 'Assign Supervisors' },
             { to: '/supervisor-export', label: 'Allocation to Word' },
             { to: '/project-cases', label: 'All Project Cases' },
@@ -95,6 +96,7 @@ export const lecturerGroups = [
             { to: '/lab-manual-workflow', label: 'Upload Lab Manual' },
             { to: '/my-timetable', label: 'My Timetable Choices' },
             { to: '/timetable', label: 'Department Timetable' },
+            { to: '/project-coordinator', label: 'Project Coordinator / Messages' },
             { to: '/project-cases', label: 'My Project Students' },
             { to: '/project-alerts', label: 'Project Alerts' },
             { to: '/supervisor-export', label: 'Project Allocation (Word)' },
