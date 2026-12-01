@@ -110,7 +110,7 @@ function Sidebar({ groups, locked, user, isLab, unreadMessages, unreadPreviews, 
                         <p className="text-sm font-medium truncate">{user?.fullName}</p>
                         <p className="text-xs text-white/40">{user?.role}</p>
                         <NavLink to="/my-account" onClick={onNavigate} className="text-xs text-white/60 hover:text-white underline">My Account</NavLink>
-                        {!isLab && unreadMessages > 0 && <NavLink to={user?.role === 'STUDENT' ? '/my-project-supervisor' : '/project-coordinator'} onClick={onNavigate} className="block text-xs font-semibold text-amber-300 mt-1">{unreadMessages} unread project message{unreadMessages === 1 ? '' : 's'}</NavLink>}
+                        {!isLab && unreadMessages > 0 && <NavLink to={user?.role === 'STUDENT' ? '/my-project-supervisor' : ['HOD', 'ADMIN', 'PROJECT_COORDINATOR', 'SIWES_COORDINATOR'].includes(user?.role) ? '/project-coordinator' : '/my-project-students'} onClick={onNavigate} className="block text-xs font-semibold text-amber-300 mt-1">{unreadMessages} unread project message{unreadMessages === 1 ? '' : 's'}</NavLink>}
                         {!isLab && unreadPreviews?.slice(0, 3).map(item => <NavLink key={item.id} to={user?.role === 'STUDENT' ? '/my-project-supervisor' : ['HOD', 'ADMIN', 'PROJECT_COORDINATOR', 'SIWES_COORDINATOR'].includes(user?.role) ? '/project-coordinator' : '/my-project-students'} onClick={onNavigate} className="block mt-2 rounded-lg bg-white/5 p-2 hover:bg-white/10">
                             <span className="block text-[11px] font-semibold text-amber-200">{item.sender}</span>
                             <span className="block text-[11px] text-white/65 line-clamp-2">{item.content}</span>
