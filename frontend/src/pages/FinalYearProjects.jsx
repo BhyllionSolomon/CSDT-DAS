@@ -87,7 +87,7 @@ export default function FinalYearProjects() {
         const result = await run(() => createDraft(Number(sessionId)))
         if (result) {
             setDraft(result)
-            setMessage(`Full-cohort draft generated with ${result.items.length} proposed assignments. Existing official assignments remain unchanged until you publish.`)
+            setMessage(`Loaded ${result.items.length} new, unassigned student(s). Existing published allocations are unchanged.`)
         }
     }
 
@@ -124,7 +124,7 @@ export default function FinalYearProjects() {
             <div>
                 <h2 className="text-2xl font-bold mb-1">Final-Year Project Allocation</h2>
                 <p className="theme-text-muted text-sm">
-                    Select the academic session and load its active 400-level students. You can see every student in one list and choose a supervisor for each student individually. Changes remain a draft until you publish the allocation.
+                    Select the academic session to load only newly added, active 400-level students who do not already have a supervisor. Existing published allocations are left unchanged.
                 </p>
             </div>
 
@@ -170,11 +170,11 @@ export default function FinalYearProjects() {
 
                     <div className="card overflow-hidden">
                         <div className="p-4 border-b theme-border">
-                            <h3 className="font-semibold">Final-Year Students — Individual Supervisor Allocation</h3>
-                            <p className="text-xs theme-text-muted mt-1">Each row is one student. Select the lecturer who should supervise that student. You can change any selection before publishing.</p>
+                            <h3 className="font-semibold">New Students Awaiting Supervision</h3>
+                            <p className="text-xs theme-text-muted mt-1">Only students without an existing supervisor appear here. Select a supervisor for each student, then publish the new allocations.</p>
                         </div>
                         {draftItems.length === 0 ? (
-                            <p className="p-5 text-sm theme-text-muted">No active 400-level students were found for this academic session. Check that the students' current session and level are correctly updated.</p>
+                            <p className="p-5 text-sm theme-text-muted">No newly added, unassigned active 400-level students were found for this session. Existing students who already have supervisors are intentionally excluded.</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
