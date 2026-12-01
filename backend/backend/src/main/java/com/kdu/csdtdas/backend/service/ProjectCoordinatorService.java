@@ -406,9 +406,9 @@ public class ProjectCoordinatorService {
         return role.equals("HOD") || role.equals("ADMIN");
     }
     private boolean isCoordinator(User u) {
-        String role = String.valueOf(u.getRole());
-        return "PROJECT_COORDINATOR".equalsIgnoreCase(role)
-                || profiles.findByUserId(u.getId()).map(StaffProfile::isProjectCoordinator).orElse(false);
+        // Department-wide supervision oversight is granted only by the explicit
+        // PROJECT_COORDINATOR account role, never by an editable staff-profile flag.
+        return "PROJECT_COORDINATOR".equalsIgnoreCase(String.valueOf(u.getRole()));
     }
     private boolean isSiwesCoordinator(User u) {
         return "SIWES_COORDINATOR".equalsIgnoreCase(String.valueOf(u.getRole()));
