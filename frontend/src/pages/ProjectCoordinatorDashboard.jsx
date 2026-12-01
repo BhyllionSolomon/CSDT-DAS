@@ -243,19 +243,19 @@ export default function ProjectCoordinatorDashboard() {
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
                         <thead className="theme-text-muted uppercase text-xs" style={{ background: 'var(--surface-soft)' }}>
-                            <tr><th className="p-3">Supervisor</th><th className="p-3">Students</th><th className="p-3">Meetings</th><th className="p-3">Missed</th><th className="p-3">No meeting logged</th><th className="p-3">Progress</th><th className="p-3">Supervisor rating</th><th className="p-3">Supervisor conduct avg</th><th className="p-3">Follow-up</th></tr>
+                            <tr><th className="p-3">Supervisor</th><th className="p-3">Students</th><th className="p-3">Students met</th><th className="p-3">Meetings</th><th className="p-3">Missed</th><th className="p-3">No meeting logged</th><th className="p-3">Progress</th><th className="p-3">Supervisor rating</th><th className="p-3">Supervisor conduct avg</th><th className="p-3">Follow-up</th></tr>
                         </thead>
                         <tbody className="divide-y theme-border">
                             {data.supervisors.map(s => <tr key={s.supervisorId}>
                                 <td className="p-3"><div className="font-medium">{s.supervisor}</div><div className="text-xs theme-text-muted">{s.designation}</div></td>
-                                <td className="p-3 tabular-nums">{s.students}</td><td className="p-3 tabular-nums">{s.meetings}</td>
+                                <td className="p-3 tabular-nums">{s.students}</td><td className="p-3 tabular-nums">{s.studentsWithMeetings}</td><td className="p-3 tabular-nums">{s.meetings}</td>
                                 <td className="p-3 tabular-nums">{s.missed}</td><td className="p-3 tabular-nums">{s.studentsWithoutMeetings}</td>
                                 <td className="p-3 tabular-nums">{s.progressPercent}%</td>
                                 <td className="p-3">{rating(s.averageStudentRating)}<div className="text-[11px] theme-text-muted">{s.studentsRated} rated</div></td>
                                 <td className="p-3">{rating(s.averageConduct)}</td>
                                 <td className="p-3"><button onClick={() => { setError(''); setSelectedSupervisor(s) }} className="text-xs font-semibold accent-gradient text-white rounded-lg px-3 py-2">Message</button></td>
                             </tr>)}
-                            {data.supervisors.length === 0 && <tr><td colSpan="9" className="p-5 text-sm theme-text-muted">No supervisors are configured for this session.</td></tr>}
+                            {data.supervisors.length === 0 && <tr><td colSpan="10" className="p-5 text-sm theme-text-muted">No supervisors are configured for this session.</td></tr>}
                         </tbody>
                     </table>
                 </div>
