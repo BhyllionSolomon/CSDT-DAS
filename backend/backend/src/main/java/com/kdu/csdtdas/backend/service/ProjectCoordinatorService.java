@@ -298,7 +298,6 @@ public class ProjectCoordinatorService {
     }
 
 
-    @Transactional(readOnly = true)
     public List<ConversationView> studentMessageInbox(String username, Long sessionId) {
         User actor = user(username);
         if (actor.getStudent() != null) {
