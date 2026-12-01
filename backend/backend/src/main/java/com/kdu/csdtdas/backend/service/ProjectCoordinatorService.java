@@ -406,8 +406,8 @@ public class ProjectCoordinatorService {
         return role.equals("HOD") || role.equals("ADMIN");
     }
     private boolean isCoordinator(User u) {
-        // Department-wide supervision oversight is granted only by the explicit
-        // PROJECT_COORDINATOR account role, never by an editable staff-profile flag.
+        // Department-wide supervision oversight requires the explicit PROJECT_COORDINATOR
+        // account role; lecturer/adviser profile flags never grant this permission.
         return "PROJECT_COORDINATOR".equalsIgnoreCase(String.valueOf(u.getRole()));
     }
     private boolean isSiwesCoordinator(User u) {
