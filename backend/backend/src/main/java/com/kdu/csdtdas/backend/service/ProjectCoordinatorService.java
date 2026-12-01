@@ -228,7 +228,7 @@ public class ProjectCoordinatorService {
         AcademicSession session = sessions.findById(sessionId).orElseThrow(() -> bad("Academic session not found."));
         User supervisor;
         User coordinator;
-        if (isHod(actor) || isCoordinator(actor)) {
+        if (isHod(actor) || isCoordinator(actor) || isSiwesCoordinator(actor)) {
             if (supervisorId == null) throw bad("Select a supervisor.");
             supervisor = users.findById(supervisorId).orElseThrow(() -> bad("Supervisor not found."));
             if (!hasSupervision(supervisor.getId(), sessionId)) throw bad("Select an eligible project supervisor.");
@@ -240,7 +240,7 @@ public class ProjectCoordinatorService {
                     ? messages.findFirstByAcademicSessionIdAndSupervisorIdOrderByCreatedAtDesc(sessionId, actor.getId()).getCoordinator()
                     : primaryCoordinator();
         }
-        if (!isHod(actor) && !isCoordinator(actor) && !hasSupervision(actor.getId(), sessionId))
+        if (!isHod(actor) && !isCoordinator(actor) && !isSiwesCoordinator(actor) && !hasSupervision(actor.getId(), sessionId))
             throw bad("You are not assigned as a supervisor for this session.");
         List<ProjectCoordinatorMessage> thread = messages.findByAcademicSessionIdAndSupervisorIdAndCoordinatorIdOrderByCreatedAtAsc(
                 sessionId, supervisor.getId(), coordinator.getId());
