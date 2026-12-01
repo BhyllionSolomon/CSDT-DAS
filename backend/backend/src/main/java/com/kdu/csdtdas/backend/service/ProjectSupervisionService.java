@@ -543,14 +543,14 @@ public class ProjectSupervisionService {
 
         List<ProjectSupervision> list = repository.findForStudent(student.getId());
         if (list.isEmpty()) {
-            return new ProjectDTOs.MyAssignment(false, null, null, null, null, null, null, null);
+            return new ProjectDTOs.MyAssignment(false, null, null, null, null, null, null, null, null);
         }
 
         ProjectSupervision p = list.get(0);
         User sup = p.getSupervisor();
 
         return new ProjectDTOs.MyAssignment(
-                true, sup.getFullName(), profileFor(sup).getDesignation(), p.getStatus(),
+                true, p.getAcademicSession().getId(), sup.getFullName(), profileFor(sup).getDesignation(), p.getStatus(),
                 p.getAcademicSession().getName(), p.getAssignedAt(), sup.getEmail(), sup.getPhoneNumber()
         );
     }
