@@ -49,6 +49,11 @@ public class ProjectCoordinatorController {
         return service.send(name(auth), request);
     }
 
+    @GetMapping("/student-messages/mine")
+    public java.util.List<ProjectCoordinatorService.ConversationView> myStudentConversations(Authentication auth) {
+        return service.studentMessageInbox(name(auth), null);
+    }
+
     @GetMapping("/student-messages")
     public java.util.List<ProjectCoordinatorService.ConversationView> studentInbox(
             @RequestParam(required = false) Long sessionId, Authentication auth) {
