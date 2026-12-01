@@ -396,7 +396,9 @@ public class ProjectCoordinatorService {
         return role.equals("HOD") || role.equals("ADMIN");
     }
     private boolean isCoordinator(User u) {
-        return profiles.findByUserId(u.getId()).map(p -> p.isProjectCoordinator() || p.isAssistantCoordinator()).orElse(false);
+        String role = String.valueOf(u.getRole());
+        return "PROJECT_COORDINATOR".equalsIgnoreCase(role)
+                || profiles.findByUserId(u.getId()).map(p -> p.isProjectCoordinator() || p.isAssistantCoordinator()).orElse(false);
     }
     private boolean isSiwesCoordinator(User u) {
         return "SIWES_COORDINATOR".equalsIgnoreCase(String.valueOf(u.getRole()));
