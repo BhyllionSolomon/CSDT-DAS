@@ -14,6 +14,10 @@ export const setOutcome = (presentationId, body) => data(api.put(`/project-suite
 export const addFeedback = (presentationId, body) => data(api.post(`/project-suite/presentations/${presentationId}/feedback`, body))
 
 export const getMyProject = () => data(api.get('/project-suite/mine'))
+export const getCoordinatorAccess = () => data(api.get('/project-suite/coordinator-access'))
+export const getCoordinatorDashboard = (sessionId) => data(api.get('/project-suite/coordinator-dashboard', { params: { sessionId } }))
+export const getCoordinatorConversation = (sessionId, supervisorId) => data(api.get('/project-suite/messages', { params: { sessionId, ...(supervisorId ? { supervisorId } : {}) } }))
+export const sendCoordinatorMessage = (body) => data(api.post('/project-suite/messages', body))
 export const getSurveyState = () => data(api.get('/project-survey/state'))
 export const submitSurvey = (body) => data(api.post('/project-survey/submit', body))
 export const setSurveyWindow = (sessionId, open) => data(api.put('/project-survey/window', { sessionId, open }))
