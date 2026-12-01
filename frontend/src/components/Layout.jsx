@@ -9,7 +9,7 @@ import { getGroupsForRole, GROUP_ICONS, LAB_ROLES } from '../navConfig'
 import { getMyClearance } from '../services/clearanceService'
 import Logo from './Logo'
 import ThemeSwitcher from './ThemeSwitcher'
-import { getUnreadProjectMessageCount } from '../services/projectSuiteService'
+import { getUnreadProjectMessageCount, getUnreadProjectMessages } from '../services/projectSuiteService'
 
 const RELATED_SYSTEMS = [
     { label: 'SIWES (Industrial Training)', url: 'https://ems-frontend-fv32.onrender.com' },
@@ -75,7 +75,7 @@ function NavGroup({ group, locked, onNavigate }) {
     )
 }
 
-function Sidebar({ groups, locked, user, isLab, unreadMessages, logout, onNavigate }) {
+function Sidebar({ groups, locked, user, isLab, unreadMessages, unreadPreviews, logout, onNavigate }) {
     const initials = (user?.fullName || '?').split(' ').map((n) => n[0]).slice(0, 2).join('')
 
     return (
@@ -111,6 +111,10 @@ function Sidebar({ groups, locked, user, isLab, unreadMessages, logout, onNaviga
                         <p className="text-xs text-white/40">{user?.role}</p>
                         <NavLink to="/my-account" onClick={onNavigate} className="text-xs text-white/60 hover:text-white underline">My Account</NavLink>
                         {!isLab && unreadMessages > 0 && <NavLink to={user?.role === 'STUDENT' ? '/my-project-supervisor' : '/project-coordinator'} onClick={onNavigate} className="block text-xs font-semibold text-amber-300 mt-1">{unreadMessages} unread project message{unreadMessages === 1 ? '' : 's'}</NavLink>}
+                        {!isLab && unreadPreviews?.slice(0, 3).map(item => <NavLink key={item.id} to={user?.role === 'STUDENT' ? '/my-project-supervisor' : '/my-project-students'} onClick={onNavigate} className="block mt-2 rounded-lg bg-white/5 p-2 hover:bg-white/10">
+                            <span className="block text-[11px] font-semibold text-amber-200">{item.sender}</span>
+                            <span className="block text-[11px] text-white/65 line-clamp-2">{item.content}</span>
+                        </NavLink>)}
                     </div>
                 </div>
                 <div className="flex items-center justify-between">
@@ -128,6 +132,7 @@ function Layout() {
     const [clearance, setClearance] = useState(null)
     const [drawer, setDrawer] = useState(false)
     const [unreadMessages, setUnreadMessages] = useState(0)
+    const [unreadPreviews, setUnreadPreviews] = useState([])
 
     const groups = getGroupsForRole(user?.role)
     const isLab = LAB_ROLES.includes(user?.role)
@@ -138,7 +143,9 @@ function Layout() {
     useEffect(() => {
         if (!user || LAB_ROLES.includes(user.role)) return
         let active = true
-        const load = () => getUnreadProjectMessageCount().then(r => { if (active) setUnreadMessages(Number(r?.count || 0)) }).catch(() => {})
+        const load = () => Promise.all([getUnreadProjectMessageCount(), getUnreadProjectMessages()])
+            .then(([count, previews]) => { if (active) { setUnreadMessages(Number(count?.count || 0)); setUnreadPreviews(previews || []) } })
+            .catch(() => {})
         load()
         const timer = window.setInterval(load, 15000)
         return () => { active = false; window.clearInterval(timer) }
@@ -151,7 +158,7 @@ function Layout() {
     }, [user?.role, location.pathname])
 
     const locked = user?.role === 'STUDENT' && !!clearance && clearance.gateEnabled && !clearance.cleared
-    const sidebar = (onNavigate) => <Sidebar groups={groups} locked={locked} user={user} isLab={isLab} unreadMessages={unreadMessages} logout={logout} onNavigate={onNavigate} />
+    const sidebar = (onNavigate) => <Sidebar groups={groups} locked={locked} user={user} isLab={isLab} unreadMessages={unreadMessages} unreadPreviews={unreadPreviews} logout={logout} onNavigate={onNavigate} />
 
     return (
         <div className="lg:flex" style={{ minHeight: '100dvh' }}>
