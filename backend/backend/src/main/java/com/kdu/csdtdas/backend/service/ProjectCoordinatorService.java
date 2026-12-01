@@ -266,7 +266,7 @@ public class ProjectCoordinatorService {
         User supervisor;
         User coordinator;
         User recipient;
-        if (isHod(actor) || isCoordinator(actor)) {
+        if (isHod(actor) || isCoordinator(actor) || isSiwesCoordinator(actor)) {
             if (request.supervisorId() == null) throw bad("Select a supervisor.");
             supervisor = users.findById(request.supervisorId()).orElseThrow(() -> bad("Supervisor not found."));
             if (!hasSupervision(supervisor.getId(), session.getId())) throw bad("Select an eligible project supervisor.");
@@ -408,7 +408,7 @@ public class ProjectCoordinatorService {
     private boolean isCoordinator(User u) {
         String role = String.valueOf(u.getRole());
         return "PROJECT_COORDINATOR".equalsIgnoreCase(role)
-                || profiles.findByUserId(u.getId()).map(p -> p.isProjectCoordinator() || p.isAssistantCoordinator()).orElse(false);
+                || profiles.findByUserId(u.getId()).map(StaffProfile::isProjectCoordinator).orElse(false);
     }
     private boolean isSiwesCoordinator(User u) {
         return "SIWES_COORDINATOR".equalsIgnoreCase(String.valueOf(u.getRole()));
