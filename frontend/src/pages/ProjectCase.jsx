@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Trash2 } from 'lucide-react'
 import {
     getCase, saveStage, addMeeting, deleteMeeting, saveAssessment, schedulePresentation, setOutcome, addFeedback,
-    errorOf, STATUS_LABEL, STATUS_COLOR, OUTCOME_LABEL, OUTCOME_TONE, dateTime, day,
+    errorOf, STATUS_LABEL, STATUS_COLOR, OUTCOME_LABEL, OUTCOME_TONE, dateTime, day, getCoordinatorStudentRating, saveCoordinatorStudentRating,
 } from '../services/projectSuiteService'
 import { Donut, Ring } from '../components/ProjectCharts'
 
@@ -87,6 +87,7 @@ function ProjectCase() {
     const [notice, setNotice] = useState(null)
     const [meeting, setMeeting] = useState({ date: today(), mode: 'IN_PERSON', attended: true, summary: '', nextSteps: '' })
     const [form, setForm] = useState(null)
+    const [coordinatorForm, setCoordinatorForm] = useState(null)
     const [when, setWhen] = useState({ scheduledAt: '', venue: '' })
 
     async function load() {
@@ -97,6 +98,10 @@ function ProjectCase() {
             similarity: d.assessment?.similarity ?? '', ai: d.assessment?.ai ?? '', checkedOn: d.assessment?.checkedOn || '',
             diligence: d.assessment?.diligence || '', communication: d.assessment?.communication || '', initiative: d.assessment?.initiative || '', conduct: d.assessment?.conduct || '', comment: d.assessment?.comment || '',
         })
+        if (d.canCoordinate) {
+            const cr = await getCoordinatorStudentRating(id)
+            setCoordinatorForm({ diligence: cr.diligence ?? '', communication: cr.communication ?? '', initiative: cr.initiative ?? '', conduct: cr.conduct ?? '', comment: cr.comment || '' })
+        }
     }
 
     useEffect(() => { load().catch((e) => setError(errorOf(e))) }, [id])
@@ -112,6 +117,7 @@ function ProjectCase() {
     const attended = data.meetings.filter((m) => m.attended).length
     const tabs = [['progress', 'Progress'], ['meetings', `Meetings (${data.meetings.length})`], ['assessment', 'Assessment'], ['presentations', 'Presentations']]
     const nums = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+    const coordinatorNums = (k) => (e) => setCoordinatorForm({ ...coordinatorForm, [k]: e.target.value })
     const latest = data.presentations[data.presentations.length - 1]
     const canSchedule = data.canCoordinate && (!latest || latest.outcome === 'PENDING' || latest.outcome === 'REPRESENT')
 
@@ -188,7 +194,7 @@ function ProjectCase() {
                 </div>
             )}
 
-            {tab === 'assessment' && form && (
+            {tab === 'assessment' && form && !data.canCoordinate && (
                 <form onSubmit={(e) => { e.preventDefault(); run(() => saveAssessment(id, {
                     ...form, similarity: form.similarity === '' ? null : Number(form.similarity), ai: form.ai === '' ? null : Number(form.ai),
                     diligence: form.diligence ? Number(form.diligence) : null, communication: form.communication ? Number(form.communication) : null, initiative: form.initiative ? Number(form.initiative) : null, conduct: form.conduct ? Number(form.conduct) : null,
@@ -216,6 +222,45 @@ function ProjectCase() {
                     <textarea value={form.comment} onChange={nums('comment')} rows={3} maxLength={600} placeholder="Your comment on this project" className={`${field} w-full`} />
                     <button type="submit" disabled={busy} className="accent-gradient text-white rounded-lg px-6 py-2 text-sm font-medium btn-press disabled:opacity-50">Save assessment</button>
                 </form>
+            )}
+
+            {tab === 'assessment' && data.canCoordinate && coordinatorForm && (
+                <div className="space-y-4">
+                    <div className="card p-4">
+                        <h3 className="font-semibold mb-1">Project Coordinator's independent student rating</h3>
+                        <p className="text-xs theme-text-muted mb-4">This is a separate coordinator assessment. It does not overwrite the supervisor's assessment. Rate each area from 1 (poor) to 5 (excellent).</p>
+                        <form onSubmit={(e) => { e.preventDefault(); run(() => saveCoordinatorStudentRating(id, {
+                            diligence: coordinatorForm.diligence === '' ? null : Number(coordinatorForm.diligence),
+                            communication: coordinatorForm.communication === '' ? null : Number(coordinatorForm.communication),
+                            initiative: coordinatorForm.initiative === '' ? null : Number(coordinatorForm.initiative),
+                            conduct: coordinatorForm.conduct === '' ? null : Number(coordinatorForm.conduct),
+                            comment: coordinatorForm.comment,
+                        }), 'Your independent student rating has been saved.') }} className="space-y-4">
+                            <div className="grid sm:grid-cols-2 gap-3">
+                                {[['diligence', 'Diligence'], ['communication', 'Communication'], ['initiative', 'Initiative'], ['conduct', 'Professional conduct']].map(([k, label]) => (
+                                    <div key={k}><label className="block text-xs font-medium mb-1">{label} (1 to 5)</label>
+                                        <select value={coordinatorForm[k]} onChange={coordinatorNums(k)} className={`${field} w-full`}><option value="">Not rated</option>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}</select></div>
+                                ))}
+                            </div>
+                            <textarea value={coordinatorForm.comment} onChange={coordinatorNums('comment')} rows={3} maxLength={600} placeholder="Coordinator's comments on the student's conduct and performance" className={`${field} w-full`} />
+                            <button type="submit" disabled={busy} className="accent-gradient text-white rounded-lg px-6 py-2 text-sm font-medium btn-press disabled:opacity-50">Save coordinator rating</button>
+                        </form>
+                    </div>
+                    <div className="card p-4">
+                        <h3 className="font-semibold mb-2">Supervisor's recorded assessment</h3>
+                        {data.assessment ? (
+                            <div className="grid sm:grid-cols-2 gap-3 text-sm">
+                                <p>Diligence: <b>{data.assessment.diligence ?? 'Not rated'}</b></p>
+                                <p>Communication: <b>{data.assessment.communication ?? 'Not rated'}</b></p>
+                                <p>Initiative: <b>{data.assessment.initiative ?? 'Not rated'}</b></p>
+                                <p>Professional conduct: <b>{data.assessment.conduct ?? 'Not rated'}</b></p>
+                                <p>Problem statement: <b>{data.assessment.problemStatement ?? 'Not assessed'}</b></p>
+                                <p>Objectives: <b>{data.assessment.objectives ?? 'Not assessed'}</b></p>
+                                <p className="sm:col-span-2">Supervisor's comment: {data.assessment.comment || 'No comment recorded.'}</p>
+                            </div>
+                        ) : <p className="text-sm theme-text-muted">The supervisor has not submitted an assessment yet.</p>}
+                    </div>
+                </div>
             )}
 
             {tab === 'presentations' && (
