@@ -291,6 +291,16 @@ public class ProjectCoordinatorService {
 
     public record StudentMessageRequest(Long sessionId, Long studentUserId, String content) {}
 
+    public record UnreadMessagePreview(Long id, String sender, String content, String createdAt) {}
+
+    @Transactional(readOnly = true)
+    public List<UnreadMessagePreview> unreadMessagePreviews(String username) {
+        User actor = user(username);
+        return messages.findTop5ByRecipient_IdAndReadAtIsNullOrderByCreatedAtDesc(actor.getId()).stream()
+                .map(m -> new UnreadMessagePreview(m.getId(), m.getSender().getFullName(),
+                        m.getContent(), m.getCreatedAt().toString())).toList();
+    }
+
     @Transactional(readOnly = true)
     public long unreadMessageCount(String username) {
         User actor = user(username);
