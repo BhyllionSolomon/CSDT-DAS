@@ -264,7 +264,7 @@ export default function ProjectCoordinatorDashboard() {
             <div className="card overflow-hidden">
                 <div className="p-4 border-b theme-border flex flex-wrap items-center justify-between gap-3">
                     <div><h3 className="font-semibold">Student activity and individual performance</h3>
-                        <p className="text-xs theme-text-muted mt-1">Open a student's record to inspect meetings, progress and update their diligence, communication and initiative assessment.</p></div>
+                        <p className="text-xs theme-text-muted mt-1">Open a student's record to inspect meetings and progress or rate diligence, communication, initiative and professional conduct. Use Follow up to ask a supervisor to update a missing meeting or no-show record.</p></div>
                     <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search student, matric or supervisor" className={field + ' w-full sm:w-72'} />
                 </div>
                 <div className="overflow-x-auto">
@@ -282,7 +282,7 @@ export default function ProjectCoordinatorDashboard() {
                                 <td className="p-3">{rating(s.studentRating)}</td>
                                 <td className="p-3">{s.conduct == null ? 'Not rated' : `${s.conduct}/5`}</td>
                                 <td className="p-3"><span className={`text-xs rounded-full px-2 py-1 ${s.severity === 'ON_TRACK' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>{s.severity.replaceAll('_', ' ')}</span></td>
-                                <td className="p-3"><Link to={`/project-cases/${s.supervisionId}`} className="font-semibold text-xs underline" style={{ color: 'var(--accent)' }}>Review / rate</Link></td>
+                                <td className="p-3 whitespace-nowrap"><Link to={`/project-cases/${s.supervisionId}`} className="font-semibold text-xs underline" style={{ color: 'var(--accent)' }}>Review / rate</Link>{(s.noMeetingRecorded || s.missed > 0) && <button onClick={() => setSelectedSupervisor(data.supervisors.find(x => x.supervisorId === s.supervisorId) || { supervisorId: s.supervisorId, supervisor: s.supervisor })} className="block mt-1 text-xs font-semibold underline" style={{ color: 'var(--accent)' }}>Follow up with supervisor</button>}</td>
                             </tr>)}
                             {students.length === 0 && <tr><td colSpan="9" className="p-5 text-sm theme-text-muted">No student matches this search.</td></tr>}
                         </tbody>
