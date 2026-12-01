@@ -118,8 +118,8 @@ export default function FinalYearProjects() {
         [item.fullName, item.matricNumber, item.programme].filter(Boolean).join(' ').toLowerCase().includes(unassignedSearch.trim().toLowerCase())
     )
     const groups = useMemo(() => supervisors.map(s => ({
-        ...s, items: draftItems.filter(i => i.supervisorId === s.userId),
-    })), [supervisors, draftItems])
+        ...s, items: filteredDraftItems.filter(i => i.supervisorId === s.userId),
+    })), [supervisors, filteredDraftItems])
 
     if (loading) return <p className="theme-text-muted">Loading project allocation…</p>
 
@@ -172,57 +172,76 @@ export default function FinalYearProjects() {
                         </div>
                     </div>
 
-                    <div className="card overflow-hidden">
-                        <div className="p-4 border-b theme-border">
-                            <h3 className="font-semibold">New Students — Automatic Proposal and Manual Allocation</h3>
-                            <p className="text-xs theme-text-muted mt-1">The system automatically proposes supervisors below. To allocate manually, use the supervisor dropdown on each student's row to choose or change that student's supervisor. You can combine both methods before publishing.</p>
+
+                    <section className="space-y-3">
+                        <div className="card p-4">
+                            <h3 className="font-semibold">Supervisor Allocation Boards</h3>
+                            <p className="text-xs theme-text-muted mt-1">Each supervisor has a separate board showing the students currently proposed or assigned to them. Use the dropdown on a student's row to move that student to another supervisor. Empty boards are also shown so you can allocate students to them.</p>
+                            {draftItems.length > 0 && (
+                                <div className="mt-3">
+                                    <label className="block text-xs font-medium theme-text-muted mb-1">Search unassigned students</label>
+                                    <input type="search" value={unassignedSearch} onChange={e => setUnassignedSearch(e.target.value)}
+                                        placeholder="Search by student name, matric number or programme"
+                                        className="w-full sm:max-w-md border theme-border rounded-lg px-3 py-2 text-sm" />
+                                    <p className="text-xs theme-text-muted mt-1">Showing {filteredDraftItems.length} of {draftItems.length} new students awaiting supervision.</p>
+                                </div>
+                            )}
                         </div>
-                        {draftItems.length > 0 && (
-                            <div className="px-4 pt-3">
-                                <label className="block text-xs font-medium theme-text-muted mb-1">Search unassigned students</label>
-                                <input type="search" value={unassignedSearch} onChange={e => setUnassignedSearch(e.target.value)}
-                                    placeholder="Search by student name, matric number or programme"
-                                    className="w-full sm:max-w-md border theme-border rounded-lg px-3 py-2 text-sm" />
-                                <p className="text-xs theme-text-muted mt-1">Showing {filteredDraftItems.length} of {draftItems.length} students without supervisors.</p>
-                            </div>
-                        )}
                         {draftItems.length === 0 ? (
-                            <p className="p-5 text-sm theme-text-muted">No newly added, unassigned active 400-level students were found for this session. Existing students who already have supervisors are intentionally excluded.</p>
+                            <div className="card p-5 text-sm theme-text-muted">No newly added, unassigned active 400-level students were found for this session. Existing students who already have supervisors are intentionally excluded.</div>
                         ) : filteredDraftItems.length === 0 ? (
-                            <p className="p-5 text-sm theme-text-muted">No unassigned students match that search.</p>
+                            <div className="card p-5 text-sm theme-text-muted">No unassigned students match that search.</div>
                         ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead className="theme-text-muted text-xs uppercase" style={{ background: 'var(--surface-soft)' }}>
-                                        <tr>
-                                            <th className="p-3 text-left">S/N</th>
-                                            <th className="p-3 text-left">Student name</th>
-                                            <th className="p-3 text-left">Matric number</th>
-                                            <th className="p-3 text-left">Programme</th>
-                                            <th className="p-3 text-left">Supervisor</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y theme-border">
-                                        {filteredDraftItems.map((item, index) => (
-                                            <tr key={item.itemId}>
-                                                <td className="p-3">{index + 1}</td>
-                                                <td className="p-3 font-medium">{item.fullName}</td>
-                                                <td className="p-3">{item.matricNumber}</td>
-                                                <td className="p-3">{item.programme}</td>
-                                                <td className="p-3">
-                                                    <select disabled={busy || draft.status !== 'DRAFT'} value={item.supervisorId}
-                                                        onChange={e => move(item, e.target.value)}
-                                                        className="border theme-border rounded-lg px-3 py-2 text-sm min-w-52">
-                                                        {supervisors.map(s => <option key={s.userId} value={s.userId}>{s.fullName}</option>)}
-                                                    </select>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                                {groups.map(supervisor => (
+                                    <div key={supervisor.userId} className="card overflow-hidden">
+                                        <div className="p-4 border-b theme-border flex flex-wrap items-center justify-between gap-2" style={{ background: 'var(--surface-soft)' }}>
+                                            <div>
+                                                <h4 className="font-semibold">{supervisor.fullName}</h4>
+                                                <p className="text-xs theme-text-muted">{designationLabel(supervisor.designation)}</p>
+                                            </div>
+                                            <span className="text-xs rounded-full px-3 py-1" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                                                {supervisor.items.length} student(s)
+                                            </span>
+                                        </div>
+                                        {supervisor.items.length === 0 ? (
+                                            <p className="p-4 text-sm theme-text-muted">No matching students currently assigned to this supervisor.</p>
+                                        ) : (
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-sm">
+                                                    <thead className="theme-text-muted text-xs uppercase">
+                                                        <tr>
+                                                            <th className="p-3 text-left">Student</th>
+                                                            <th className="p-3 text-left">Matric number</th>
+                                                            <th className="p-3 text-left">Move to supervisor</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y theme-border">
+                                                        {supervisor.items.map(item => (
+                                                            <tr key={item.itemId}>
+                                                                <td className="p-3">
+                                                                    <div className="font-medium">{item.fullName}</div>
+                                                                    <div className="text-xs theme-text-muted">{item.programme}</div>
+                                                                </td>
+                                                                <td className="p-3 whitespace-nowrap">{item.matricNumber}</td>
+                                                                <td className="p-3">
+                                                                    <select disabled={busy || draft.status !== 'DRAFT'} value={item.supervisorId}
+                                                                        onChange={e => move(item, e.target.value)}
+                                                                        className="border theme-border rounded-lg px-2 py-2 text-sm min-w-44 max-w-full">
+                                                                        {supervisors.map(s => <option key={s.userId} value={s.userId}>{s.fullName}</option>)}
+                                                                    </select>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
                             </div>
                         )}
-                    </div>
+                    </section>
 
                     {draft.status === 'DRAFT' && (
                         <div className="flex gap-3 flex-wrap">
