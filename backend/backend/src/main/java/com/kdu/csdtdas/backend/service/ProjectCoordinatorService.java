@@ -23,15 +23,16 @@ public class ProjectCoordinatorService {
     private final ProjectAssessmentRepository assessments;
     private final ProjectPresentationRepository presentations;
     private final ProjectCoordinatorMessageRepository messages;
+    private final ProjectCoordinatorStudentRatingRepository coordinatorRatings;
 
     public ProjectCoordinatorService(UserRepository users, StaffProfileRepository profiles,
             AcademicSessionRepository sessions, ProjectSupervisionRepository supervisions,
             ProjectStageRepository stages, ProjectMeetingRepository meetings,
             ProjectAssessmentRepository assessments, ProjectPresentationRepository presentations,
-            ProjectCoordinatorMessageRepository messages) {
+            ProjectCoordinatorMessageRepository messages, ProjectCoordinatorStudentRatingRepository coordinatorRatings) {
         this.users = users; this.profiles = profiles; this.sessions = sessions;
         this.supervisions = supervisions; this.stages = stages; this.meetings = meetings;
-        this.assessments = assessments; this.presentations = presentations; this.messages = messages;
+        this.assessments = assessments; this.presentations = presentations; this.messages = messages; this.coordinatorRatings = coordinatorRatings;
     }
 
     public record AccessView(boolean allowed) {}
@@ -39,7 +40,9 @@ public class ProjectCoordinatorService {
             String programme, Long supervisorId, String supervisor, int approvedStages, int stagesTotal,
             int progressPercent, int meetings, int attended, int missed, boolean noMeetingRecorded,
             String lastMeeting, String latestActivity, String latestOutcome, String severity,
-            Integer diligence, Integer communication, Integer initiative, Integer conduct, Double studentRating) {}
+            Integer diligence, Integer communication, Integer initiative, Integer conduct, Double studentRating,
+            Integer coordinatorDiligence, Integer coordinatorCommunication, Integer coordinatorInitiative,
+            Integer coordinatorConduct, Double coordinatorRating) {}
     public record SupervisorMetric(Long supervisorId, String supervisor, String designation,
             int students, int studentsWithMeetings, int studentsWithoutMeetings, int meetings,
             int attended, int missed, int studentsAtRisk, int approvedStages, int possibleStages,
@@ -49,6 +52,8 @@ public class ProjectCoordinatorService {
             int totalSupervisors, int totalMeetings, int attendedMeetings, int missedMeetings,
             int studentsAtRisk, int studentsWithoutMeetings, int approvedStages, int possibleStages,
             int progressPercent, List<SupervisorMetric> supervisors, List<StudentMetric> students) {}
+    public record CoordinatorRatingRequest(Integer diligence, Integer communication, Integer initiative, Integer conduct, String comment) {}
+    public record CoordinatorRatingView(Integer diligence, Integer communication, Integer initiative, Integer conduct, Double average, String comment, String updatedAt) {}
     public record MessageRequest(Long sessionId, Long supervisorId, String content) {}
     public record MessageDto(Long id, Long senderId, String sender, Long recipientId,
             String content, String createdAt, String readAt, boolean mine) {}
@@ -79,7 +84,7 @@ public class ProjectCoordinatorService {
         assigned.forEach(p -> supervisorUsers.put(p.getSupervisor().getId(), p.getSupervisor()));
 
         List<StudentMetric> studentRows = new ArrayList<>();
-        for (ProjectSupervision p : assigned) studentRows.add(studentMetric(p));
+        for (ProjectSupervision p : assigned) studentRows.add(studentMetric(p, actor.getId()));
 
         List<SupervisorMetric> supervisorRows = new ArrayList<>();
         for (User supervisor : supervisorUsers.values()) {
@@ -103,11 +108,12 @@ public class ProjectCoordinatorService {
                 approved, possible, percent(approved, possible), supervisorRows, studentRows);
     }
 
-    private StudentMetric studentMetric(ProjectSupervision p) {
+    private StudentMetric studentMetric(ProjectSupervision p, Long coordinatorId) {
         List<ProjectStage> stageRows = stages.findBySupervisionId(p.getId());
         List<ProjectMeeting> meetingRows = meetings.findBySupervisionIdOrderByMeetingDateDesc(p.getId());
         List<ProjectPresentation> presentationRows = presentations.findBySupervisionIdOrderByRoundNoAsc(p.getId());
         ProjectAssessment assessment = assessments.findBySupervisionId(p.getId()).orElse(null);
+        ProjectCoordinatorStudentRating coordinatorRating = coordinatorRatings.findBySupervisionIdAndCoordinatorId(p.getId(), coordinatorId).orElse(null);
         int approved = (int) stageRows.stream().filter(s -> "APPROVED".equals(s.getStatus())).count();
         int attended = (int) meetingRows.stream().filter(ProjectMeeting::isAttended).count();
         int missed = meetingRows.size() - attended;
@@ -133,7 +139,12 @@ public class ProjectCoordinatorService {
                 latest == null ? "NONE" : latest.getOutcome(), severity,
                 assessment == null ? null : assessment.getDiligence(),
                 assessment == null ? null : assessment.getCommunication(),
-                assessment == null ? null : assessment.getInitiative(), assessment == null ? null : assessment.getConduct(), rating);
+                assessment == null ? null : assessment.getInitiative(), assessment == null ? null : assessment.getConduct(), rating,
+                coordinatorRating == null ? null : coordinatorRating.getDiligence(),
+                coordinatorRating == null ? null : coordinatorRating.getCommunication(),
+                coordinatorRating == null ? null : coordinatorRating.getInitiative(),
+                coordinatorRating == null ? null : coordinatorRating.getConduct(),
+                coordinatorRating == null ? null : average(coordinatorRating.getDiligence(), coordinatorRating.getCommunication(), coordinatorRating.getInitiative(), coordinatorRating.getConduct()));
     }
 
     private SupervisorMetric supervisorMetric(User user, StaffProfile profile, List<StudentMetric> rows) {
@@ -156,6 +167,59 @@ public class ProjectCoordinatorService {
                 avgInt(rated.stream().map(StudentMetric::initiative).toList()),
                 avgInt(rated.stream().map(StudentMetric::conduct).toList()),
                 rated.isEmpty() ? null : round(rated.stream().mapToDouble(StudentMetric::studentRating).average().orElse(0)));
+    }
+
+
+    @Transactional(readOnly = true)
+    public CoordinatorRatingView coordinatorRating(String username, Long supervisionId) {
+        User actor = user(username);
+        requireCoordinator(actor);
+        ProjectSupervision supervision = supervisions.findById(supervisionId)
+                .orElseThrow(() -> bad("Student supervision record not found."));
+        ProjectCoordinatorStudentRating rating = coordinatorRatings
+                .findBySupervisionIdAndCoordinatorId(supervision.getId(), actor.getId()).orElse(null);
+        return ratingView(rating);
+    }
+
+    public CoordinatorRatingView saveCoordinatorRating(String username, Long supervisionId, CoordinatorRatingRequest request) {
+        User actor = user(username);
+        requireCoordinator(actor);
+        if (request == null) throw bad("Enter the student rating.");
+        ProjectSupervision supervision = supervisions.findById(supervisionId)
+                .orElseThrow(() -> bad("Student supervision record not found."));
+        ProjectCoordinatorStudentRating rating = coordinatorRatings
+                .findBySupervisionIdAndCoordinatorId(supervision.getId(), actor.getId())
+                .orElseGet(ProjectCoordinatorStudentRating::new);
+        Integer diligence = checkedRating(request.diligence());
+        Integer communication = checkedRating(request.communication());
+        Integer initiative = checkedRating(request.initiative());
+        Integer conduct = checkedRating(request.conduct());
+        if (diligence == null && communication == null && initiative == null && conduct == null)
+            throw bad("Enter at least one rating before saving.");
+        rating.setSupervision(supervision);
+        rating.setCoordinator(actor);
+        rating.setDiligence(diligence);
+        rating.setCommunication(communication);
+        rating.setInitiative(initiative);
+        rating.setConduct(conduct);
+        rating.setComment(request.comment() == null ? null : request.comment().trim().substring(0, Math.min(600, request.comment().trim().length())));
+        rating.setUpdatedBy(actor.getUsername());
+        rating.setUpdatedAt(LocalDateTime.now());
+        coordinatorRatings.save(rating);
+        return ratingView(rating);
+    }
+
+    private CoordinatorRatingView ratingView(ProjectCoordinatorStudentRating rating) {
+        if (rating == null) return new CoordinatorRatingView(null, null, null, null, null, null, null);
+        return new CoordinatorRatingView(rating.getDiligence(), rating.getCommunication(), rating.getInitiative(),
+                rating.getConduct(), average(rating.getDiligence(), rating.getCommunication(), rating.getInitiative(), rating.getConduct()),
+                rating.getComment(), rating.getUpdatedAt() == null ? null : rating.getUpdatedAt().toString());
+    }
+
+    private Integer checkedRating(Integer value) {
+        if (value == null) return null;
+        if (value < 1 || value > 5) throw bad("Student ratings must be between 1 and 5.");
+        return value;
     }
 
     public ConversationView conversation(String username, Long sessionId, Long supervisorId) {
