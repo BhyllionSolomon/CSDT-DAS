@@ -96,7 +96,6 @@ export const lecturerGroups = [
             { to: '/lab-manual-workflow', label: 'Upload Lab Manual' },
             { to: '/my-timetable', label: 'My Timetable Choices' },
             { to: '/timetable', label: 'Department Timetable' },
-            { to: '/project-coordinator', label: 'Project Coordinator / Messages' },
             { to: '/my-project-students', label: 'My Project Students & Messages' },
             { to: '/project-alerts', label: 'Project Alerts' },
             { to: '/supervisor-export', label: 'Project Allocation (Word)' },
@@ -147,7 +146,6 @@ export const adviserGroups = [
             { to: '/teaching', label: 'Materials & Online Classes' },
             { to: '/my-timetable', label: 'My Timetable Choices' },
             { to: '/timetable', label: 'Department Timetable' },
-            { to: '/project-coordinator', label: 'Project Coordinator / Messages' },
             { to: '/project-cases', label: 'My Project Students' },
             { to: '/project-alerts', label: 'Project Alerts' },
             { to: '/supervisor-export', label: 'Project Allocation (Word)' },
@@ -226,9 +224,12 @@ export function getGroupsForRole(role) {
             return hodGroups
         case 'LECTURER':
         case 'ADJUNCT':
+            return lecturerGroups
         case 'SIWES_COORDINATOR':
         case 'PROJECT_COORDINATOR':
-            return lecturerGroups
+            return [...lecturerGroups, { label: 'Final-Year Projects', items: [
+                { to: '/project-coordinator', label: 'Department Supervision Dashboard' },
+            ] }]
         case 'LEVEL_ADVISER':
             return adviserGroups
         case 'STUDENT':
