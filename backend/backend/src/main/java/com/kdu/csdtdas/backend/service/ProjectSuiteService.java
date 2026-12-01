@@ -70,7 +70,7 @@ public class ProjectSuiteService {
     public record StageDto(String key, String label, String status, String note, String updatedAt) {}
     public record MeetingDto(Long id, String date, String mode, boolean attended, String summary, String nextSteps, String loggedBy) {}
     public record AssessmentDto(String problemStatement, String objectives, String publishable, Double similarity, Double ai,
-                                String checkedOn, Integer diligence, Integer communication, Integer initiative, String comment) {}
+                                String checkedOn, Integer diligence, Integer communication, Integer initiative, Integer conduct, String comment) {}
     public record FeedbackDto(String assessor, String comments) {}
     public record PresentationDto(Long id, int round, String scheduledAt, String venue, String outcome, String outcomeNote, List<FeedbackDto> feedback) {}
     public record Summary(Long id, String student, String matric, String programme, String classification, int stagesDone, int stagesTotal,
@@ -270,6 +270,7 @@ public class ProjectSuiteService {
         a.setDiligence(rating(req.diligence()));
         a.setCommunication(rating(req.communication()));
         a.setInitiative(rating(req.initiative()));
+        a.setConduct(rating(req.conduct()));
         a.setComment(text(req.comment(), 600));
         a.setUpdatedBy(user.getUsername());
         a.setUpdatedAt(LocalDateTime.now());
@@ -567,7 +568,7 @@ public class ProjectSuiteService {
                 a.getSimilarityPercent() == null ? null : a.getSimilarityPercent().doubleValue(),
                 a.getAiPercent() == null ? null : a.getAiPercent().doubleValue(),
                 a.getReportCheckedOn() == null ? null : a.getReportCheckedOn().toString(),
-                a.getDiligence(), a.getCommunication(), a.getInitiative(), a.getComment());
+                a.getDiligence(), a.getCommunication(), a.getInitiative(), a.getConduct(), a.getComment());
     }
 
     // ================================================================ helpers
