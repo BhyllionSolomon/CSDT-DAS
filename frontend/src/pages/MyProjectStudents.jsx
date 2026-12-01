@@ -41,7 +41,8 @@ function MyProjectStudents() {
                             <tr key={r.studentId}>
                                 <td className="px-4 py-2 font-medium">{r.fullName}</td>
                                 <td className="px-4 py-2">{r.matricNumber}</td>
-                                <td className="px-4 py-2">{r.programme}</td>\n                                <td className="px-4 py-2">{r.studentUserId ? <button onClick={() => setChat(r)} className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>Open chat</button> : <span className="text-xs theme-text-muted">No student login linked</span>}</td>
+                                <td className="px-4 py-2">{r.programme}</td>
+                                <td className="px-4 py-2">{r.studentUserId ? <button onClick={() => setChat(r)} className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>Open chat</button> : <span className="text-xs theme-text-muted">No student login linked</span>}</td>
                             </tr>
                         ))}
                         </tbody>
