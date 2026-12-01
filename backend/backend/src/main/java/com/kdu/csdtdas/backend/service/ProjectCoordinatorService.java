@@ -230,6 +230,7 @@ public class ProjectCoordinatorService {
         if (isHod(actor) || isCoordinator(actor)) {
             if (supervisorId == null) throw bad("Select a supervisor.");
             supervisor = users.findById(supervisorId).orElseThrow(() -> bad("Supervisor not found."));
+            if (!hasSupervision(supervisor.getId(), sessionId)) throw bad("Select an eligible project supervisor.");
             coordinator = actor;
         } else {
             supervisor = actor;
@@ -267,6 +268,7 @@ public class ProjectCoordinatorService {
         if (isHod(actor) || isCoordinator(actor)) {
             if (request.supervisorId() == null) throw bad("Select a supervisor.");
             supervisor = users.findById(request.supervisorId()).orElseThrow(() -> bad("Supervisor not found."));
+            if (!hasSupervision(supervisor.getId(), session.getId())) throw bad("Select an eligible project supervisor.");
             coordinator = actor;
             recipient = supervisor;
         } else {
@@ -294,7 +296,9 @@ public class ProjectCoordinatorService {
     }
 
     private boolean hasSupervision(Long supervisorId, Long sessionId) {
-        return supervisions.findForSession(sessionId).stream().anyMatch(p -> p.getSupervisor().getId().equals(supervisorId));
+        boolean assigned = supervisions.findForSession(sessionId).stream()
+                .anyMatch(p -> p.getSupervisor().getId().equals(supervisorId));
+        return assigned || profiles.findByUserId(supervisorId).map(StaffProfile::isSupervisionEligible).orElse(false);
     }
 
     private User user(String username) {
