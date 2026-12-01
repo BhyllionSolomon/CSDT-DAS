@@ -217,15 +217,15 @@ export default function ProjectCoordinatorDashboard() {
 
             <div className="grid lg:grid-cols-2 gap-4">
                 <div className="card p-4">
-                    <h3 className="font-semibold mb-3">Average student engagement and performance rating</h3>
+                    <h3 className="font-semibold mb-3">Average supervisor-entered student rating</h3>
                     <HBars max={5} suffix="/5" data={data.supervisors.filter(s => s.averageStudentRating != null).map(s => ({ label: s.supervisor, value: s.averageStudentRating }))} />
                     <p className="text-xs theme-text-muted mt-2">Based on recorded diligence, communication, initiative and professional conduct ratings.</p>
                 </div>
                 <div className="card p-4">
-                    <h3 className="font-semibold mb-3">Highest-rated students</h3>
-                    {(data.students.filter(s => s.studentRating != null).sort((a,b) => b.studentRating - a.studentRating).slice(0,5)).length === 0
-                        ? <p className="text-sm theme-text-muted">No student assessments have been recorded yet.</p>
-                        : <ol className="space-y-2">{data.students.filter(s => s.studentRating != null).sort((a,b) => b.studentRating - a.studentRating).slice(0,5).map((s,i) => <li key={s.supervisionId} className="flex justify-between gap-3 text-sm"><span>{i+1}. {s.student}<span className="block text-xs theme-text-muted">{s.supervisor}</span></span><b>{rating(s.studentRating)}</b></li>)}</ol>}
+                    <h3 className="font-semibold mb-3">Highest coordinator-rated students</h3>
+                    {(data.students.filter(s => s.coordinatorRating != null).sort((a,b) => b.coordinatorRating - a.coordinatorRating).slice(0,5)).length === 0
+                        ? <p className="text-sm theme-text-muted">No independent coordinator ratings have been recorded yet.</p>
+                        : <ol className="space-y-2">{data.students.filter(s => s.coordinatorRating != null).sort((a,b) => b.coordinatorRating - a.coordinatorRating).slice(0,5).map((s,i) => <li key={s.supervisionId} className="flex justify-between gap-3 text-sm"><span>{i+1}. {s.student}<span className="block text-xs theme-text-muted">{s.supervisor}</span></span><b>{rating(s.coordinatorRating)}</b></li>)}</ol>}
                 </div>
             </div>
 
@@ -243,7 +243,7 @@ export default function ProjectCoordinatorDashboard() {
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
                         <thead className="theme-text-muted uppercase text-xs" style={{ background: 'var(--surface-soft)' }}>
-                            <tr><th className="p-3">Supervisor</th><th className="p-3">Students</th><th className="p-3">Meetings</th><th className="p-3">Missed</th><th className="p-3">No meeting logged</th><th className="p-3">Progress</th><th className="p-3">Student rating</th><th className="p-3">Conduct average</th><th className="p-3">Follow-up</th></tr>
+                            <tr><th className="p-3">Supervisor</th><th className="p-3">Students</th><th className="p-3">Meetings</th><th className="p-3">Missed</th><th className="p-3">No meeting logged</th><th className="p-3">Progress</th><th className="p-3">Supervisor rating</th><th className="p-3">Supervisor conduct avg</th><th className="p-3">Follow-up</th></tr>
                         </thead>
                         <tbody className="divide-y theme-border">
                             {data.supervisors.map(s => <tr key={s.supervisorId}>
@@ -270,7 +270,7 @@ export default function ProjectCoordinatorDashboard() {
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
                         <thead className="theme-text-muted uppercase text-xs" style={{ background: 'var(--surface-soft)' }}>
-                            <tr><th className="p-3">Student</th><th className="p-3">Supervisor</th><th className="p-3">Progress</th><th className="p-3">Meetings</th><th className="p-3">Last meeting</th><th className="p-3">Engagement rating</th><th className="p-3">Conduct</th><th className="p-3">Activity status</th><th className="p-3">Record</th></tr>
+                            <tr><th className="p-3">Student</th><th className="p-3">Supervisor</th><th className="p-3">Progress</th><th className="p-3">Meetings</th><th className="p-3">Last meeting</th><th className="p-3">Supervisor rating</th><th className="p-3">Supervisor conduct</th><th className="p-3">Coordinator rating</th><th className="p-3">Activity status</th><th className="p-3">Record</th></tr>
                         </thead>
                         <tbody className="divide-y theme-border">
                             {students.map(s => <tr key={s.supervisionId}>
@@ -281,10 +281,11 @@ export default function ProjectCoordinatorDashboard() {
                                 <td className="p-3 whitespace-nowrap">{s.lastMeeting || 'None recorded'}</td>
                                 <td className="p-3">{rating(s.studentRating)}</td>
                                 <td className="p-3">{s.conduct == null ? 'Not rated' : `${s.conduct}/5`}</td>
+                                <td className="p-3">{rating(s.coordinatorRating)}</td>
                                 <td className="p-3"><span className={`text-xs rounded-full px-2 py-1 ${s.severity === 'ON_TRACK' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>{s.severity.replaceAll('_', ' ')}</span></td>
                                 <td className="p-3 whitespace-nowrap"><Link to={`/project-cases/${s.supervisionId}`} className="font-semibold text-xs underline" style={{ color: 'var(--accent)' }}>Review / rate</Link>{(s.noMeetingRecorded || s.missed > 0) && <button onClick={() => setSelectedSupervisor(data.supervisors.find(x => x.supervisorId === s.supervisorId) || { supervisorId: s.supervisorId, supervisor: s.supervisor })} className="block mt-1 text-xs font-semibold underline" style={{ color: 'var(--accent)' }}>Follow up with supervisor</button>}</td>
                             </tr>)}
-                            {students.length === 0 && <tr><td colSpan="9" className="p-5 text-sm theme-text-muted">No student matches this search.</td></tr>}
+                            {students.length === 0 && <tr><td colSpan="10" className="p-5 text-sm theme-text-muted">No student matches this search.</td></tr>}
                         </tbody>
                     </table>
                 </div>
