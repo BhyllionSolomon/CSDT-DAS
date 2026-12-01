@@ -128,7 +128,7 @@ export default function FinalYearProjects() {
             <div>
                 <h2 className="text-2xl font-bold mb-1">Final-Year Project Allocation</h2>
                 <p className="theme-text-muted text-sm">
-                    Select the academic session to load only newly added, active 400-level students who do not already have a supervisor. Existing published allocations are left unchanged.
+                    Select the academic session and generate an automatic supervisor proposal for newly added, active 400-level students who do not already have a supervisor. You can then keep the proposed supervisors or manually select a different supervisor for any student. Existing published allocations are left unchanged.
                 </p>
             </div>
 
@@ -145,7 +145,7 @@ export default function FinalYearProjects() {
                 </div>
                 <button onClick={generate} disabled={busy || !sessionId}
                         className="accent-gradient text-white rounded-lg px-5 py-2.5 text-sm font-semibold disabled:opacity-50">
-                    {busy ? 'Working…' : 'Load Final-Year Students'}
+                    {busy ? 'Generating…' : 'Generate Automatic Proposal'}
                 </button>
                 <span className="text-xs theme-text-muted pb-2">{supervisors.length} eligible supervisors · {assignments.length} current allocations</span>
             </div>
@@ -174,8 +174,8 @@ export default function FinalYearProjects() {
 
                     <div className="card overflow-hidden">
                         <div className="p-4 border-b theme-border">
-                            <h3 className="font-semibold">New Students Awaiting Supervision</h3>
-                            <p className="text-xs theme-text-muted mt-1">Only students without an existing supervisor appear here. Select a supervisor for each student, then publish the new allocations.</p>
+                            <h3 className="font-semibold">New Students — Automatic Proposal and Manual Allocation</h3>
+                            <p className="text-xs theme-text-muted mt-1">The system automatically proposes supervisors below. To allocate manually, use the supervisor dropdown on each student's row to choose or change that student's supervisor. You can combine both methods before publishing.</p>
                         </div>
                         {draftItems.length > 0 && (
                             <div className="px-4 pt-3">
@@ -230,7 +230,7 @@ export default function FinalYearProjects() {
                                 className="accent-gradient text-white rounded-lg px-6 py-2.5 text-sm font-semibold disabled:opacity-50">
                                 {busy ? 'Saving…' : 'Publish Approved Allocation'}
                             </button>
-                            <span className="self-center text-xs theme-text-muted">Changes are saved as you move students. Publishing makes the schedule official.</span>
+                            <span className="self-center text-xs theme-text-muted">Automatic proposals can be adjusted manually, student by student. Publishing makes the reviewed schedule official.</span>
                         </div>
                     )}
                     <div className="card p-4">
