@@ -59,6 +59,7 @@ function MyProjectSupervisor() {
                 </div>
             )}
         </div>
+            {chat && chat.coordinatorId && <ProjectChat sessionId={chat.sessionId} studentUserId={chat.coordinatorId} studentName={data?.supervisorName || 'Your supervisor'} onClose={() => setChat(null)} />}
     )
 }
 
