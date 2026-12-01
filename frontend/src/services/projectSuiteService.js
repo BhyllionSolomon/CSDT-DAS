@@ -39,3 +39,5 @@ export const getStudentProjectConversation = (sessionId, studentUserId) => data(
 export const sendStudentProjectMessage = (body) => data(api.post('/project-suite/student-messages', body))
 
 export const getMyStudentProjectConversations = () => data(api.get('/project-suite/student-messages/mine'))
+
+export const getUnreadProjectMessageCount = () => data(api.get('/project-suite/messages/unread-count'))
