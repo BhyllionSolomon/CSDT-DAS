@@ -20,6 +20,7 @@ export default function FinalYearProjects() {
     const canViewCgpa = canManageHierarchy
     const [assignments, setAssignments] = useState([])
     const [draft, setDraft] = useState(null)
+    const [unassignedSearch, setUnassignedSearch] = useState('')
     const [showSettings, setShowSettings] = useState(false)
     const [showHistory, setShowHistory] = useState(false)
     const [loading, setLoading] = useState(true)
@@ -113,6 +114,9 @@ export default function FinalYearProjects() {
     // triggers a temporal-dead-zone ReferenceError in the browser.
     const draftItems = Array.isArray(draft?.items) ? draft.items : []
     const draftHistory = Array.isArray(draft?.history) ? draft.history : []
+    const filteredDraftItems = draftItems.filter(item =>
+        [item.fullName, item.matricNumber, item.programme].filter(Boolean).join(' ').toLowerCase().includes(unassignedSearch.trim().toLowerCase())
+    )
     const groups = useMemo(() => supervisors.map(s => ({
         ...s, items: draftItems.filter(i => i.supervisorId === s.userId),
     })), [supervisors, draftItems])
@@ -173,8 +177,19 @@ export default function FinalYearProjects() {
                             <h3 className="font-semibold">New Students Awaiting Supervision</h3>
                             <p className="text-xs theme-text-muted mt-1">Only students without an existing supervisor appear here. Select a supervisor for each student, then publish the new allocations.</p>
                         </div>
+                        {draftItems.length > 0 && (
+                            <div className="px-4 pt-3">
+                                <label className="block text-xs font-medium theme-text-muted mb-1">Search unassigned students</label>
+                                <input type="search" value={unassignedSearch} onChange={e => setUnassignedSearch(e.target.value)}
+                                    placeholder="Search by student name, matric number or programme"
+                                    className="w-full sm:max-w-md border theme-border rounded-lg px-3 py-2 text-sm" />
+                                <p className="text-xs theme-text-muted mt-1">Showing {filteredDraftItems.length} of {draftItems.length} students without supervisors.</p>
+                            </div>
+                        )}
                         {draftItems.length === 0 ? (
                             <p className="p-5 text-sm theme-text-muted">No newly added, unassigned active 400-level students were found for this session. Existing students who already have supervisors are intentionally excluded.</p>
+                        ) : filteredDraftItems.length === 0 ? (
+                            <p className="p-5 text-sm theme-text-muted">No unassigned students match that search.</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
@@ -188,7 +203,7 @@ export default function FinalYearProjects() {
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y theme-border">
-                                        {draftItems.map((item, index) => (
+                                        {filteredDraftItems.map((item, index) => (
                                             <tr key={item.itemId}>
                                                 <td className="p-3">{index + 1}</td>
                                                 <td className="p-3 font-medium">{item.fullName}</td>
