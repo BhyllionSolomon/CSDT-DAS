@@ -292,6 +292,13 @@ public class ProjectCoordinatorService {
     public record StudentMessageRequest(Long sessionId, Long studentUserId, String content) {}
 
     @Transactional(readOnly = true)
+    public long unreadMessageCount(String username) {
+        User actor = user(username);
+        return messages.countByRecipient_IdAndReadAtIsNull(actor.getId());
+    }
+
+
+    @Transactional(readOnly = true)
     public List<ConversationView> studentMessageInbox(String username, Long sessionId) {
         User actor = user(username);
         if (actor.getStudent() != null) {
