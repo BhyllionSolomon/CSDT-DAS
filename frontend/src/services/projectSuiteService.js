@@ -35,3 +35,5 @@ export const OUTCOME_TONE = {
 export const dateTime = (v) => (v ? new Date(v).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '')
 export const day = (v) => (v ? new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 export const errorOf = (err) => err.response?.data?.message || err.message
+export const getStudentProjectConversation = (sessionId, studentUserId) => data(api.get(`/project-suite/student-messages/${studentUserId}`, { params: { sessionId } }))
+export const sendStudentProjectMessage = (body) => data(api.post('/project-suite/student-messages', body))
