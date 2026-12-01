@@ -17,6 +17,7 @@ function MyProjectStudents() {
     if (loading) return <p className="theme-text-muted">Loading…</p>
 
     return (
+        <>
         <div className="max-w-4xl">
             <h2 className="text-2xl font-bold mb-2">My Project Students</h2>
             <p className="theme-text-muted text-sm mb-6">The final-year students assigned to you for project supervision this session.</p>
@@ -51,6 +52,7 @@ function MyProjectStudents() {
             )}
         </div>
             {chat && <ProjectChat sessionId={chat.sessionId} studentUserId={chat.studentUserId} studentName={chat.fullName} onClose={() => setChat(null)} />}
+        </>
     )
 }
 
