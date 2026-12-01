@@ -95,7 +95,7 @@ function ProjectCase() {
         setForm((f) => f || {
             problemStatement: d.assessment?.problemStatement || '', objectives: d.assessment?.objectives || '', publishable: d.assessment?.publishable || '',
             similarity: d.assessment?.similarity ?? '', ai: d.assessment?.ai ?? '', checkedOn: d.assessment?.checkedOn || '',
-            diligence: d.assessment?.diligence || '', communication: d.assessment?.communication || '', initiative: d.assessment?.initiative || '', comment: d.assessment?.comment || '',
+            diligence: d.assessment?.diligence || '', communication: d.assessment?.communication || '', initiative: d.assessment?.initiative || '', conduct: d.assessment?.conduct || '', comment: d.assessment?.comment || '',
         })
     }
 
@@ -191,7 +191,7 @@ function ProjectCase() {
             {tab === 'assessment' && form && (
                 <form onSubmit={(e) => { e.preventDefault(); run(() => saveAssessment(id, {
                     ...form, similarity: form.similarity === '' ? null : Number(form.similarity), ai: form.ai === '' ? null : Number(form.ai),
-                    diligence: form.diligence ? Number(form.diligence) : null, communication: form.communication ? Number(form.communication) : null, initiative: form.initiative ? Number(form.initiative) : null,
+                    diligence: form.diligence ? Number(form.diligence) : null, communication: form.communication ? Number(form.communication) : null, initiative: form.initiative ? Number(form.initiative) : null, conduct: form.conduct ? Number(form.conduct) : null,
                 }), 'Assessment saved.') }} className="card p-4 space-y-4">
                     <p className="text-xs theme-text-muted">Only you, the H.O.D. and the coordinators can see this. The student cannot.</p>
                     <div className="grid sm:grid-cols-3 gap-3">
@@ -208,7 +208,7 @@ function ProjectCase() {
                         <div><label className="block text-xs font-medium mb-1">Report checked on</label><input type="date" max={today()} value={form.checkedOn} onChange={nums('checkedOn')} className={`${field} w-full`} /></div>
                     </div>
                     <div className="grid sm:grid-cols-3 gap-3">
-                        {[['diligence', 'Diligence'], ['communication', 'Communication'], ['initiative', 'Initiative']].map(([k, label]) => (
+                        {[['diligence', 'Diligence'], ['communication', 'Communication'], ['initiative', 'Initiative'], ['conduct', 'Professional conduct']].map(([k, label]) => (
                             <div key={k}><label className="block text-xs font-medium mb-1">{label} (1 to 5)</label>
                                 <select value={form[k]} onChange={nums(k)} className={`${field} w-full`}><option value="">Not rated</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select></div>
                         ))}
