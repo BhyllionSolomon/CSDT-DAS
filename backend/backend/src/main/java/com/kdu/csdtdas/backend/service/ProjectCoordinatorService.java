@@ -157,7 +157,6 @@ public class ProjectCoordinatorService {
                 rated.isEmpty() ? null : round(rated.stream().mapToDouble(StudentMetric::studentRating).average().orElse(0)));
     }
 
-    @Transactional(readOnly = true)
     public ConversationView conversation(String username, Long sessionId, Long supervisorId) {
         User actor = user(username);
         AcademicSession session = sessions.findById(sessionId).orElseThrow(() -> bad("Academic session not found."));
