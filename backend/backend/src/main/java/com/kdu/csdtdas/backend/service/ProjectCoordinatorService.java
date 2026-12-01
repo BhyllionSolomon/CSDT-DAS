@@ -124,6 +124,7 @@ public class ProjectCoordinatorService {
         for (ProjectPresentation presentation : presentationRows)
             lastActivity = later(lastActivity, presentation.getScheduledAt());
         if (assessment != null) lastActivity = later(lastActivity, assessment.getUpdatedAt());
+        if (coordinatorRating != null) lastActivity = later(lastActivity, coordinatorRating.getUpdatedAt());
 
         ProjectPresentation latest = presentationRows.isEmpty() ? null : presentationRows.get(presentationRows.size()-1);
         String severity = meetingRows.isEmpty() ? "NO_MEETING_RECORDED"
