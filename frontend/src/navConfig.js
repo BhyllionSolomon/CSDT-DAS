@@ -97,7 +97,7 @@ export const lecturerGroups = [
             { to: '/my-timetable', label: 'My Timetable Choices' },
             { to: '/timetable', label: 'Department Timetable' },
             { to: '/project-coordinator', label: 'Project Coordinator / Messages' },
-            { to: '/project-cases', label: 'My Project Students' },
+            { to: '/my-project-students', label: 'My Project Students & Messages' },
             { to: '/project-alerts', label: 'Project Alerts' },
             { to: '/supervisor-export', label: 'Project Allocation (Word)' },
             { to: '/my-feedback', label: 'My Feedback' },
