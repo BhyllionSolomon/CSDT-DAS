@@ -49,6 +49,11 @@ public class ProjectCoordinatorController {
         return service.send(name(auth), request);
     }
 
+    @GetMapping("/messages/unread-count")
+    public java.util.Map<String, Long> unreadCount(Authentication auth) {
+        return java.util.Map.of("count", service.unreadMessageCount(name(auth)));
+    }
+
     @GetMapping("/student-messages/mine")
     public java.util.List<ProjectCoordinatorService.ConversationView> myStudentConversations(Authentication auth) {
         return service.studentMessageInbox(name(auth), null);
