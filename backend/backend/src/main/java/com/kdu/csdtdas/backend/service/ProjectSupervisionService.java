@@ -543,14 +543,14 @@ public class ProjectSupervisionService {
 
         List<ProjectSupervision> list = repository.findForStudent(student.getId());
         if (list.isEmpty()) {
-            return new ProjectDTOs.MyAssignment(false, null, null, null, null, null, null, null);
+            return new ProjectDTOs.MyAssignment(false, null, null, null, null, null, null, null, null);
         }
 
         ProjectSupervision p = list.get(0);
         User sup = p.getSupervisor();
 
         return new ProjectDTOs.MyAssignment(
-                true, sup.getFullName(), profileFor(sup).getDesignation(), p.getStatus(),
+                true, p.getAcademicSession().getId(), sup.getFullName(), profileFor(sup).getDesignation(), p.getStatus(),
                 p.getAcademicSession().getName(), p.getAssignedAt(), sup.getEmail(), sup.getPhoneNumber()
         );
     }
@@ -563,11 +563,18 @@ public class ProjectSupervisionService {
 
         return repository.findForSession(session.getId()).stream()
                 .filter(p -> p.getSupervisor().getId().equals(user.getId()))
-                .map(p -> new ProjectDTOs.MyStudent(
-                        p.getStudent().getId(), p.getStudent().getMatricNumber(), p.getStudent().getFullName(),
-                        p.getStudent().getProgramme() != null ? p.getStudent().getProgramme().getName() : "",
-                        p.getAcademicSession().getName(), p.getAssignedAt()
-                ))
+                .map(p -> {
+                    Long studentUserId = userRepository.findAll().stream()
+                            .filter(account -> account.getStudent() != null
+                                    && account.getStudent().getId().equals(p.getStudent().getId()))
+                            .map(User::getId).findFirst().orElse(null);
+                    return new ProjectDTOs.MyStudent(
+                            p.getStudent().getId(), studentUserId, p.getAcademicSession().getId(),
+                            p.getStudent().getMatricNumber(), p.getStudent().getFullName(),
+                            p.getStudent().getProgramme() != null ? p.getStudent().getProgramme().getName() : "",
+                            p.getAcademicSession().getName(), p.getAssignedAt()
+                    );
+                })
                 .toList();
     }
 

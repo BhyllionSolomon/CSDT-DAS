@@ -49,12 +49,12 @@ public final class ProjectDTOs {
     ) {}
 
     public record MyAssignment(
-            boolean assigned, String supervisorName, String designation, String status,
+            boolean assigned, Long sessionId, String supervisorName, String designation, String status,
             String sessionName, LocalDateTime assignedAt, String supervisorEmail, String supervisorPhone
     ) {}
 
     public record MyStudent(
-            Long studentId, String matricNumber, String fullName, String programme,
+            Long studentId, Long studentUserId, Long sessionId, String matricNumber, String fullName, String programme,
             String sessionName, LocalDateTime assignedAt
     ) {}
 

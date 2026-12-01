@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Mail, Phone, UserCheck } from 'lucide-react'
 import { getMySupervisor } from '../services/projectService'
 import { designationLabel } from '../utils/projects'
+import { getMyStudentProjectConversations } from '../services/projectSuiteService'
+import ProjectChat from '../components/ProjectChat'
 
 const msg = (err) => err.response?.data?.message || err.message
 const when = (v) => (v ? new Date(v).toLocaleDateString('en-GB') : '')
@@ -10,14 +12,19 @@ function MyProjectSupervisor() {
     const [data, setData] = useState(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
+    const [conversations, setConversations] = useState([])
+    const [chat, setChat] = useState(null)
 
     useEffect(() => {
-        getMySupervisor().then(setData).catch((e) => setError(msg(e))).finally(() => setLoading(false))
+        Promise.all([getMySupervisor(), getMyStudentProjectConversations()])
+            .then(([assignment, threads]) => { setData(assignment); setConversations(threads || []) })
+            .catch((e) => setError(msg(e))).finally(() => setLoading(false))
     }, [])
 
     if (loading) return <p className="theme-text-muted">Loading…</p>
 
     return (
+        <>
         <div className="max-w-lg">
             <h2 className="text-2xl font-bold mb-2">My Project Supervisor</h2>
             <p className="theme-text-muted text-sm mb-6">The lecturer who supervises your final-year project.</p>
@@ -46,9 +53,16 @@ function MyProjectSupervisor() {
                     </dl>
                     {data.supervisorEmail && <p className="flex items-center gap-2 text-sm"><Mail size={15} /> {data.supervisorEmail}</p>}
                     {data.supervisorPhone && <p className="flex items-center gap-2 text-sm"><Phone size={15} /> {data.supervisorPhone}</p>}
+                    <div className="pt-3 border-t theme-border">
+                        <h3 className="font-semibold text-sm mb-2">Message your supervisor</h3>
+                        <p className="text-xs theme-text-muted mb-3">Send a private message and receive replies here. New messages refresh automatically while the chat is open.</p>
+                        <button onClick={() => setChat(conversations.find(c => c.sessionId === data.sessionId) || { sessionId: data.sessionId, coordinatorId: null })} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold">Open supervision chat</button>
+                    </div>
                 </div>
             )}
         </div>
+            {chat && chat.coordinatorId && <ProjectChat sessionId={chat.sessionId} studentUserId={chat.coordinatorId} studentName={data?.supervisorName || 'Your supervisor'} onClose={() => setChat(null)} />}
+        </>
     )
 }
 

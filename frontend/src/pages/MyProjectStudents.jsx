@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getMyStudents } from '../services/projectService'
+import ProjectChat from '../components/ProjectChat'
 
 const msg = (err) => err.response?.data?.message || err.message
 
@@ -7,6 +8,7 @@ function MyProjectStudents() {
     const [rows, setRows] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
+    const [chat, setChat] = useState(null)
 
     useEffect(() => {
         getMyStudents().then(setRows).catch((e) => setError(msg(e))).finally(() => setLoading(false))
@@ -15,6 +17,7 @@ function MyProjectStudents() {
     if (loading) return <p className="theme-text-muted">Loading…</p>
 
     return (
+        <>
         <div className="max-w-4xl">
             <h2 className="text-2xl font-bold mb-2">My Project Students</h2>
             <p className="theme-text-muted text-sm mb-6">The final-year students assigned to you for project supervision this session.</p>
@@ -31,7 +34,7 @@ function MyProjectStudents() {
                         <tr>
                             <th className="px-4 py-2">Student name</th>
                             <th className="px-4 py-2">Matric number</th>
-                            <th className="px-4 py-2">Programme</th>
+                            <th className="px-4 py-2">Programme</th><th className="px-4 py-2">Communication</th>
                         </tr>
                         </thead>
                         <tbody className="divide-y theme-border">
@@ -40,6 +43,7 @@ function MyProjectStudents() {
                                 <td className="px-4 py-2 font-medium">{r.fullName}</td>
                                 <td className="px-4 py-2">{r.matricNumber}</td>
                                 <td className="px-4 py-2">{r.programme}</td>
+                                <td className="px-4 py-2">{r.studentUserId ? <button onClick={() => setChat(r)} className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>Open chat</button> : <span className="text-xs theme-text-muted">No student login linked</span>}</td>
                             </tr>
                         ))}
                         </tbody>
@@ -47,6 +51,8 @@ function MyProjectStudents() {
                 </div>
             )}
         </div>
+            {chat && <ProjectChat sessionId={chat.sessionId} studentUserId={chat.studentUserId} studentName={chat.fullName} onClose={() => setChat(null)} />}
+        </>
     )
 }
 
