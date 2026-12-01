@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface ProjectCoordinatorMessageRepository extends JpaRepository<ProjectCoordinatorMessage, Long> {
+    long countByRecipientIdAndReadAtIsNull(Long recipientId);
     ProjectCoordinatorMessage findFirstByAcademicSessionIdAndSupervisorIdOrderByCreatedAtDesc(
             Long sessionId, Long supervisorId);
     List<ProjectCoordinatorMessage> findByAcademicSessionIdAndSupervisorIdAndCoordinatorIdOrderByCreatedAtAsc(
