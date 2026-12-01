@@ -40,6 +40,7 @@ public class ProjectAssessment {
     private Integer diligence;
     private Integer communication;
     private Integer initiative;
+    private Integer conduct;
 
     @Column(length = 600)
     private String comment;
@@ -71,6 +72,8 @@ public class ProjectAssessment {
     public void setCommunication(Integer communication) { this.communication = communication; }
     public Integer getInitiative() { return initiative; }
     public void setInitiative(Integer initiative) { this.initiative = initiative; }
+    public Integer getConduct() { return conduct; }
+    public void setConduct(Integer conduct) { this.conduct = conduct; }
     public String getComment() { return comment; }
     public void setComment(String comment) { this.comment = comment; }
     public String getUpdatedBy() { return updatedBy; }
