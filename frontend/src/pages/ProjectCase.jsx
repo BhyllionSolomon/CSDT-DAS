@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Trash2 } from 'lucide-react'
 import {
     getCase, saveStage, addMeeting, deleteMeeting, saveAssessment, schedulePresentation, setOutcome, addFeedback,
@@ -80,8 +80,9 @@ function Presentation({ p, canCoordinate, busy, run }) {
 
 function ProjectCase() {
     const { id } = useParams()
+    const [searchParams] = useSearchParams()
     const [data, setData] = useState(null)
-    const [tab, setTab] = useState('progress')
+    const [tab, setTab] = useState(() => searchParams.get('tab') === 'assessment' ? 'assessment' : 'progress')
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState(null)
     const [notice, setNotice] = useState(null)
