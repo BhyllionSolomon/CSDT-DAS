@@ -270,7 +270,7 @@ export default function ProjectCoordinatorDashboard() {
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
                         <thead className="theme-text-muted uppercase text-xs" style={{ background: 'var(--surface-soft)' }}>
-                            <tr><th className="p-3">Student</th><th className="p-3">Supervisor</th><th className="p-3">Progress</th><th className="p-3">Meetings</th><th className="p-3">Last meeting</th><th className="p-3">Supervisor rating</th><th className="p-3">Supervisor conduct</th><th className="p-3">Coordinator rating</th><th className="p-3">Activity status</th><th className="p-3">Record</th></tr>
+                            <tr><th className="p-3">Student</th><th className="p-3">Supervisor</th><th className="p-3">Progress</th><th className="p-3">Meetings</th><th className="p-3">Last meeting</th><th className="p-3">Last recorded activity</th><th className="p-3">Supervisor rating</th><th className="p-3">Supervisor conduct</th><th className="p-3">Coordinator rating</th><th className="p-3">Activity status</th><th className="p-3">Record</th></tr>
                         </thead>
                         <tbody className="divide-y theme-border">
                             {students.map(s => <tr key={s.supervisionId}>
@@ -279,13 +279,14 @@ export default function ProjectCoordinatorDashboard() {
                                 <td className="p-3">{s.progressPercent}%<div className="h-1.5 rounded-full mt-1 w-24" style={{ background: 'var(--surface-soft)' }}><div className="h-full rounded-full accent-gradient" style={{ width: `${s.progressPercent}%` }} /></div></td>
                                 <td className="p-3">{s.attended} attended / {s.missed} missed</td>
                                 <td className="p-3 whitespace-nowrap">{s.lastMeeting || 'None recorded'}</td>
+                                <td className="p-3 whitespace-nowrap">{stamp(s.latestActivity)}</td>
                                 <td className="p-3">{rating(s.studentRating)}</td>
                                 <td className="p-3">{s.conduct == null ? 'Not rated' : `${s.conduct}/5`}</td>
                                 <td className="p-3">{rating(s.coordinatorRating)}</td>
                                 <td className="p-3"><span className={`text-xs rounded-full px-2 py-1 ${s.severity === 'ON_TRACK' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>{s.severity.replaceAll('_', ' ')}</span></td>
                                 <td className="p-3 whitespace-nowrap"><Link to={`/project-cases/${s.supervisionId}`} className="font-semibold text-xs underline" style={{ color: 'var(--accent)' }}>Review / rate</Link>{(s.noMeetingRecorded || s.missed > 0) && <button onClick={() => setSelectedSupervisor(data.supervisors.find(x => x.supervisorId === s.supervisorId) || { supervisorId: s.supervisorId, supervisor: s.supervisor })} className="block mt-1 text-xs font-semibold underline" style={{ color: 'var(--accent)' }}>Follow up with supervisor</button>}</td>
                             </tr>)}
-                            {students.length === 0 && <tr><td colSpan="10" className="p-5 text-sm theme-text-muted">No student matches this search.</td></tr>}
+                            {students.length === 0 && <tr><td colSpan="11" className="p-5 text-sm theme-text-muted">No student matches this search.</td></tr>}
                         </tbody>
                     </table>
                 </div>
