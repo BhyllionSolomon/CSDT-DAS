@@ -340,8 +340,8 @@ public class ProjectSupervisionService {
                 .orElseThrow(() -> bad("The selected lecturer is not currently eligible to supervise."));
         long selectedDraftLoad = draftItemRepository.findByDraftId(draftId).stream()
                 .filter(i -> !i.getId().equals(itemId) && i.getSupervisor().getId().equals(selected.user.getId())).count();
-        if (selectedDraftLoad >= maxLoad(selected.profile)) {
-            throw bad("This supervisor has reached the configured allocation limit of " + maxLoad(selected.profile) + ".");
+        if (selected.existing + selectedDraftLoad >= maxLoad(selected.profile)) {
+            throw bad("This supervisor has reached the configured allocation limit of " + maxLoad(selected.profile) + " when existing and new students are counted.");
         }
         if ("FIRST".equals(item.getClassification()) && !selected.profile.isFirstClassEligible()) {
             throw bad("This student is First Class. The H.O.D has not marked the selected lecturer as First Class-eligible.");
