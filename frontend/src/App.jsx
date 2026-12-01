@@ -34,6 +34,7 @@ import ProjectAlerts from './pages/ProjectAlerts'
 import MyProject from './pages/MyProject'
 import ProjectSurveyForm from './pages/ProjectSurveyForm'
 import ProjectSurveyAdmin from './pages/ProjectSurveyAdmin'
+import ProjectCoordinatorDashboard from './pages/ProjectCoordinatorDashboard'
 import ActivationCodes from './pages/ActivationCodes'
 import RateLecturers from './pages/RateLecturers'
 import FeedbackAdmin from './pages/FeedbackAdmin'
@@ -114,6 +115,7 @@ const protectedRoutes = [
     { path: 'my-project', element: <MyProject /> },
     { path: 'project-survey', element: <ProjectSurveyForm /> },
     { path: 'project-survey-admin', element: <ProjectSurveyAdmin /> },
+    { path: 'project-coordinator', element: <ProjectCoordinatorDashboard /> },
     { path: 'activation-codes', element: <ActivationCodes /> },
     { path: 'rate-lecturers', element: <RateLecturers /> },
     { path: 'feedback-admin', element: <FeedbackAdmin /> },
