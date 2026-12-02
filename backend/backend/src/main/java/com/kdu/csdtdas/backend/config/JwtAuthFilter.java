@@ -1,6 +1,7 @@
 package com.kdu.csdtdas.backend.config;
 
 import com.kdu.csdtdas.backend.util.JwtUtil;
+import com.kdu.csdtdas.backend.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,9 +21,11 @@ import java.util.stream.Stream;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
+    private final UserRepository userRepository;
 
-    public JwtAuthFilter(JwtUtil jwtUtil) {
+    public JwtAuthFilter(JwtUtil jwtUtil, UserRepository userRepository) {
         this.jwtUtil = jwtUtil;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -41,15 +44,17 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (jwtUtil.isTokenValid(token)) {
 
                 String username = jwtUtil.extractUsername(token);
-                List<String> roles = jwtUtil.extractRoles(token);
-
-                var authToken = new UsernamePasswordAuthenticationToken(
-                        username,
-                        null,
-                        roles.stream().filter(r -> r != null && !r.isBlank()).distinct().map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toList()
-                );
-
-                SecurityContextHolder.getContext().setAuthentication(authToken);
+                var user = userRepository.findByUsername(username).orElse(null);
+                if (user != null && Boolean.TRUE.equals(user.getActive())) {
+                    List<String> roles = user.getRoles().stream().toList();
+                    var authToken = new UsernamePasswordAuthenticationToken(
+                            username,
+                            null,
+                            roles.stream().filter(r -> r != null && !r.isBlank()).distinct()
+                                    .map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toList()
+                    );
+                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                }
             }
         }
 
