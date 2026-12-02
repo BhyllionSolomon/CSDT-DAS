@@ -82,7 +82,7 @@ function ProjectCase() {
     const { id } = useParams()
     const [searchParams] = useSearchParams()
     const [data, setData] = useState(null)
-    const [tab, setTab] = useState(() => searchParams.get('tab') === 'assessment' ? 'assessment' : 'progress')
+    const [tab, setTab] = useState(() => ['meetings', 'presentations', 'assessment'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'progress')
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState(null)
     const [notice, setNotice] = useState(null)

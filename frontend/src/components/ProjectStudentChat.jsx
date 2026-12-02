@@ -10,6 +10,11 @@ export default function ProjectStudentChat({ sessionId, studentUserId, mine = fa
     const [error, setError] = useState('')
 
     useEffect(() => {
+        if (!sessionId || (!mine && !studentUserId)) {
+            setThread(null)
+            setError('Messaging is not available until the student account and project supervision are linked.')
+            return undefined
+        }
         let active = true
         const refresh = () => (mine ? getMyStudentProjectThread(sessionId) : getStudentProjectThread(sessionId, studentUserId))
             .then(result => { if (active) setThread(result) })
