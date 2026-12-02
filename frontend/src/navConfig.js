@@ -142,7 +142,6 @@ export const adviserGroups = [
             { to: '/registration-status', label: 'Registration Status' },
             { to: '/lecturer-students', label: 'My Students' },
             { to: '/activation-codes', label: 'Activation Codes' },
-            { to: '/student-account-links', label: 'Link Student Login Accounts' },
         ] },
     { label: 'Results', items: [{ to: '/verification', label: 'Result Verification' }] },
     { label: 'Courses', items: [
