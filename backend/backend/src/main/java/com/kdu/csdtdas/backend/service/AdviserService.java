@@ -186,7 +186,7 @@ public class AdviserService {
         Long programmeId = student.getProgramme().getId();
         Long levelId = student.getLevel().getId();
 
-        return assignmentRepository.findActiveForGroup(programmeId, levelId).stream()
+        Optional<AdviserDTOs.Contact> assigned = assignmentRepository.findActiveForGroup(programmeId, levelId).stream()
                 .filter(a -> Boolean.TRUE.equals(a.getUser().getActive()))
                 .findFirst()
                 .map(a -> {
@@ -194,6 +194,16 @@ public class AdviserService {
                     return new AdviserDTOs.Contact(adviser.getFullName(), adviser.getEmail(), adviser.getPhoneNumber(),
                             a.getProgramme().getName(), a.getLevel() == null ? "All levels" : a.getLevel().getName());
                 });
+        if (assigned.isPresent()) return assigned;
+
+        // Older adviser records may predate the assignment-history table.
+        return userRepository.findAll().stream()
+                .filter(u -> "LEVEL_ADVISER".equalsIgnoreCase(u.getRole()) && Boolean.TRUE.equals(u.getActive()))
+                .filter(u -> u.getProgramme() != null && u.getProgramme().getId().equals(programmeId))
+                .filter(u -> u.getLevel() != null && u.getLevel().getId().equals(levelId))
+                .findFirst()
+                .map(u -> new AdviserDTOs.Contact(u.getFullName(), u.getEmail(), u.getPhoneNumber(),
+                        u.getProgramme().getName(), u.getLevel().getName()));
     }
 
     private void endAdviser(User adviser, String actor, String reason) {
