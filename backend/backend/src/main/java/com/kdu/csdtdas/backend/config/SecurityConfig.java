@@ -106,6 +106,7 @@ public class SecurityConfig {
 
                         // Registration clearance: students submit, the H.O.D decides.
                         .requestMatchers("/api/clearance/mine", "/api/clearance/submit").hasRole("STUDENT")
+                        .requestMatchers("/api/clearance/form/**", "/api/clearance/assisted").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
                         .requestMatchers("/api/clearance/**").hasAnyRole("HOD", "ADMIN")
 
                         // H.O.D only
@@ -154,6 +155,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/academic-sessions/**", "/api/programmes/**", "/api/levels/**", "/api/departments/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers("/api/roles/**", "/api/permissions/**", "/api/role-permissions/**", "/api/audit-logs/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/courses", "/api/courses/roster/**").hasAnyRole("HOD", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/course-registrations/student/*/quick-course").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
                         .requestMatchers(HttpMethod.PUT, "/api/courses/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/students", "/api/students/csv/**", "/api/students/roster/**",
                                 "/api/students/advance-levels/**", "/api/students/advance-one-level/**", "/api/students/history/**").hasAnyRole("HOD", "ADMIN")
