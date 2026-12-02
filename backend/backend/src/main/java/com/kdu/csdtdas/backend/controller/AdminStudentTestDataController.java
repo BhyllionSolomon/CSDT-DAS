@@ -79,9 +79,11 @@ public class AdminStudentTestDataController {
         if (userId != null) {
             jdbc.update("DELETE FROM project_student_messages WHERE supervision_id IN (SELECT id FROM project_supervisions WHERE student_id=?) OR sender_id=? OR recipient_id=?", studentId, userId, userId);
             jdbc.update("DELETE FROM project_peer_messages WHERE sender_id=? OR recipient_id=?", userId, userId);
+            jdbc.update("DELETE FROM project_coordinator_messages WHERE sender_id=? OR recipient_id=?", userId, userId);
         } else {
             jdbc.update("DELETE FROM project_student_messages WHERE supervision_id IN (SELECT id FROM project_supervisions WHERE student_id=?)", studentId);
         }
+        jdbc.update("DELETE FROM project_coordinator_student_ratings WHERE supervision_id IN (SELECT id FROM project_supervisions WHERE student_id=?)", studentId);
         jdbc.update("DELETE FROM project_supervisions WHERE student_id=?", studentId);
 
         jdbc.update("DELETE FROM final_year_project_journal_entries WHERE session_id IN (SELECT id FROM final_year_project_work_sessions WHERE student_id=?)", studentId);
