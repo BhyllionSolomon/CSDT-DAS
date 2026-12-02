@@ -41,7 +41,7 @@ function MyProject() {
     return (
         <div className="max-w-4xl">
             <h2 className="text-2xl font-bold mb-1">My Project</h2>
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-6"><p className="theme-text-muted text-sm">Supervisor: <b>{data.supervisor}</b> · {data.session}</p>{data.sessionId ? <button onClick={() => setShowMessages(true)} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold inline-flex items-center gap-2"><MessageCircle size={16}/> Message supervisor</button> : <span className="text-xs theme-text-muted">Messaging will be available once your project session is linked.</span>}</div>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6"><p className="theme-text-muted text-sm">Supervisor: <b>{data.supervisor}</b> · {data.session}</p>{data.sessionId ? <button onClick={() => setShowMessages(true)} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold inline-flex items-center gap-2"><MessageCircle size={16}/> Message supervisor</button> : <span className="text-xs theme-text-muted">Your supervisor allocation is not yet available.</span>}</div>
 
             {next && <div className="mb-4 px-4 py-3 rounded-lg bg-blue-50 text-blue-800 text-sm">Your next presentation: <b>{dateTime(next.scheduledAt)}</b>{next.venue ? ` at ${next.venue}` : ''}.</div>}
             {represent && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">You have been asked to re-present. Make the corrections below. Your new date will appear here as soon as it is set.</div>}
