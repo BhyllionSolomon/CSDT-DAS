@@ -98,6 +98,9 @@ public class SecurityConfig {
                         // Every signed-in person (all roles) manages their own account.
                         .requestMatchers("/api/account/**").authenticated()
 
+                        // Destructive test-data cleanup is ADMIN-only.
+                        .requestMatchers("/api/admin/student-test-data/**").hasRole("ADMIN")
+
                         // Nobody, including the H.O.D, can set another person's password.
                         .requestMatchers("/api/users/*/reset-password").denyAll()
 
