@@ -59,7 +59,12 @@ public class FinalYearProjectSupervisionHoursService {
     "aggregateVerifiedMinutes",verified,"aggregatePendingMinutes",pending,"aggregateDeficitMinutes",Math.max(0,target-verified));
  }
  @Transactional(readOnly=true)
- public List<Map<String,Object>> pending(String username){requireHod(user(username));return activities.findByStatusOrderByActivityDateAsc("PENDING").stream().map(this::activityView).toList();}
+ public List<Map<String,Object>> pending(String username){
+  requireHod(user(username));AcademicSession current=clearanceService.currentSession();
+  if(current==null)return List.of();
+  return activities.findByStatusAndSupervisionAcademicSessionIdOrderByActivityDateAsc("PENDING",current.getId())
+    .stream().map(this::activityView).toList();
+ }
  public Map<String,Object> decide(Long id,boolean approve,String note,String username){
   requireHod(user(username));FinalYearProjectSupervisionActivity a=activities.findById(id).orElseThrow(()->new IllegalArgumentException("Supervision entry not found."));
   if(!"PENDING".equals(a.getStatus()))throw new IllegalArgumentException("This supervision entry has already been decided.");
