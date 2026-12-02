@@ -53,11 +53,11 @@ function useCompact() {
     return compact
 }
 
-function Field({ label, hint, ...props }) {
+function Field({ label, hint, required = true, ...props }) {
     return (
         <div>
             <label className="block text-xs font-semibold mb-1 theme-text-muted">{label}</label>
-            <input {...props} required className="w-full h-11 border theme-border rounded-xl px-3 text-sm" />
+            <input {...props} required={required} className="w-full h-11 border theme-border rounded-xl px-3 text-sm" />
             {hint && <p className="text-[11px] theme-text-muted mt-1 leading-snug">{hint}</p>}
         </div>
     )
@@ -135,13 +135,8 @@ function Home() {
                 await login(f.username, f.password)
                 navigate('/')
             } else if (view === 'signup') {
-                const result = await signup(f.idNumber, f.fullName, f.email, f.username, f.password, f.activationCode)
-                if (result.verificationRequired) {
-                    // Students: the account is created only after the emailed code is confirmed.
-                    setView('verify'); setStep(1); setPart(1)
-                    setF({ idNumber: f.idNumber })
-                    setNotice(result.message)
-                } else if (result.pendingApproval) go('signin', result.message)
+                const result = await signup(f.idNumber, f.fullName, f.email || null, f.username, f.password, f.activationCode)
+                if (result.pendingApproval) go('signin', result.message)
                 else navigate('/')
             } else if (view === 'verify') {
                 await verifySignup(f.idNumber, f.code)
@@ -163,7 +158,7 @@ function Home() {
     async function resend() {
         setError(null); setNotice(null); setBusy(true)
         try {
-            const result = view === 'verify' ? await resendSignupCode(f.idNumber) : await requestPasswordReset(f.identifier)
+            const result = await requestPasswordReset(f.identifier)
             setNotice(result.message)
         } catch (err) {
             setError(explain(err))
@@ -173,8 +168,7 @@ function Home() {
     const titles = {
         signin: ['Welcome back', 'Sign in to your department workspace.'],
         signup: ['Create your account', 'Students need their matric number and the activation code from the department.'],
-        verify: ['Verify your email', 'Type the 6-digit code we emailed you to finish creating your account.'],
-        forgot: step === 1
+undefined        forgot: step === 1
             ? ['Reset your password', 'We will email a 6-digit code to the address on your account.']
             : ['Enter your code', 'Type the code we emailed you, then choose a new password.'],
     }
@@ -183,8 +177,7 @@ function Home() {
     const lastPart = !(view === 'signup' && compact && part === 1)
     const buttonLabel = view === 'signin' ? 'Sign In'
         : view === 'signup' ? (lastPart ? 'Create Account' : 'Next')
-            : view === 'verify' ? 'Verify & Create Account'
-                : step === 1 ? 'Send Code' : 'Reset Password'
+            : step === 1 ? 'Send Code' : 'Reset Password'
 
     const cur = slides[index]
     const previous = () => setIndex((index - 1 + slides.length) % slides.length)
@@ -284,19 +277,22 @@ function Home() {
                                 {(!compact || part === 1) && (
                                     <>
                                         <Field label="Matric number or Staff ID" placeholder="KDUCSC25086" {...bind('idNumber')} />
-                                        <Field label="Full name" {...bind('fullName')} />
+                                        {/^[^K]|^K(?!DU)/i.test(f.idNumber || '') && (
+                                            <Field label="Full name" {...bind('fullName')} />
+                                        )}
                                         {/^KDU/i.test(f.idNumber || '') && (
                                             <div className="sm:col-span-2">
                                                 <Field label="Activation code" placeholder="ABCD-EFGH" autoComplete="off"
-                                                       hint="Given to you privately by your Level Adviser or the H.O.D. It proves the matric number is yours."
-                                                       {...bind('activationCode')} />
+                                                       hint="Enter the code given privately by your Level Adviser." {...bind('activationCode')} />
                                             </div>
                                         )}
                                     </>
                                 )}
                                 {(!compact || part === 2) && (
                                     <>
-                                        <Field label="Email" type="email" hint="A code will be sent here." {...bind('email')} />
+                                        {!/^KDU/i.test(f.idNumber || '') && (
+                                            <Field label="Email" type="email" hint="Used for staff account approval and recovery." {...bind('email')} />
+                                        )}
                                         <Field label="Username" {...bind('username')} />
                                         <div className="sm:col-span-2">
                                             <Field label="Password" type="password" autoComplete="new-password"
@@ -306,14 +302,10 @@ function Home() {
                                 )}
                                 {(!compact || part === 1) && (
                                     <p className="sm:col-span-2 text-[11px] leading-snug theme-text-muted">
-                                        IDs starting with KDU must already be on the student roster. Staff accounts are approved by the H.O.D.
+                                        Students use their matric number and activation code. Staff accounts are approved by the H.O.D.
                                     </p>
                                 )}
                             </div>
-                        )}
-
-                        {view === 'verify' && (
-                            <Field label="6-digit code" inputMode="numeric" maxLength={6} autoComplete="one-time-code" {...bind('code')} />
                         )}
 
                         {view === 'forgot' && step === 1 && <Field label="Matric number or username" {...bind('identifier')} />}
@@ -336,12 +328,6 @@ function Home() {
                             <>
                                 {compact && part === 2 ? <button onClick={() => setPart(1)}>← Back</button> : <span />}
                                 <button onClick={() => go('signin')}>Already registered? Sign in</button>
-                            </>
-                        )}
-                        {view === 'verify' && (
-                            <>
-                                <button onClick={resend} disabled={busy}>Resend code</button>
-                                <button onClick={() => go('signin')}>Back to sign in</button>
                             </>
                         )}
                         {view === 'forgot' && (
