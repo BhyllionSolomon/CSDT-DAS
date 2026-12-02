@@ -187,7 +187,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/course-catalogue-imports/**").hasAnyRole("HOD", "ADMIN")
 
                         // Activation codes for student sign-up. The service limits a Level Adviser to their own group.
-                        .requestMatchers("/api/activation-codes/**").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER", "LECTURER", "ADJUNCT", "LEVEL_ADVISER")
+                        .requestMatchers("/api/activation-codes/**").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER", "LECTURER", "ADJUNCT")
 
                         // Everything else academic
                         .requestMatchers("/api/**").hasAnyRole(ACADEMIC)
