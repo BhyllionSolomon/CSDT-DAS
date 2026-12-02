@@ -1,10 +1,12 @@
 package com.kdu.csdtdas.backend.service;
 
 import com.kdu.csdtdas.backend.dto.LoginResponse;
+import com.kdu.csdtdas.backend.entity.AdviserAssignment;
 import com.kdu.csdtdas.backend.entity.PendingSignup;
 import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.entity.StudentActivationCode;
 import com.kdu.csdtdas.backend.entity.User;
+import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
 import com.kdu.csdtdas.backend.repository.PendingSignupRepository;
 import com.kdu.csdtdas.backend.repository.StudentActivationCodeRepository;
 import com.kdu.csdtdas.backend.repository.StudentRepository;
@@ -32,9 +34,8 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Student sign-up in two proofs: a one-time activation code the department hands out (so a matric number
- * alone is useless), and a 6-digit code emailed to the address the student typed. No account exists
- * until both are right.
+ * Student sign-up uses one one-time activation code issued by an authorised Level Adviser or the H.O.D.
+ * The code is tied to the official matriculation record and creates the student login immediately.
  */
 @Service
 public class StudentSignupService {
@@ -67,6 +68,7 @@ public class StudentSignupService {
     private final UserRepository userRepository;
     private final StudentActivationCodeRepository codeRepository;
     private final PendingSignupRepository pendingRepository;
+    private final AdviserAssignmentRepository adviserAssignments;
     private final PasswordEncoder passwordEncoder;
     private final MailService mail;
     private final JwtUtil jwtUtil;
@@ -79,6 +81,7 @@ public class StudentSignupService {
             UserRepository userRepository,
             StudentActivationCodeRepository codeRepository,
             PendingSignupRepository pendingRepository,
+            AdviserAssignmentRepository adviserAssignments,
             PasswordEncoder passwordEncoder,
             MailService mail,
             JwtUtil jwtUtil,
@@ -89,6 +92,7 @@ public class StudentSignupService {
         this.userRepository = userRepository;
         this.codeRepository = codeRepository;
         this.pendingRepository = pendingRepository;
+        this.adviserAssignments = adviserAssignments;
         this.passwordEncoder = passwordEncoder;
         this.mail = mail;
         this.jwtUtil = jwtUtil;
@@ -417,12 +421,18 @@ public class StudentSignupService {
         String role = String.valueOf(actor.getRole()).toUpperCase();
         if (role.equals("HOD") || role.equals("ADMIN")) return actor;
 
-        if (!role.equals("LEVEL_ADVISER") || actor.getProgramme() == null || actor.getLevel() == null) {
+        if (!role.equals("LEVEL_ADVISER")) {
             throw bad("Only the H.O.D, an admin or a Level Adviser can issue activation codes.");
         }
-        if (!actor.getProgramme().getId().equals(programmeId) || !actor.getLevel().getId().equals(levelId)) {
-            throw bad("You can only issue codes for your own programme and level.");
+        boolean assignedGroup = adviserAssignments.findActiveByUser(actor.getId()).stream()
+                .anyMatch(a -> a.getProgramme().getId().equals(programmeId)
+                        && a.getLevel() != null && a.getLevel().getId().equals(levelId));
+        // Preserve access for older adviser records created before assignment history was introduced.
+        if (!assignedGroup && actor.getProgramme() != null && actor.getLevel() != null) {
+            assignedGroup = actor.getProgramme().getId().equals(programmeId)
+                    && actor.getLevel().getId().equals(levelId);
         }
+        if (!assignedGroup) throw bad("You can only issue codes for a programme and level assigned to you.");
         return actor;
     }
 
