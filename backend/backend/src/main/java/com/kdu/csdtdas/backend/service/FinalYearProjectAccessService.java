@@ -15,6 +15,7 @@ import java.util.*;
 public class FinalYearProjectAccessService {
     public record EvidenceDownload(byte[] bytes,String contentType,String fileName) {}
     private static final long MAX_FILE = 10L * 1024 * 1024;
+    private static final long MAX_REQUEST = 30L * 1024 * 1024;
     private static final Set<String> TYPES = Set.of("application/pdf", "image/jpeg", "image/png");
     private final FinalYearProjectAccessRepository accessRepo;
     private final FinalYearProjectEvidenceRepository evidenceRepo;
@@ -45,6 +46,8 @@ public class FinalYearProjectAccessService {
         if(!hasCurrentAllocation(student.getId())) throw new IllegalArgumentException("A current-session Final Year Project supervisor allocation must exist before submitting this request.");
         if(files==null || files.isEmpty() || files.size()>5 || files.stream().allMatch(MultipartFile::isEmpty))
             throw new IllegalArgumentException("Upload between 1 and 5 payment or registration evidence files.");
+        long totalBytes=files.stream().filter(Objects::nonNull).mapToLong(MultipartFile::getSize).sum();
+        if(totalBytes>MAX_REQUEST) throw new IllegalArgumentException("The combined evidence upload must not exceed 30 MB.");
         FinalYearProjectAccess a=accessRepo.findByStudentId(student.getId()).orElseGet(()->{FinalYearProjectAccess x=new FinalYearProjectAccess();x.setStudent(student);return x;});
         if("APPROVED".equals(a.getProjectStatus())) throw new IllegalArgumentException("Your Final Year Project registration is already approved.");
         a.setProjectStatus("UNDER_REVIEW"); a.setRejectionReason(null); a.setSubmittedAt(LocalDateTime.now());
