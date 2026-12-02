@@ -17,6 +17,8 @@ public class FinalYearProjectAccessController {
     @GetMapping("/mine") public Map<String,Object> mine(Authentication a){return service.mine(name(a));}
     @PostMapping(value="/submit",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String,Object> submit(@RequestPart("evidence") List<MultipartFile> evidence,Authentication a){return service.submit(name(a),evidence);}
+    @GetMapping("/eligible") public List<Map<String,Object>> eligible(Authentication a){return service.eligibleStudents(name(a));}
+    @PostMapping("/{studentId}/enrol") public Map<String,Object> enrol(@PathVariable Long studentId,Authentication a){return service.enrol(studentId,name(a));}
     @GetMapping("/review") public List<Map<String,Object>> queue(Authentication a){return service.reviewQueue(name(a));}
     @GetMapping("/{studentId}/evidence") public List<Map<String,Object>> evidence(@PathVariable Long studentId,Authentication a){return service.evidence(studentId,name(a));}
     @PostMapping("/{studentId}/approve-project") public Map<String,Object> approve(@PathVariable Long studentId,Authentication a){return service.approveProject(studentId,name(a));}
