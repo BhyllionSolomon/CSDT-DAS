@@ -26,19 +26,22 @@ public class CourseRegistrationService {
     private final CourseRepository courseRepository;
     private final AcademicSessionRepository academicSessionRepository;
     private final RegistrationRulesService rulesService;
+    private final CourseService courseService;
 
     public CourseRegistrationService(
             CourseRegistrationRepository courseRegistrationRepository,
             StudentRepository studentRepository,
             CourseRepository courseRepository,
             AcademicSessionRepository academicSessionRepository,
-            RegistrationRulesService rulesService
+            RegistrationRulesService rulesService,
+            CourseService courseService
     ) {
         this.courseRegistrationRepository = courseRegistrationRepository;
         this.studentRepository = studentRepository;
         this.courseRepository = courseRepository;
         this.academicSessionRepository = academicSessionRepository;
         this.rulesService = rulesService;
+        this.courseService = courseService;
     }
 
     public CourseRegistration registerCourse(
@@ -103,6 +106,16 @@ public class CourseRegistrationService {
         registration.setStatus("REGISTERED");
 
         return courseRegistrationRepository.save(registration);
+    }
+
+    public Course createCourseForStudent(Long studentId, String code, String title, Integer creditUnit, String semester) {
+        Student student = studentRepository.findById(studentId)
+                .orElseThrow(() -> new IllegalArgumentException("Student not found."));
+        if (student.getDepartment() == null || student.getLevel() == null || student.getProgramme() == null) {
+            throw new IllegalArgumentException("The student's department, level or programme is missing.");
+        }
+        return courseService.createCourse(code, title, creditUnit, student.getDepartment().getId(),
+                student.getLevel().getId(), semester, List.of(student.getProgramme().getId()));
     }
 
     @Transactional(readOnly = true)
