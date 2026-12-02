@@ -36,7 +36,7 @@ export default function FinalYearProjectSupervisionHours() {
   </section>}
   <section className="space-y-3"><h2 className="font-semibold">Individual student project records</h2>
    {(dashboard?.students||[]).map(row=><article key={row.studentId} className="border rounded-xl p-4 space-y-3">
-    <div className="flex flex-wrap justify-between gap-3"><div><b>{row.studentName}</b><p className="text-xs text-slate-500">{row.matricNumber} · Supervisor: {row.supervisor}</p></div><div className="text-sm text-right"><b>{hours(row.verifiedMinutes)} / 135 h</b><p className="text-xs text-slate-500">{hours(row.pendingMinutes)} pending · {hours(row.deficitMinutes)} deficit</p></div></div>
+    <div className="flex flex-wrap justify-between gap-3"><div><b>{row.studentName}</b><p className="text-xs text-slate-500">{row.matricNumber} · Supervisor: {row.supervisor}</p></div><div className="text-sm text-right"><b>{hours(row.verifiedMinutes)} / 135 h</b><p className="text-xs text-slate-500">{hours(row.pendingMinutes)} pending · {hours(row.deficitMinutes)} deficit</p><p className={row.belowMinimum?'text-xs font-semibold text-red-600':'text-xs font-semibold text-green-700'}>{row.belowMinimum?'Below minimum supervision requirement':'135-hour target met'}</p></div></div>
     <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-indigo-600" style={{width:row.completionPercent+'%'}}/></div>
     {!isHod&&<div className="grid md:grid-cols-4 gap-2">
       <input type="date" value={forms[row.studentId]?.date||''} onChange={e=>update(row.studentId,'date',e.target.value)} className="border rounded-lg p-2 text-sm"/>
