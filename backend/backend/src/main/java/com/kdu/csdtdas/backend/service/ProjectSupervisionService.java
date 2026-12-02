@@ -527,6 +527,23 @@ public class ProjectSupervisionService {
         )).toList();
     }
 
+    /** Reassigns one existing student's published supervision record without touching other students. */
+    public void reassign(String username, Long assignmentId, Long supervisorId) {
+        requireHod(username);
+        if (supervisorId == null) throw bad("Select a supervisor.");
+        ProjectSupervision assignment = repository.findById(assignmentId)
+                .orElseThrow(() -> bad("Assignment not found."));
+        User nextSupervisor = userRepository.findById(supervisorId)
+                .orElseThrow(() -> bad("Supervisor not found."));
+        if (!Boolean.TRUE.equals(nextSupervisor.getActive())) throw bad("The selected supervisor is inactive.");
+        StaffProfile profile = profileFor(nextSupervisor);
+        if (!profile.isSupervisionEligible()) throw bad("The selected staff member is not eligible for project supervision.");
+        assignment.setSupervisor(nextSupervisor);
+        assignment.setAssignedAt(LocalDateTime.now());
+        assignment.setAssignedBy(username);
+        repository.save(assignment);
+    }
+
     public void remove(String username, Long id) {
         requireHod(username);
         ProjectSupervision p = repository.findById(id).orElseThrow(() -> bad("Assignment not found."));
