@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -205,8 +206,7 @@ public class FinalYearProjectAccessService {
     }
     private User requiredUser(String username){return userRepo.findByUsername(username).orElseThrow(()->new IllegalArgumentException("User not found."));}
     private String cleanName(String name){
-        String n=Optional.ofNullable(name).orElse("evidence").replace('\\\\','/');
-        n=n.substring(n.lastIndexOf('/')+1).replaceAll("[\\\\p{Cntrl}]","");
+        String n=Paths.get(Optional.ofNullable(name).orElse("evidence")).getFileName().toString();
         if(n.isBlank())n="evidence";
         return n.length()>255?n.substring(n.length()-255):n;
     }
