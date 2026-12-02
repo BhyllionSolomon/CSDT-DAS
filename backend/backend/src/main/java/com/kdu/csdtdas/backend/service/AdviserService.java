@@ -117,14 +117,16 @@ public class AdviserService {
         if (!"LEVEL_ADVISER".equalsIgnoreCase(adviser.getRole())) {
             throw new SecurityException("Only Level Advisers can view their assigned groups.");
         }
-        List<AdviserAssignment> active = assignmentRepository.findActiveByUser(adviser.getId());
-        if (active.isEmpty() && adviser.getProgramme() != null && adviser.getLevel() != null) {
+        List<AdviserAssignment> active = assignmentRepository.findActiveByUser(adviser.getId()).stream()
+                .filter(a -> a.getLevel() != null && "400".equalsIgnoreCase(a.getLevel().getCode()))
+                .toList();
+        if (active.isEmpty() && adviser.getProgramme() != null && adviser.getLevel() != null
+                && "400".equalsIgnoreCase(adviser.getLevel().getCode())) {
             return List.of(new AdviserDTOs.Scope(adviser.getProgramme().getId(), adviser.getProgramme().getName(),
                     adviser.getLevel().getId(), adviser.getLevel().getName()));
         }
         return active.stream().map(a -> new AdviserDTOs.Scope(a.getProgramme().getId(), a.getProgramme().getName(),
-                a.getLevel() == null ? null : a.getLevel().getId(),
-                a.getLevel() == null ? "All levels" : a.getLevel().getName())).toList();
+                a.getLevel().getId(), a.getLevel().getName())).toList();
     }
 
     public AdviserDTOs.Message remove(Long userId, String reason, String actor) {
