@@ -55,7 +55,7 @@ export default function ProjectStudentChat({ sessionId, studentUserId, mine = fa
         <form onSubmit={send} className="p-3 border-t theme-border flex gap-2">
             <textarea value={draft} onChange={e => setDraft(e.target.value)} rows={2} maxLength={2000}
                 placeholder="Write a message…" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1 resize-y" />
-            <button disabled={busy || !draft.trim()} className="accent-gradient text-white rounded-lg px-4 text-sm font-semibold disabled:opacity-50">{busy ? 'Sending…' : 'Send'}</button>
+            <button disabled={busy || !draft.trim() || !sessionId || (!mine && !studentUserId) || !thread} className="accent-gradient text-white rounded-lg px-4 text-sm font-semibold disabled:opacity-50">{busy ? 'Sending…' : 'Send'}</button>
         </form>
     </div>
 
