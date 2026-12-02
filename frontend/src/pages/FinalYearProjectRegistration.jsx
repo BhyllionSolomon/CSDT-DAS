@@ -25,7 +25,7 @@ export default function FinalYearProjectRegistration() {
         setBusy(true)
         try {
             const { data } = await api.post('/final-year-project/access/submit', body)
-            setStatus(data); setMessage('Your evidence has been submitted for review. You will see your approval status here.')
+            setStatus(data); setMessage('Your evidence has been submitted for review. You will see your approval status here.'); window.dispatchEvent(new Event('final-year-project-access-updated'))
             setFiles([])
         } catch (e) { setError(e.response?.data?.message || 'Submission failed. Please try again.') }
         finally { setBusy(false) }
