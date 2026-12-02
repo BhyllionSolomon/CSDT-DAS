@@ -152,6 +152,15 @@ public class FinalYearProjectAccessService {
     }
 
     @Transactional(readOnly=true)
+    public boolean paymentCleared(String username) {
+        User u=userRepo.findByUsername(username).orElse(null);
+        if(u==null||u.getStudent()==null)return false;
+        return accessRepo.findByStudentId(u.getStudent().getId())
+                .map(a->"APPROVED".equals(a.getProjectStatus()) && "CLEARED".equals(a.getPaymentStatus()))
+                .orElse(false);
+    }
+
+    @Transactional(readOnly=true)
     public String accessMode(String username) {
         User u=userRepo.findByUsername(username).orElse(null);
         if(u==null || u.getStudent()==null) return "FULL";
