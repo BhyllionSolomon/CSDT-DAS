@@ -57,6 +57,15 @@ public class FinalYearProjectAccessService {
             String type=Optional.ofNullable(file.getContentType()).orElse("").toLowerCase(Locale.ROOT);
             if(!TYPES.contains(type)) throw new IllegalArgumentException("Only PDF, JPG and PNG evidence files are accepted.");
             try {
+                byte[] signature;
+                try(InputStream check=file.getInputStream()){signature=check.readNBytes(8);}
+                boolean valid = (type.equals("application/pdf") && signature.length >= 5
+                        && signature[0]=='%' && signature[1]=='P' && signature[2]=='D' && signature[3]=='F' && signature[4]=='-')
+                    || (type.equals("image/png") && signature.length == 8
+                        && java.util.Arrays.equals(signature, new byte[]{(byte)137,80,78,71,13,10,26,10}))
+                    || (type.equals("image/jpeg") && signature.length >= 3
+                        && (signature[0]&255)==255 && (signature[1]&255)==216 && (signature[2]&255)==255);
+                if(!valid) throw new IllegalArgumentException("The uploaded file content does not match its declared PDF, JPG or PNG type.");
                 Files.createDirectories(evidenceRoot);
                 String key=UUID.randomUUID().toString();
                 Path target=evidenceRoot.resolve(key).normalize();
@@ -142,14 +151,22 @@ public class FinalYearProjectAccessService {
     private String cleanName(String name){String n=Paths.get(Optional.ofNullable(name).orElse("evidence")).getFileName().toString();return n.length()>255?n.substring(n.length()-255):n;}
     private Map<String,Object> view(FinalYearProjectAccess a) {
         if(a==null)return Map.of("projectStatus","NOT_SUBMITTED","paymentStatus","PENDING","evidence",List.of());
-        return Map.of("studentId",a.getStudent().getId(),"matricNumber",a.getStudent().getMatricNumber(),"studentName",a.getStudent().getFullName(),
-            "programme",a.getStudent().getProgramme().getName(),"level",a.getStudent().getLevel().getName(),
-            "projectStatus",a.getProjectStatus(),"paymentStatus",a.getPaymentStatus(),"rejectionReason",Optional.ofNullable(a.getRejectionReason()).orElse(""),
-            "submittedAt",Optional.ofNullable(a.getSubmittedAt()).map(Object::toString).orElse(""),
-            "projectApprovedAt",Optional.ofNullable(a.getProjectApprovedAt()).map(Object::toString).orElse(""),
-            "projectApprovedBy",Optional.ofNullable(a.getProjectApprovedBy()).orElse(""),
-            "paymentClearedAt",Optional.ofNullable(a.getPaymentClearedAt()).map(Object::toString).orElse(""),
-            "paymentClearedBy",Optional.ofNullable(a.getPaymentClearedBy()).orElse(""),
-            "evidence",evidenceRepo.findByAccessIdOrderByUploadedAtDesc(a.getId()).stream().map(e->Map.of("id",e.getId(),"fileName",e.getOriginalName(),"contentType",e.getContentType(),"sizeBytes",e.getSizeBytes(),"uploadedAt",e.getUploadedAt().toString())).toList());
+        Map<String,Object> result=new LinkedHashMap<>();
+        result.put("studentId",a.getStudent().getId());
+        result.put("matricNumber",a.getStudent().getMatricNumber());
+        result.put("studentName",a.getStudent().getFullName());
+        result.put("programme",a.getStudent().getProgramme().getName());
+        result.put("level",a.getStudent().getLevel().getName());
+        result.put("projectStatus",a.getProjectStatus());
+        result.put("paymentStatus",a.getPaymentStatus());
+        result.put("rejectionReason",Optional.ofNullable(a.getRejectionReason()).orElse(""));
+        result.put("submittedAt",Optional.ofNullable(a.getSubmittedAt()).map(Object::toString).orElse(""));
+        result.put("projectApprovedAt",Optional.ofNullable(a.getProjectApprovedAt()).map(Object::toString).orElse(""));
+        result.put("projectApprovedBy",Optional.ofNullable(a.getProjectApprovedBy()).orElse(""));
+        result.put("paymentClearedAt",Optional.ofNullable(a.getPaymentClearedAt()).map(Object::toString).orElse(""));
+        result.put("paymentClearedBy",Optional.ofNullable(a.getPaymentClearedBy()).orElse(""));
+        result.put("evidence",evidenceRepo.findByAccessIdOrderByUploadedAtDesc(a.getId()).stream().map(e->Map.of(
+            "id",e.getId(),"fileName",e.getOriginalName(),"contentType",e.getContentType(),"sizeBytes",e.getSizeBytes(),"uploadedAt",e.getUploadedAt().toString())).toList());
+        return result;
     }
 }
