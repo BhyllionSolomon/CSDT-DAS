@@ -109,7 +109,7 @@ function Sidebar({ groups, locked, user, isLab, logout, onNavigate }) {
                     <div className="w-9 h-9 rounded-full accent-gradient flex items-center justify-center text-xs font-bold shrink-0">{initials}</div>
                     <div className="min-w-0">
                         <p className="text-sm font-medium truncate">{user?.fullName}</p>
-                        <p className="text-xs text-white/40">{user?.role}</p>
+                        <p className="text-xs text-white/40">{(user?.roles?.length ? user.roles : [user?.role]).join(' · ')}</p>
                         <NavLink to="/my-account" onClick={onNavigate} className="text-xs text-white/60 hover:text-white underline">My Account</NavLink>
                     </div>
                 </div>
