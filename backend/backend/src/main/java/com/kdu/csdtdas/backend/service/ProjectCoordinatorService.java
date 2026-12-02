@@ -243,8 +243,9 @@ public class ProjectCoordinatorService {
         User actor = user(username);
         sessions.findById(sessionId).orElseThrow(() -> bad("Academic session not found."));
         boolean coordinatorSide = isHod(actor) || isCoordinator(actor);
+        if (coordinatorSide && supervisorId == null) throw bad("Select a supervisor.");
         User supervisor = coordinatorSide
-                ? users.findById(Objects.requireNonNull(supervisorId, "Select a supervisor.")).orElseThrow(() -> bad("Supervisor not found."))
+                ? users.findById(supervisorId).orElseThrow(() -> bad("Supervisor not found."))
                 : actor;
         if (coordinatorSide && !hasSupervision(supervisor.getId(), sessionId))
             throw bad("Select an eligible project supervisor.");
@@ -277,8 +278,9 @@ public class ProjectCoordinatorService {
         if (content.isBlank() || content.length() > 2000) throw bad("Write a message of 1 to 2,000 characters.");
 
         boolean coordinatorSide = isHod(actor) || isCoordinator(actor);
+        if (coordinatorSide && request.supervisorId() == null) throw bad("Select a supervisor.");
         User supervisor = coordinatorSide
-                ? users.findById(Objects.requireNonNull(request.supervisorId(), "Select a supervisor.")).orElseThrow(() -> bad("Supervisor not found."))
+                ? users.findById(request.supervisorId()).orElseThrow(() -> bad("Supervisor not found."))
                 : actor;
         if (coordinatorSide && !hasSupervision(supervisor.getId(), session.getId()))
             throw bad("Select an eligible project supervisor.");
