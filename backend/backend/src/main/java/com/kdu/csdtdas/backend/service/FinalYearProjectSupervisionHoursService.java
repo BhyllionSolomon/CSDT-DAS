@@ -13,13 +13,18 @@ import java.util.*;
 public class FinalYearProjectSupervisionHoursService {
  private static final int TARGET_MINUTES=135*60;
  private final UserRepository users; private final ProjectSupervisionRepository supervisions;
+ private final RegistrationClearanceService clearanceService;
  private final FinalYearProjectSupervisionActivityRepository activities;
  public FinalYearProjectSupervisionHoursService(UserRepository users,ProjectSupervisionRepository supervisions,
-    FinalYearProjectSupervisionActivityRepository activities){this.users=users;this.supervisions=supervisions;this.activities=activities;}
+    RegistrationClearanceService clearanceService,FinalYearProjectSupervisionActivityRepository activities){
+  this.users=users;this.supervisions=supervisions;this.clearanceService=clearanceService;this.activities=activities;
+ }
  public Map<String,Object> log(String username,Long studentId,Map<String,Object> body){
-  User supervisor=user(username); ProjectSupervision p=supervisions.findForStudent(studentId).stream()
-    .filter(x->x.getSupervisor().getId().equals(supervisor.getId())).findFirst()
-    .orElseThrow(()->new SecurityException("You can log supervision only for a student assigned to you."));
+  User supervisor=user(username);AcademicSession current=clearanceService.currentSession();
+  if(current==null)throw new IllegalArgumentException("There is no current academic session.");
+  ProjectSupervision p=supervisions.findForSession(current.getId()).stream()
+    .filter(x->x.getStudent().getId().equals(studentId)&&x.getSupervisor().getId().equals(supervisor.getId())).findFirst()
+    .orElseThrow(()->new SecurityException("You can log supervision only for a student currently assigned to you."));
   String category=String.valueOf(body.getOrDefault("category","")).trim();
   String notes=String.valueOf(body.getOrDefault("notes","")).trim();
   LocalDate date=LocalDate.parse(String.valueOf(body.get("activityDate")));
@@ -34,7 +39,8 @@ public class FinalYearProjectSupervisionHoursService {
  @Transactional(readOnly=true)
  public Map<String,Object> dashboard(String username){
   User actor=user(username);boolean all=Set.of("HOD","ADMIN").contains(actor.getRole().toUpperCase(Locale.ROOT));
-  List<ProjectSupervision> assigned=supervisions.findAll().stream()
+  AcademicSession current=clearanceService.currentSession();
+  List<ProjectSupervision> assigned=current==null?List.of():supervisions.findForSession(current.getId()).stream()
     .filter(p->all||p.getSupervisor().getId().equals(actor.getId())).toList();
   Map<Long,Map<String,Object>> rows=new LinkedHashMap<>();int target=0,verified=0,pending=0;
   for(ProjectSupervision p:assigned){
