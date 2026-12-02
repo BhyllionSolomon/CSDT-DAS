@@ -84,7 +84,9 @@ public class AdminStudentTestDataController {
             jdbc.update("DELETE FROM project_student_messages WHERE supervision_id IN (SELECT id FROM project_supervisions WHERE student_id=?)", studentId);
         }
         jdbc.update("DELETE FROM project_coordinator_student_ratings WHERE supervision_id IN (SELECT id FROM project_supervisions WHERE student_id=?)", studentId);
-        jdbc.update("DELETE FROM project_supervisions WHERE student_id=?", studentId);
+        // Keep project_supervisions: it is the student's allocation to the supervisor.
+        // Removing the test workspace must not unassign the student.
+
 
         jdbc.update("DELETE FROM final_year_project_journal_entries WHERE session_id IN (SELECT id FROM final_year_project_work_sessions WHERE student_id=?)", studentId);
         jdbc.update("DELETE FROM final_year_project_work_sessions WHERE student_id=?", studentId);
@@ -111,7 +113,7 @@ public class AdminStudentTestDataController {
         result.put("matricNumber", student.get("matric_number"));
         result.put("fullName", student.get("full_name"));
         result.put("accountDisabled", userId != null);
-        result.put("message", "Ore Fatokun’s test-account details and linked test workspace data were removed. The official student record was preserved.");
+        result.put("message", "Ore Fatokun’s test login and test workspace activity were removed. His official student profile and project allocation were preserved.");
         return result;
     }
 }
