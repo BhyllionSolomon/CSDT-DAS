@@ -81,6 +81,35 @@ public class FinalYearProjectAccessService {
     }
 
     @Transactional(readOnly=true)
+    public List<Map<String,Object>> eligibleStudents(String username) {
+        User reviewer=requiredUser(username);
+        String role=reviewer.getRole().toUpperCase(Locale.ROOT);
+        if(!Set.of("HOD","ADMIN","LEVEL_ADVISER").contains(role)) throw new SecurityException("Only an authorised Level Adviser or HOD can enrol students.");
+        Map<Long,Student> assigned=new LinkedHashMap<>();
+        for(ProjectSupervision p:supervisionRepo.findAll()) {
+            Student s=p.getStudent();
+            if(s!=null && withinScope(reviewer,s,role)) assigned.putIfAbsent(s.getId(),s);
+        }
+        return assigned.values().stream().filter(s->accessRepo.findByStudentId(s.getId()).isEmpty())
+            .map(s->Map.<String,Object>of("studentId",s.getId(),"matricNumber",s.getMatricNumber(),"studentName",s.getFullName(),
+                "programme",s.getProgramme().getName(),"level",s.getLevel().getName()))
+            .toList();
+    }
+
+    public Map<String,Object> enrol(Long studentId,String username) {
+        User reviewer=requiredUser(username);
+        Student student=studentRepo.findById(studentId).orElseThrow(()->new IllegalArgumentException("Student not found."));
+        assertScope(reviewer,student);
+        if(supervisionRepo.findForStudent(studentId).isEmpty()) throw new IllegalArgumentException("A Final Year Project supervisor must be allocated before enrolment.");
+        FinalYearProjectAccess a=accessRepo.findByStudentId(studentId).orElse(null);
+        if(a==null) {
+            a=new FinalYearProjectAccess(); a.setStudent(student); a.setProjectStatus("NOT_SUBMITTED");
+            a.setPaymentStatus("PENDING"); a=accessRepo.save(a);
+        }
+        return view(a);
+    }
+
+    @Transactional(readOnly=true)
     public List<Map<String,Object>> reviewQueue(String username) {
         User reviewer=requiredUser(username);
         String role=reviewer.getRole().toUpperCase(Locale.ROOT);
@@ -150,8 +179,9 @@ public class FinalYearProjectAccessService {
     private User requiredUser(String username){return userRepo.findByUsername(username).orElseThrow(()->new IllegalArgumentException("User not found."));}
     private String cleanName(String name){String n=Paths.get(Optional.ofNullable(name).orElse("evidence")).getFileName().toString();return n.length()>255?n.substring(n.length()-255):n;}
     private Map<String,Object> view(FinalYearProjectAccess a) {
-        if(a==null)return Map.of("projectStatus","NOT_SUBMITTED","paymentStatus","PENDING","evidence",List.of());
+        if(a==null)return Map.of("enrolled",false,"projectStatus","NOT_SUBMITTED","paymentStatus","PENDING","evidence",List.of());
         Map<String,Object> result=new LinkedHashMap<>();
+        result.put("enrolled",true);
         result.put("studentId",a.getStudent().getId());
         result.put("matricNumber",a.getStudent().getMatricNumber());
         result.put("studentName",a.getStudent().getFullName());
