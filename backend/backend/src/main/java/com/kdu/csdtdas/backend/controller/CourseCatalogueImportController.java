@@ -102,6 +102,7 @@ public class CourseCatalogueImportController {
                     || !Set.of("CS","CYB","IFT","SEN").contains(programme)
                     || !Set.of("100","200","300","400").contains(level)
                     || units < 1 || !Set.of("C","R").contains(status)
+                    || text(row.get("lectureHours")).isBlank() || text(row.get("practicalHours")).isBlank()
                     || number(row.get("lectureHours")) < 0 || number(row.get("practicalHours")) < 0)
                 return ResponseEntity.badRequest().body(Map.of("message", "Check every row: programme, level, valid course code, title, positive credit units, C/R status and non-negative LH/PH are required."));
             String identity = programme + "|" + level + "|" + normalizeCode(code);
