@@ -137,6 +137,7 @@ export const adviserGroups = [
             { to: '/carryover-monitor', label: 'Carry-Over Monitor' },
         ] },
     { label: 'Students', items: [
+            { to: '/final-year-project-access-review', label: 'Final Year Project Registration Review' },
             { to: '/register-courses', label: 'Register in Person' },
             { to: '/registration-status', label: 'Registration Status' },
             { to: '/lecturer-students', label: 'My Students' },
