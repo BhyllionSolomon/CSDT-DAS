@@ -15,6 +15,7 @@ import java.util.*;
 @Service
 @Transactional
 public class FinalYearProjectAccessService {
+    public record EvidenceDownload(byte[] bytes,String contentType,String fileName) {}
     private static final long MAX_FILE = 10L * 1024 * 1024;
     private static final Set<String> TYPES = Set.of("application/pdf", "image/jpeg", "image/png");
     private final FinalYearProjectAccessRepository accessRepo;
@@ -168,6 +169,20 @@ public class FinalYearProjectAccessService {
         return evidenceRepo.findByAccessIdOrderByUploadedAtDesc(a.getId()).stream().map(e->Map.<String,Object>of(
             "id",e.getId(),"fileName",e.getOriginalName(),"contentType",e.getContentType(),"sizeBytes",e.getSizeBytes(),"uploadedAt",e.getUploadedAt()
         )).toList();
+    }
+
+    @Transactional(readOnly=true)
+    public EvidenceDownload downloadEvidence(Long studentId,Long evidenceId,String username) {
+        User reviewer=requiredUser(username);
+        Student student=studentRepo.findById(studentId).orElseThrow(()->new IllegalArgumentException("Student not found."));
+        assertScope(reviewer,student);
+        FinalYearProjectAccess a=accessRepo.findByStudentId(studentId).orElseThrow(()->new IllegalArgumentException("No application exists."));
+        FinalYearProjectEvidence e=evidenceRepo.findById(evidenceId).orElseThrow(()->new IllegalArgumentException("Evidence file not found."));
+        if(!e.getAccess().getId().equals(a.getId()))throw new SecurityException("This evidence does not belong to the selected student.");
+        Path path=evidenceRoot.resolve(e.getStorageKey()).normalize();
+        if(!path.startsWith(evidenceRoot)||!Files.isRegularFile(path))throw new IllegalArgumentException("The evidence file is unavailable.");
+        try{return new EvidenceDownload(Files.readAllBytes(path),e.getContentType(),e.getOriginalName());}
+        catch(java.io.IOException ex){throw new IllegalStateException("Could not read the private evidence file.",ex);}
     }
 
     private boolean hasCurrentAllocation(Long studentId) {
