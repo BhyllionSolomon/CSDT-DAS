@@ -134,11 +134,6 @@ public class AccessControlFilter extends OncePerRequestFilter {
                 problem = "your Final Year Project registration or payment clearance does not permit this area";
             }
 
-            String accessMode = finalYearProjectAccess.accessMode(auth.getName());
-            if (!"FULL".equals(accessMode) && !stagePathAllowed(accessMode, method, path)) {
-                problem = "your Final Year Project registration or payment clearance does not permit this area";
-            }
-
             if (problem != null) {
                 refuse(response, 403, "You are not allowed to do that (" + method + " " + path + ").",
                         user, role, ip, method, path, problem);
