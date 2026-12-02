@@ -58,6 +58,8 @@ public class ProjectCoordinatorService {
     public record CoordinatorRatingRequest(Integer diligence, Integer communication, Integer initiative, Integer conduct, String comment) {}
     public record CoordinatorRatingView(Integer diligence, Integer communication, Integer initiative, Integer conduct, Double average, String comment, String updatedAt) {}
     public record MessageRequest(Long sessionId, Long supervisorId, String content) {}
+    public record MessageNotification(Long id, Long sessionId, Long supervisorId, String supervisor,
+            String sender, String recipient, String content, String createdAt) {}
     public record MessageDto(Long id, Long senderId, String sender, Long recipientId,
             String content, String createdAt, String readAt, boolean mine) {}
     public record ConversationView(Long sessionId, Long supervisorId, String supervisor,
@@ -239,6 +241,18 @@ public class ProjectCoordinatorService {
         return value;
     }
 
+    @Transactional(readOnly = true)
+    public List<MessageNotification> unreadMessages(String username) {
+        User actor = user(username);
+        return messages.findByRecipient_IdAndReadAtIsNullOrderByCreatedAtDesc(actor.getId()).stream()
+                .limit(20)
+                .map(m -> new MessageNotification(m.getId(), m.getAcademicSession().getId(),
+                        m.getSupervisor().getId(), m.getSupervisor().getFullName(),
+                        m.getSender().getFullName(), actor.getFullName(), m.getContent(),
+                        m.getCreatedAt() == null ? null : m.getCreatedAt().toString()))
+                .toList();
+    }
+
     public ConversationView conversation(String username, Long sessionId, Long supervisorId) {
         User actor = user(username);
         sessions.findById(sessionId).orElseThrow(() -> bad("Academic session not found."));
@@ -257,9 +271,7 @@ public class ProjectCoordinatorService {
                 sessionId, supervisor.getId());
         LocalDateTime now = LocalDateTime.now();
         for (ProjectCoordinatorMessage message : thread) {
-            boolean addressedToViewer = coordinatorSide
-                    ? message.getRecipient().getId().equals(threadCoordinator.getId())
-                    : message.getRecipient().getId().equals(actor.getId());
+            boolean addressedToViewer = message.getRecipient().getId().equals(actor.getId());
             if (addressedToViewer && message.getReadAt() == null) message.setReadAt(now);
         }
         return new ConversationView(sessionId, supervisor.getId(), supervisor.getFullName(),
@@ -288,7 +300,15 @@ public class ProjectCoordinatorService {
             throw bad("You are not assigned as a supervisor for this session.");
 
         User threadCoordinator = primaryCoordinator();
-        User recipient = coordinatorSide ? supervisor : threadCoordinator;
+        User recipient;
+        if (coordinatorSide) {
+            recipient = supervisor;
+        } else {
+            ProjectCoordinatorMessage latest = messages.findFirstByAcademicSessionIdAndSupervisorIdOrderByIdDesc(
+                    session.getId(), supervisor.getId());
+            recipient = latest != null && (isHod(latest.getSender()) || isCoordinator(latest.getSender()))
+                    ? latest.getSender() : threadCoordinator;
+        }
         ProjectCoordinatorMessage message = new ProjectCoordinatorMessage();
         message.setAcademicSession(session);
         message.setSupervisor(supervisor);
