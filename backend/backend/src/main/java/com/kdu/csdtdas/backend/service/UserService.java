@@ -142,6 +142,8 @@ public class UserService {
 
             user.setRole("STUDENT");
             user.setStudent(student);
+            student.setUser(user);
+            studentRepository.save(student);
         } else {
             user.setRole("LECTURER");
             user.setActive(false); // staff accounts wait for the H.O.D's approval
