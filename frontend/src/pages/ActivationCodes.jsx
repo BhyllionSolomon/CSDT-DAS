@@ -7,7 +7,7 @@ import { getActivationStatus, issueActivationCodes } from '../services/activatio
 const msg = (err) => err.response?.data?.message || err.message
 const field = 'border theme-border rounded-lg px-3 py-2 text-sm'
 const hasRole = (user, ...roles) => (user?.roles?.length ? user.roles : [user?.role]).some(role => roles.includes(role))
-const supervisorRole = user => hasRole(user, 'LECTURER', 'ADJUNCT', 'LEVEL_ADVISER')
+const supervisorRole = user => hasRole(user, 'LECTURER', 'ADJUNCT')
 
 function ActivationCodes() {
     const { user } = useAuth()
@@ -34,7 +34,7 @@ function ActivationCodes() {
                 }
             }).catch((e) => setError(msg(e)))
         }
-    }, [user?.role])
+    }, [user?.role, user?.roles?.join(',')])
 
     useEffect(() => {
         setStatus(null); setResult(null)
@@ -44,7 +44,7 @@ function ActivationCodes() {
         }
         if (!programmeId || !levelId) return
         getActivationStatus(programmeId, levelId).then(setStatus).catch((e) => setError(msg(e)))
-    }, [programmeId, levelId, user?.role])
+    }, [programmeId, levelId, user?.role, user?.roles?.join(',')])
 
     async function issue(regenerate) {
         const question = regenerate
@@ -53,7 +53,7 @@ function ActivationCodes() {
         if (!window.confirm(question)) return
         setBusy(true); setError(null)
         try {
-            if (['LECTURER', 'ADJUNCT'].includes(user?.role)) {
+            if (supervisorRole(user)) {
                 const { data } = await api.post('/activation-codes/mine/issue', null, { params: { regenerate } })
                 setResult(data)
                 const refreshed = await api.get('/activation-codes/mine/status')
