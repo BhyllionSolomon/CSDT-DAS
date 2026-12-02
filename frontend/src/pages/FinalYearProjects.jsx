@@ -87,7 +87,7 @@ export default function FinalYearProjects() {
 
     async function reassign(row) {
         const nextSupervisorId = Number(assignmentSupervisor[row.id] || row.supervisorId)
-        if (!nextSupervisorId || nextSupervisorId === Number(row.supervisorId)) return
+        if (!nextSupervisorId) return
         const result = await run(() => reassignAssignment(row.id, nextSupervisorId), `Reassigned ${row.fullName} successfully.`)
         if (result !== null) await refresh()
     }
@@ -184,7 +184,7 @@ export default function FinalYearProjects() {
                                             </select>
                                         </td>
                                         <td className="p-2">
-                                            <button onClick={() => reassign(row)} disabled={busy || Number(assignmentSupervisor[row.id] || row.supervisorId) === Number(row.supervisorId)}
+                                            <button onClick={() => reassign(row)} disabled={busy}
                                                 className="accent-gradient text-white rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-40">Reassign</button>
                                         </td>
                                     </tr>
