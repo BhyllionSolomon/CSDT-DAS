@@ -185,7 +185,7 @@ public class UserService {
 
     public User update(Long id, String fullName, String email, String role, Set<String> roles, Boolean active, Long programmeId) {
         User existing = update(id, fullName, email, role, active, programmeId);
-        if (roles != null && !roles.isEmpty()) existing.setRoles(roles);
+        if (roles != null && !roles.isEmpty()) { existing.setRoles(roles); existing.setRole(roles.iterator().next()); }
         return userRepository.save(existing);
     }
 
