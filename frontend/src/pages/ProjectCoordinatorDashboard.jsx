@@ -4,7 +4,7 @@ import { getAllSessions } from '../services/sessionService'
 import { currentSessionOf } from '../utils/registrationHelpers'
 import {
     getCoordinatorAccess, getCoordinatorDashboard, getCoordinatorConversation,
-    sendCoordinatorMessage, errorOf,
+    sendCoordinatorMessage, getUnreadCoordinatorMessages, errorOf,
 } from '../services/projectSuiteService'
 import { Donut, HBars, TrendLine } from '../components/ProjectCharts'
 
@@ -80,15 +80,19 @@ function SupervisorInbox({ sessionId, sessionName, onError, error }) {
     const [conversation, setConversation] = useState(null)
     const [draft, setDraft] = useState('')
     const [busy, setBusy] = useState(false)
+    const [unread, setUnread] = useState([])
 
     useEffect(() => {
         let active = true
+        const loadUnread = () => getUnreadCoordinatorMessages().then(rows => { if (active) setUnread(rows || []) }).catch(() => {})
+        loadUnread()
+        const unreadPoll = window.setInterval(loadUnread, 10000)
         const load = () => getCoordinatorConversation(sessionId, null)
             .then(result => { if (active) setConversation(result) })
             .catch(e => { if (active) onError(errorOf(e)) })
         load()
         const poll = window.setInterval(load, 8000)
-        return () => { active = false; window.clearInterval(poll) }
+        return () => { active = false; window.clearInterval(poll); window.clearInterval(unreadPoll) }
     }, [sessionId])
 
     async function send(e) {
@@ -106,6 +110,14 @@ function SupervisorInbox({ sessionId, sessionName, onError, error }) {
         <h2 className="text-2xl font-bold mb-1">Project Coordinator Messages</h2>
         <p className="theme-text-muted text-sm mb-5">Your conversation with the Project Coordinator · {sessionName}</p>
         {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
+        {unread.length > 0 && <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+            <p className="font-semibold">You have {unread.length} unread project message{unread.length === 1 ? '' : 's'}.</p>
+            {unread.slice(0, 5).map(m => <div key={m.id} className="mt-2 border-t border-amber-200 pt-2 text-sm">
+                <p><strong>From: {m.sender}</strong> · To: {m.recipient} · {stamp(m.createdAt)}</p>
+                <p>{m.content}</p>
+                <p className="text-xs mt-1">Open this conversation below to read and reply.</p>
+            </div>)}
+        </div>}
         <div className="card overflow-hidden">
             <div className="p-4 border-b theme-border"><p className="font-semibold">{conversation?.coordinator || 'Project Coordinator'}</p><p className="text-xs theme-text-muted">Messages refresh automatically every 8 seconds.</p></div>
             <div className="p-4 min-h-[280px] max-h-[55vh] overflow-y-auto space-y-3">
@@ -135,6 +147,7 @@ export default function ProjectCoordinatorDashboard() {
     const [query, setQuery] = useState('')
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(true)
+    const [unread, setUnread] = useState([])
 
     useEffect(() => {
         Promise.all([getAllSessions(), getCoordinatorAccess()])
@@ -148,6 +161,15 @@ export default function ProjectCoordinatorDashboard() {
             .catch(e => setError(errorOf(e)))
             .finally(() => setLoading(false))
     }, [])
+
+    useEffect(() => {
+        if (!sessionId) return
+        let active = true
+        const load = () => getUnreadCoordinatorMessages().then(rows => { if (active) setUnread(rows || []) }).catch(() => {})
+        load()
+        const timer = window.setInterval(load, 10000)
+        return () => { active = false; window.clearInterval(timer) }
+    }, [sessionId])
 
     useEffect(() => {
         if (!sessionId || access !== true) return
@@ -174,6 +196,13 @@ export default function ProjectCoordinatorDashboard() {
         </div>
 
         {error && <div className="px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
+        {unread.length > 0 && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+            <p className="font-semibold">New message alert · {unread.length} unread</p>
+            {unread.slice(0, 6).map(m => <div key={m.id} className="mt-2 border-t border-amber-200 pt-2 text-sm flex flex-wrap items-center justify-between gap-2">
+                <div><p><strong>From: {m.sender}</strong> · To: {m.recipient} · {stamp(m.createdAt)}</p><p>{m.content}</p><p className="text-xs">Supervisor: {m.supervisor}</p></div>
+                <button onClick={() => { const s=data?.supervisors?.find(x=>x.supervisorId===m.supervisorId); if(s) setSelectedSupervisor(s); }} className="rounded-lg px-3 py-2 text-xs font-semibold accent-gradient text-white">Open conversation</button>
+            </div>)}
+        </div>}
         {!data && !error && <p className="theme-text-muted">Loading supervision analytics…</p>}
         {data && <>
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
