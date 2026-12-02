@@ -25,6 +25,7 @@ function ProjectCases() {
     const [error, setError] = useState(null)
     const [selectedStudent, setSelectedStudent] = useState(null)
     const [activation, setActivation] = useState({})
+    const [activationTarget, setActivationTarget] = useState(null)
 
     useEffect(() => {
         getAllSessions().then(rows => { setSessions(rows || []); const current = currentSessionOf(rows || []); if (current) setSessionId(String(current.id)) }).catch(e => setError(errorOf(e)))
@@ -116,10 +117,9 @@ function ProjectCases() {
                                     {c.latestOutcome === 'NONE' && <Link to={`/project-cases/${c.id}?tab=presentations`} className="border border-amber-300 text-amber-700 rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-80">Not Scheduled</Link>}
                                     {!canViewAll || !all ? <>
                                         <button type="button" onClick={() => setSelectedStudent(c)} className="rounded-lg px-3 py-1.5 text-xs font-semibold accent-gradient text-white">Send Message</button>
-                                        {c.studentUserId ? <span className="text-xs text-green-700 font-semibold">Account activated</span> : <button type="button" disabled={activation[c.id]?.busy} onClick={() => activateStudent(c)} className="border theme-border rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50">{activation[c.id]?.busy ? 'Generating…' : 'Activate Student'}</button>}
+                                        {c.studentUserId ? <span className="text-xs text-green-700 font-semibold">Account activated</span> : <button type="button" disabled={activation[c.id]?.busy} onClick={() => { setActivationTarget(c); setActivation(current => ({ ...current, [c.id]: {} })) }} className="border theme-border rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50">Activate Student</button>}
                                     </> : <span className="text-xs theme-text-muted">Department oversight view</span>}
-                                    {activation[c.id]?.code && <div className="w-full mt-2 rounded-lg bg-green-50 text-green-800 px-3 py-2 text-sm flex flex-wrap items-center gap-2"><span>Activation code for {c.student}: <strong className="font-mono tracking-wider">{activation[c.id].code}</strong></span><button type="button" onClick={() => navigator.clipboard.writeText(activation[c.id].code)} className="underline font-semibold">Copy code</button></div>}
-                                    {activation[c.id]?.error && <p className="w-full mt-1 text-xs text-red-600">{activation[c.id].error}</p>}
+
                                 </div>
                             </div>
                         ))}
@@ -127,6 +127,40 @@ function ProjectCases() {
                 </>
             )}
             {selectedStudent && <ProjectStudentChat sessionId={Number(sessionId)} studentUserId={selectedStudent.studentUserId} onClose={() => setSelectedStudent(null)} />}
+            {activationTarget && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="activation-modal-title">
+                    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+                        <h3 id="activation-modal-title" className="text-lg font-bold text-slate-900">
+                            {activation[activationTarget.id]?.code ? 'Activation code generated' : activation[activationTarget.id]?.error ? 'Activation could not be completed' : 'Activate student'}
+                        </h3>
+                        <p className="mt-2 text-sm text-slate-600">
+                            {activation[activationTarget.id]?.code
+                                ? `An activation code has been generated for ${activationTarget.student}.`
+                                : activation[activationTarget.id]?.error
+                                    ? activation[activationTarget.id].error
+                                    : `Generate an activation code for ${activationTarget.student}? Any earlier unused code for this student will be replaced.`}
+                        </p>
+                        {activation[activationTarget.id]?.code && (
+                            <div className="mt-4 rounded-xl border border-green-200 bg-green-50 p-4">
+                                <p className="text-xs font-semibold uppercase tracking-wide text-green-800">Student activation code</p>
+                                <p className="mt-2 text-2xl font-bold tracking-widest text-green-900">{activation[activationTarget.id].code}</p>
+                                <button type="button" onClick={() => navigator.clipboard.writeText(activation[activationTarget.id].code)} className="mt-3 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white">Copy code</button>
+                            </div>
+                        )}
+                        <div className="mt-6 flex justify-end gap-3">
+                            <button type="button" onClick={() => setActivationTarget(null)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">
+                                {activation[activationTarget.id]?.code || activation[activationTarget.id]?.error ? 'Close' : 'Cancel'}
+                            </button>
+                            {!activation[activationTarget.id]?.code && !activation[activationTarget.id]?.error && (
+                                <button type="button" disabled={activation[activationTarget.id]?.busy} onClick={() => activateStudent(activationTarget)} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                                    {activation[activationTarget.id]?.busy ? 'Generating…' : 'Generate code'}
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
         </div>
     )
 }
