@@ -1,9 +1,9 @@
 package com.kdu.csdtdas.backend.service;
 
-import com.kdu.csdtdas.backend.entity.ProjectCoordinatorMessage;
+import com.kdu.csdtdas.backend.entity.ProjectStudentMessage;
 import com.kdu.csdtdas.backend.entity.ProjectSupervision;
 import com.kdu.csdtdas.backend.entity.User;
-import com.kdu.csdtdas.backend.repository.ProjectCoordinatorMessageRepository;
+import com.kdu.csdtdas.backend.repository.ProjectStudentMessageRepository;
 import com.kdu.csdtdas.backend.repository.ProjectSupervisionRepository;
 import com.kdu.csdtdas.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -17,10 +17,10 @@ import java.util.List;
 public class ProjectStudentMessagingService {
     private final UserRepository users;
     private final ProjectSupervisionRepository supervisions;
-    private final ProjectCoordinatorMessageRepository messages;
+    private final ProjectStudentMessageRepository messages;
 
     public ProjectStudentMessagingService(UserRepository users, ProjectSupervisionRepository supervisions,
-            ProjectCoordinatorMessageRepository messages) {
+            ProjectStudentMessageRepository messages) {
         this.users = users;
         this.supervisions = supervisions;
         this.messages = messages;
@@ -73,12 +73,9 @@ public class ProjectStudentMessagingService {
                 throw bad("You can only message your own assigned supervisees.");
         }
 
-        ProjectCoordinatorMessage message = new ProjectCoordinatorMessage();
+        ProjectStudentMessage message = new ProjectStudentMessage();
         message.setAcademicSession(p.getAcademicSession());
-        message.setSupervisor(p.getSupervisor());
-        // Existing message table supports a private student-supervisor thread using coordinator_id
-        // as the student account reference; coordinator conversations remain unchanged.
-        message.setCoordinator(student);
+        message.setSupervision(p);
         message.setSender(actor);
         message.setRecipient(isStudent ? p.getSupervisor() : student);
         message.setContent(content);
@@ -87,11 +84,11 @@ public class ProjectStudentMessagingService {
     }
 
     private ThreadView thread(User viewer, ProjectSupervision p, User student) {
-        List<ProjectCoordinatorMessage> rows = messages
+        List<ProjectStudentMessage> rows = messages
                 .findByAcademicSessionIdAndSupervisorIdAndCoordinatorIdOrderByCreatedAtAsc(
                         p.getAcademicSession().getId(), p.getSupervisor().getId(), student.getId());
         LocalDateTime now = LocalDateTime.now();
-        for (ProjectCoordinatorMessage m : rows) {
+        for (ProjectStudentMessage m : rows) {
             if (m.getRecipient().getId().equals(viewer.getId()) && m.getReadAt() == null) m.setReadAt(now);
         }
         return new ThreadView(p.getAcademicSession().getId(), student.getId(), student.getFullName(),
