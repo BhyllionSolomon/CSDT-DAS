@@ -34,7 +34,7 @@ public class CourseCatalogueImportController {
     public ResponseEntity<?> preview(@RequestPart("file") MultipartFile file,
                                      @RequestParam("academicSession") String academicSession,
                                      @RequestParam(defaultValue = "FIRST") String semester) throws IOException {
-        if (file.isEmpty() || !file.getOriginalFilename().toLowerCase(Locale.ROOT).endsWith(".docx"))
+        if (file.isEmpty() || file.getOriginalFilename() == null || !file.getOriginalFilename().toLowerCase(Locale.ROOT).endsWith(".docx"))
             return ResponseEntity.badRequest().body(Map.of("message", "Upload a valid Word .docx document."));
         if (academicSession == null || academicSession.isBlank())
             return ResponseEntity.badRequest().body(Map.of("message", "Academic session is required."));
@@ -152,6 +152,15 @@ public class CourseCatalogueImportController {
                         rows.add(row);
                     }
                 }
+            }
+        }
+        Set<String> seen = new HashSet<>();
+        for (Map<String,Object> row : rows) {
+            String identity = String.valueOf(row.get("programme")) + "|" + row.get("level") + "|" + String.valueOf(row.get("courseCode")).toUpperCase(Locale.ROOT);
+            if (!seen.add(identity)) {
+                @SuppressWarnings("unchecked")
+                List<String> issues = (List<String>) row.get("issues");
+                issues.add("Duplicate course code in this programme and level; verify before confirming.");
             }
         }
         return rows;
