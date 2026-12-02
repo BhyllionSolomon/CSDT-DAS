@@ -39,10 +39,10 @@ public class AccessControlFilter extends OncePerRequestFilter {
     private static final Pattern STUDENT_OPEN_GET = Pattern.compile(
             "^/api/(courses|academic-sessions|sessions|programmes|levels|departments|unit-limits)(/.*)?$");
     private static final Pattern STUDENT_FIXED_GET = Pattern.compile(
-            "^/api/(advisers/mine|clearance/mine|registration-form/mine|materials/mine|online-classes/mine|feedback/mine|project-suite/mine|project-suite/student-messages/mine|academic-sessions/project-supervisor/mine|project-survey/state|materials/\\d+/download"
+            "^/api/(advisers/mine|clearance/mine|registration-form/mine|materials/mine|online-classes/mine|feedback/mine|project-suite/mine|project-suite/student-messages/mine|project-suite/peer-messages(/.*)?|academic-sessions/project-supervisor/mine|project-survey/state|materials/\\d+/download"
                     + "|timetable/view|exams/my-timetable|lab/student/manuals|lab/student/manuals/payments/verify|lab/student/manuals/orders/\\d+/receipt|ca/submissions/\\d+/file|final-year-project/access/mine|final-year-project/journal/mine)$");
     private static final Pattern STUDENT_FIXED_POST = Pattern.compile(
-            "^/api/(clearance/submit|self-results/extract|feedback/submit|project-survey/submit|project-suite/student-messages|online-classes/\\d+/join"
+            "^/api/(clearance/submit|self-results/extract|feedback/submit|project-survey/submit|project-suite/student-messages|project-suite/peer-messages|online-classes/\\d+/join"
                     + "|ca/items/\\d+/submissions|lab/student/manuals/orders|lab/student/manuals/orders/\\d+/pay|final-year-project/access/submit|final-year-project/journal/sessions/start|final-year-project/journal/sessions/\\d+/(pause|resume|end|heartbeat)|final-year-project/journal/sessions/\\d+/entries)$");
     private static final Pattern STUDENT_OWN_GET = Pattern.compile(
             "^/api/(?:course-registrations/student|students|results/student)/(\\d+)(?:/.*)?$");
@@ -173,8 +173,10 @@ public class AccessControlFilter extends OncePerRequestFilter {
         if (!"PROJECT_ONLY".equals(mode)) return false;
         if ("GET".equals(method) && (path.equals("/api/project-suite/mine")
                 || path.equals("/api/academic-sessions/project-supervisor/mine")
-                || path.equals("/api/project-survey/state") || path.startsWith("/api/project-suite/student-messages/"))) return true;
-        if ("POST".equals(method) && path.equals("/api/project-suite/student-messages")) return true;
+                || path.equals("/api/project-survey/state") || path.startsWith("/api/project-suite/student-messages/")
+                || path.startsWith("/api/project-suite/peer-messages/"))) return true;
+        if ("POST".equals(method) && (path.equals("/api/project-suite/student-messages")
+                || path.equals("/api/project-suite/peer-messages"))) return true;
         if ("POST".equals(method) && path.equals("/api/project-survey/submit")) return true;
         if (path.startsWith("/api/final-year-project/journal/")) return true;
         return false;
