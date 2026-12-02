@@ -48,9 +48,11 @@ public class AuthController {
         String id = request.getIdNumber() == null ? "" : request.getIdNumber().trim().toUpperCase();
 
         if (id.startsWith("KDU")) {
-            return ResponseEntity.ok(studentSignup.begin(
-                    id, request.getFullName(), request.getEmail(), request.getUsername(), request.getPassword(),
-                    request.getActivationCode(), ClientIp.of(http)));
+            LoginResponse login = studentSignup.register(
+                    id, request.getUsername(), request.getPassword(), request.getActivationCode(),
+                    request.getEmail(), ClientIp.of(http));
+            return ResponseEntity.ok(new AuthDTOs.SignupResult(false,
+                    "Account created. You can now use your FYP workspace.", login));
         }
 
         User created = userService.signup(
