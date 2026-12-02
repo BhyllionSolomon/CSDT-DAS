@@ -28,6 +28,14 @@ export default function FinalYearProjectJournal() {
     async function action(path,body={}){setBusy(true);setError('');setNotice('');try{await api.post('/final-year-project/journal/'+path,body);await load();setNotice('Saved.')}catch(e){setError(e.response?.data?.message||'The action could not be completed.')}finally{setBusy(false)}}
     useEffect(()=>{
         if(!active)return
+        const heartbeatId=window.setInterval(()=>{
+            api.post('/final-year-project/journal/sessions/'+active.id+'/heartbeat').catch(()=>{})
+        },30000)
+        return()=>window.clearInterval(heartbeatId)
+    },[active?.id])
+
+    useEffect(()=>{
+        if(!active)return
         let idleTimer
         const reset=()=>{
             window.clearTimeout(idleTimer)
