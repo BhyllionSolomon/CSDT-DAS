@@ -68,7 +68,7 @@ public class AdminStudentTestDataController {
             FROM students s
             LEFT JOIN users u1 ON u1.id=s.user_id
             LEFT JOIN users u2 ON u2.student_id=s.id
-            WHERE s.id=?
+            WHERE s.id=? AND (LOWER(s.full_name) LIKE '%ore%fatokun%' OR LOWER(s.full_name) LIKE '%fatokun%ore%' OR LOWER(REPLACE(s.full_name,' ','')) LIKE '%orefatokun%')
             """, studentId);
         Long userId = ((Number) student.get("linked_user_id")) == null ? null :
                 ((Number) student.get("linked_user_id")).longValue();
