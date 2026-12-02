@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import ProjectStudentChat from '../components/ProjectStudentChat'
 import { getCases, errorOf, OUTCOME_LABEL, OUTCOME_TONE } from '../services/projectSuiteService'
 import { Donut } from '../components/ProjectCharts'
 import { getAllSessions } from '../services/sessionService'
@@ -21,6 +22,7 @@ function ProjectCases() {
     const [cases, setCases] = useState(null)
     const [query, setQuery] = useState('')
     const [error, setError] = useState(null)
+    const [selectedStudent, setSelectedStudent] = useState(null)
 
     useEffect(() => {
         getAllSessions().then(rows => { setSessions(rows || []); const current = currentSessionOf(rows || []); if (current) setSessionId(String(current.id)) }).catch(e => setError(errorOf(e)))
@@ -73,7 +75,8 @@ function ProjectCases() {
 
                     <div className="grid md:grid-cols-2 gap-4">
                         {shown.map((c) => (
-                            <Link key={c.id} to={`/project-cases/${c.id}`} className="card card-hover p-4 block">
+                            <div key={c.id} className="card card-hover p-4 block">
+                                <Link to={`/project-cases/${c.id}`} className="block">
                                 <div className="flex justify-between gap-3 items-start">
                                     <div className="min-w-0">
                                         <p className="font-semibold truncate">{c.student}</p>
@@ -95,11 +98,17 @@ function ProjectCases() {
                                     <span className={`px-2 py-0.5 rounded-full ${OUTCOME_TONE[c.latestOutcome]}`}>{OUTCOME_LABEL[c.latestOutcome]}</span>
                                 </div>
                                 {c.alerts.length > 0 && <p className="text-xs text-amber-700 mt-2">{c.alerts[0]}</p>}
-                            </Link>
+                                </Link>
+                                <div className="mt-3 flex items-center justify-between gap-2 border-t theme-border pt-3">
+                                    <span className="text-xs theme-text-muted">{c.meetings} meeting(s)</span>
+                                    {c.studentUserId ? <button type="button" onClick={() => setSelectedStudent(c)} className="rounded-lg px-3 py-1.5 text-xs font-semibold accent-gradient text-white">Message student</button> : <span className="text-xs theme-text-muted">Messaging available after student account activation</span>}
+                                </div>
+                            </div>
                         ))}
                     </div>
                 </>
             )}
+            {selectedStudent && <ProjectStudentChat sessionId={Number(sessionId)} studentUserId={selectedStudent.studentUserId} onClose={() => setSelectedStudent(null)} />}
         </div>
     )
 }
