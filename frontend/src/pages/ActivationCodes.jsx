@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Download, KeyRound, Printer } from 'lucide-react'
 import api from '../services/api'
+import { useAuth } from '../context/AuthContext'
 import { getActivationStatus, issueActivationCodes } from '../services/activationService'
 
 const msg = (err) => err.response?.data?.message || err.message
 const field = 'border theme-border rounded-lg px-3 py-2 text-sm'
 
 function ActivationCodes() {
+    const { user } = useAuth()
     const [programmes, setProgrammes] = useState([])
     const [levels, setLevels] = useState([])
     const [programmeId, setProgrammeId] = useState('')
@@ -19,7 +21,11 @@ function ActivationCodes() {
     useEffect(() => {
         api.get('/programmes').then((r) => setProgrammes(r.data)).catch((e) => setError(msg(e)))
         api.get('/levels').then((r) => setLevels(r.data)).catch((e) => setError(msg(e)))
-    }, [])
+        if (user?.role === 'LEVEL_ADVISER') {
+            setProgrammeId(user.programmeId ? String(user.programmeId) : '')
+            setLevelId(user.levelId ? String(user.levelId) : '')
+        }
+    }, [user?.role, user?.programmeId, user?.levelId])
 
     useEffect(() => {
         setStatus(null); setResult(null)
@@ -58,27 +64,36 @@ function ActivationCodes() {
             <div className="no-print">
                 <h2 className="text-2xl font-bold mb-2 flex items-center gap-2"><KeyRound size={22} /> Activation Codes</h2>
                 <p className="theme-text-muted text-sm mb-6">
-                    A student needs one of these codes, plus the code emailed to them, to create an account. It stops anyone from signing up with a friend's matric number.
-                    Hand each code to its student privately, on a slip or in a direct message, never in a group chat.
+                    Give each student their own code. They enter it with their matric number when creating an account. Each code works once.
                 </p>
 
                 {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
 
                 <div className="card p-4 mb-6 flex gap-3 flex-wrap items-end">
-                    <div>
-                        <label className="block text-sm font-medium mb-1">Programme</label>
-                        <select value={programmeId} onChange={(e) => setProgrammeId(e.target.value)} className={field}>
-                            <option value="">Choose…</option>
-                            {programmes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                        </select>
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium mb-1">Level</label>
-                        <select value={levelId} onChange={(e) => setLevelId(e.target.value)} className={field}>
-                            <option value="">Choose…</option>
-                            {levels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-                        </select>
-                    </div>
+                    {user?.role === 'LEVEL_ADVISER' ? (
+                        <div>
+                            <label className="block text-sm font-medium mb-1">Your assigned group</label>
+                            <p className="text-sm font-semibold">{user.programmeName || 'Programme not assigned'} · {user.levelName || 'Level not assigned'}</p>
+                            {(!user.programmeId || !user.levelId) && <p className="mt-1 text-xs text-red-600">Ask the H.O.D to assign your programme and level before issuing codes.</p>}
+                        </div>
+                    ) : (
+                        <>
+                            <div>
+                                <label className="block text-sm font-medium mb-1">Programme</label>
+                                <select value={programmeId} onChange={(e) => setProgrammeId(e.target.value)} className={field}>
+                                    <option value="">Choose…</option>
+                                    {programmes.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium mb-1">Level</label>
+                                <select value={levelId} onChange={(e) => setLevelId(e.target.value)} className={field}>
+                                    <option value="">Choose…</option>
+                                    {levels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                                </select>
+                            </div>
+                        </>
+                    )}
                 </div>
 
                 {status && (
