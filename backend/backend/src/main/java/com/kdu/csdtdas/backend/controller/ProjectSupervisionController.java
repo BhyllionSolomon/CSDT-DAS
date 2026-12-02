@@ -7,6 +7,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
@@ -77,6 +78,12 @@ public class ProjectSupervisionController {
                                                                Authentication a) {
         name(a);
         return service.publicSchedule(sessionId);
+    }
+
+    @PutMapping("/projects/assignments/{id}/reassign")
+    public ResponseEntity<Void> reassign(@PathVariable Long id, @RequestBody Map<String, Long> body, Authentication a) {
+        service.reassign(name(a), id, body == null ? null : body.get("supervisorId"));
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/projects/assignments/{id}")
