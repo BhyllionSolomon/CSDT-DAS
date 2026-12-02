@@ -192,6 +192,7 @@ export default function ProjectCoordinatorDashboard() {
                         <div className="grid md:grid-cols-2 gap-5 pt-4">
                             <div><h4 className="text-sm font-semibold mb-2">Meeting outcomes ({data.totalMeetings} total)</h4><Donut size={160} sub="meetings" data={[{label:'Attended',value:data.attendedMeetings},{label:'Missed',value:data.missedMeetings}]} /><p className="text-xs theme-text-muted mt-2">Hover over a segment to inspect its exact count.</p></div>
                             <div><h4 className="text-sm font-semibold mb-2">Project-stage completion ({data.possibleStages} total)</h4><Donut size={160} sub="stage records" data={[{label:'Approved',value:data.approvedStages},{label:'Pending / not approved',value:Math.max(0,data.possibleStages-data.approvedStages)}]} /></div>
+                            <div className="md:col-span-2"><h4 className="text-sm font-semibold mb-2">Each lecturer's share of all recorded meetings</h4><Donut size={190} sub="all lecturers" data={data.supervisors.filter(s=>s.meetings>0).map(s=>({label:s.supervisor,value:s.meetings}))}/><p className="text-xs theme-text-muted mt-2">The percentage beside each lecturer is their contribution to the department's total recorded meetings. Hover over each segment for the count and percentage.</p></div>
                         </div>
                     </details>
                     <details className="border theme-border rounded-lg p-3">
