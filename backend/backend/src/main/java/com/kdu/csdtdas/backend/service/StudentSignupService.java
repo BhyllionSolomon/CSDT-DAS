@@ -491,6 +491,9 @@ public class StudentSignupService {
     private Set<Long> linkedStudentIds() {
         Set<Long> ids = new HashSet<>();
         for (User u : userRepository.findAll()) if (u.getStudent() != null) ids.add(u.getStudent().getId());
+        // Include legacy records linked only from Student -> User, so supervisors never
+        // issue a second activation code for a student who already has a login.
+        for (Student s : studentRepository.findAllWithDetails()) if (s.getUser() != null) ids.add(s.getId());
         return ids;
     }
 
