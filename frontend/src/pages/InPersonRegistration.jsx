@@ -39,7 +39,7 @@ function StudentPicker({ students, onPick, placeholder }) {
 
 function InPersonRegistration() {
     const { user } = useAuth()
-    const isHod = user.role === 'HOD' || user.role === 'ADMIN'
+    const canActivate = ['HOD', 'ADMIN', 'LEVEL_ADVISER'].includes(String(user.role || '').toUpperCase())
 
     const [tab, setTab] = useState('register')
     const [students, setStudents] = useState([])
@@ -83,7 +83,7 @@ function InPersonRegistration() {
     }, [tab, sessionId])
 
     async function loadForm(id = student?.id) {
-        if (!isHod || !id) return
+        if (!canActivate || !id) return
         try { setForm(await getStudentForm(id)) } catch (e) { setForm(null) }
     }
 
@@ -103,7 +103,7 @@ function InPersonRegistration() {
     function clearStudent(e) {
         e.preventDefault()
         act(async () => { await assistedClear(student.id, invoice); setInvoice(''); await loadForm() },
-            'Invoice recorded and the student is cleared.')
+            'Invoice recorded. The student can now register courses without the current unit-count and prerequisite restrictions.')
     }
 
     function markStudent(s) {
@@ -135,7 +135,7 @@ function InPersonRegistration() {
         <div className="max-w-4xl">
             <h2 className="text-2xl font-bold mb-2">Register in Person</h2>
             <p className="theme-text-muted text-sm mb-6">
-                Register courses for a student who cannot do it themselves, and manage direct-entry students and their extra units.
+                Find a student by matric number, verify their school-fees invoice to activate temporary course registration, and manage direct-entry students.
             </p>
 
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
@@ -174,7 +174,7 @@ function InPersonRegistration() {
                         {student && <p className="text-sm mt-2">{student.fullName} · {student.programmeName} · {student.levelName}</p>}
                     </div>
 
-                    {student && isHod && form && (
+                    {student && canActivate && form && (
                         <div className="card p-4 mb-6 text-sm">
                             <p className="font-semibold">Payment status: {form.state === 'NONE' ? 'Not submitted' : form.state}</p>
                             {form.registrationCode && <p>Registration code <span className="font-mono">{form.registrationCode}</span> · invoice <span className="font-mono">{form.invoiceCode}</span></p>}
@@ -188,16 +188,16 @@ function InPersonRegistration() {
                         <RegistrationPlanner staff studentId={student.id} sessionId={sessionId} semester={semester} onRegistered={() => loadForm()} />
                     )}
 
-                    {student && isHod && (
+                    {student && canActivate && (
                         <form onSubmit={clearStudent} className="card p-4 mt-6">
-                            <p className="font-semibold mb-1">Record the invoice and clear the student</p>
-                            <p className="text-xs theme-text-muted mb-3">Check the invoice against the school's records first. This approves their registration.</p>
+                            <p className="font-semibold mb-1">Verify invoice and activate course registration</p>
+                            <p className="text-xs theme-text-muted mb-3">Enter the invoice number shown on the student's school-fees invoice. Verify it against the school's payment records before activating registration. The student does not need to have registered any courses yet.</p>
                             <div className="flex gap-3 flex-wrap">
                                 <input value={invoice} onChange={(e) => setInvoice(e.target.value)} required placeholder="Invoice code"
                                        className="border theme-border rounded-lg px-3 py-2 text-sm w-72" />
-                                <button type="submit" disabled={busy || (form && form.courses.length === 0)}
+                                <button type="submit" disabled={busy}
                                         className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-medium btn-press disabled:opacity-50">
-                                    Clear student
+                                    Verify & Activate
                                 </button>
                             </div>
                         </form>
