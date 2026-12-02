@@ -102,7 +102,7 @@ function ProjectCases() {
                                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t theme-border pt-3">
                                     <Link to={`/project-cases/${c.id}?tab=meetings`} className="border theme-border rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-80">Meetings ({c.meetings})</Link>
                                     {c.latestOutcome === 'NONE' && <Link to={`/project-cases/${c.id}?tab=presentations`} className="border border-amber-300 text-amber-700 rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-80">Not Scheduled</Link>}
-                                    {!canViewAll || !all ? (c.studentUserId && sessionId ? <button type="button" onClick={() => setSelectedStudent(c)} className="rounded-lg px-3 py-1.5 text-xs font-semibold accent-gradient text-white">Send Message</button> : <span className="text-xs theme-text-muted">Messaging unavailable until the student account is linked and assigned</span>) : <span className="text-xs theme-text-muted">Department oversight view</span>}
+                                    {!canViewAll || !all ? <button type="button" onClick={() => setSelectedStudent(c)} className="rounded-lg px-3 py-1.5 text-xs font-semibold accent-gradient text-white">Send Message</button> : <span className="text-xs theme-text-muted">Department oversight view</span>}
                                 </div>
                             </div>
                         ))}
