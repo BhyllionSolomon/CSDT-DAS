@@ -424,11 +424,12 @@ public class StudentSignupService {
         if (!role.equals("LEVEL_ADVISER")) {
             throw bad("Only the H.O.D, an admin or a Level Adviser can issue activation codes.");
         }
-        boolean assignedGroup = adviserAssignments.findActiveByUser(actor.getId()).stream()
+        List<AdviserAssignment> activeAssignments = adviserAssignments.findActiveByUser(actor.getId());
+        boolean assignedGroup = activeAssignments.stream()
                 .anyMatch(a -> a.getProgramme().getId().equals(programmeId)
                         && a.getLevel() != null && a.getLevel().getId().equals(levelId));
-        // Preserve access for older adviser records created before assignment history was introduced.
-        if (!assignedGroup && actor.getProgramme() != null && actor.getLevel() != null) {
+        // Preserve access for legacy advisers only when no assignment-history rows exist.
+        if (activeAssignments.isEmpty() && actor.getProgramme() != null && actor.getLevel() != null) {
             assignedGroup = actor.getProgramme().getId().equals(programmeId)
                     && actor.getLevel().getId().equals(levelId);
         }
