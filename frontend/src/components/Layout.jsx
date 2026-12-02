@@ -207,6 +207,7 @@ function Layout() {
             { to: '/my-project', label: 'My Project & Supervisor Messages' },
             { to: '/my-project-supervisor', label: 'My Project Supervisor' },
             { to: '/final-year-project-journal', label: 'Project Journal & Study Time' },
+            { to: '/project-peer-messages', label: 'Project Peer Messages' },
             { to: '/project-survey', label: 'Project Integrity Form' },
           ] }]
         : registrationOnly
@@ -221,7 +222,7 @@ function Layout() {
         if (user?.role !== 'STUDENT') return
         if (registrationOnly && location.pathname !== '/final-year-project-registration') {
             navigate('/final-year-project-registration', { replace: true })
-        } else if (projectOnly && !['/my-project','/my-project-supervisor','/final-year-project-journal','/project-survey'].includes(location.pathname)) {
+        } else if (projectOnly && !['/my-project','/my-project-supervisor','/final-year-project-journal','/project-survey','/project-peer-messages'].includes(location.pathname)) {
             navigate('/my-project', { replace: true })
         }
     }, [user?.role, registrationOnly, projectOnly, location.pathname, navigate])
