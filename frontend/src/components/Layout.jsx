@@ -129,6 +129,7 @@ function Layout() {
     const [drawer, setDrawer] = useState(false)
     const [messageAlerts, setMessageAlerts] = useState([])
     const seenMessageIds = useRef(new Set())
+    const dismissedMessageIds = useRef(new Set())
     const initialMessageLoad = useRef(true)
 
     const groups = getGroupsForRole(user?.role)
@@ -146,7 +147,7 @@ function Layout() {
                 const rows = await getUnreadCoordinatorMessages()
                 if (!active) return
                 const unread = Array.isArray(rows) ? rows : []
-                setMessageAlerts(unread.slice(0, 5))
+                setMessageAlerts(unread.filter(message => !dismissedMessageIds.current.has(message.id)).slice(0, 5))
                 if (initialMessageLoad.current) {
                     unread.forEach(message => seenMessageIds.current.add(message.id))
                     initialMessageLoad.current = false
@@ -211,7 +212,7 @@ function Layout() {
                     <section className="no-print fixed top-3 right-3 z-[70] w-[min(92vw,420px)] rounded-xl border border-amber-300 bg-amber-50 text-amber-950 shadow-2xl overflow-hidden" aria-live="polite">
                         <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-amber-200">
                             <div><p className="font-bold text-sm">Unread project messages</p><p className="text-xs">{messageAlerts.length} message{messageAlerts.length === 1 ? '' : 's'} waiting for you</p></div>
-                            <button onClick={() => setMessageAlerts([])} className="text-xs underline">Dismiss</button>
+                            <button onClick={() => { messageAlerts.forEach(message => dismissedMessageIds.current.add(message.id)); setMessageAlerts([]) }} className="text-xs underline">Dismiss</button>
                         </div>
                         <div className="max-h-64 overflow-y-auto divide-y divide-amber-200">
                             {messageAlerts.map(message => (
