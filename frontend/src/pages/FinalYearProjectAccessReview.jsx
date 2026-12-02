@@ -20,6 +20,17 @@ export default function FinalYearProjectAccessReview() {
     }
     useEffect(() => { load() }, [])
 
+    async function downloadEvidence(studentId, file) {
+        setError('')
+        try {
+            const { data } = await api.get('/final-year-project/access/' + studentId + '/evidence/' + file.id + '/download', { responseType: 'blob' })
+            const url = URL.createObjectURL(data)
+            const link = document.createElement('a')
+            link.href = url; link.download = file.fileName; link.click()
+            URL.revokeObjectURL(url)
+        } catch (e) { setError(e.response?.data?.message || 'Could not open the private evidence file.') }
+    }
+
     async function enrol(id) {
         setBusy(id); setError(''); setNotice('')
         try {
@@ -61,7 +72,7 @@ export default function FinalYearProjectAccessReview() {
                         <div className="text-sm text-right"><p>Project: <b>{row.projectStatus}</b></p><p>Payment: <b>{row.paymentStatus}</b></p></div>
                     </div>
                     <div className="text-sm"><p className="font-medium mb-1">Evidence submitted</p>
-                        {row.evidence?.length ? <ul className="list-disc pl-5 text-slate-600">{row.evidence.map(file => <li key={file.id}>{file.fileName} · {Math.ceil(file.sizeBytes / 1024)} KB</li>)}</ul> : <p className="text-slate-500">No evidence attached.</p>}
+                        {row.evidence?.length ? <ul className="list-disc pl-5 text-slate-600">{row.evidence.map(file => <li key={file.id} className="flex items-center gap-2">{file.fileName} · {Math.ceil(file.sizeBytes / 1024)} KB <button onClick={() => downloadEvidence(row.studentId,file)} className="text-indigo-600 underline">View evidence</button></li>)}</ul> : <p className="text-slate-500">No evidence attached.</p>}
                     </div>
                     {row.projectStatus !== 'APPROVED' && <div className="flex flex-wrap gap-2 items-center">
                         <button disabled={busy === row.studentId} onClick={() => act(row.studentId, 'approve-project')} className="rounded-lg bg-indigo-600 text-white px-3 py-2 text-sm disabled:opacity-50">Approve Final Year Project registration</button>
