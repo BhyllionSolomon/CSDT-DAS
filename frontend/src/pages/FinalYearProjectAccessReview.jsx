@@ -3,16 +3,33 @@ import api from '../services/api'
 
 export default function FinalYearProjectAccessReview() {
     const [rows, setRows] = useState([])
+    const [eligible, setEligible] = useState([])
     const [reasons, setReasons] = useState({})
     const [busy, setBusy] = useState(null)
     const [error, setError] = useState('')
     const [notice, setNotice] = useState('')
 
     async function load() {
-        try { const { data } = await api.get('/final-year-project/access/review'); setRows(data) }
-        catch (e) { setError(e.response?.data?.message || 'Could not load applications. Check your adviser assignment.') }
+        try {
+            const [queue, candidates] = await Promise.all([
+                api.get('/final-year-project/access/review'),
+                api.get('/final-year-project/access/eligible')
+            ])
+            setRows(queue.data); setEligible(candidates.data)
+        } catch (e) { setError(e.response?.data?.message || 'Could not load applications. Check your adviser assignment.') }
     }
     useEffect(() => { load() }, [])
+
+    async function enrol(id) {
+        setBusy(id); setError(''); setNotice('')
+        try {
+            const { data } = await api.post('/final-year-project/access/' + id + '/enrol')
+            setEligible(old => old.filter(row => row.studentId !== id))
+            setRows(old => [data, ...old])
+            setNotice('Student enrolled. They can now sign in and submit their evidence.')
+        } catch (e) { setError(e.response?.data?.message || 'The student could not be enrolled.') }
+        finally { setBusy(null) }
+    }
 
     async function act(id, action, body) {
         setBusy(id); setError(''); setNotice('')
@@ -29,6 +46,14 @@ export default function FinalYearProjectAccessReview() {
             <header><p className="text-sm font-semibold text-indigo-600">CSDT-DAS / Level Adviser and HOD</p><h1 className="text-2xl font-bold mt-1">Final Year Project Registration Review</h1><p className="text-sm text-slate-600 mt-2">Approve project registration and clear payment as two separate decisions. Level Advisers can act only within their assigned programme and level.</p></header>
             {error && <div role="alert" className="bg-red-50 text-red-700 p-3 rounded-lg text-sm">{error}</div>}
             {notice && <div role="status" className="bg-green-50 text-green-700 p-3 rounded-lg text-sm">{notice}</div>}
+            <section className="border rounded-xl p-4 space-y-3">
+                <h2 className="font-semibold">Students with an allocated supervisor not yet enrolled</h2>
+                {eligible.map(row => <div key={row.studentId} className="flex flex-wrap items-center justify-between gap-3 border-b last:border-0 pb-2">
+                    <div><p className="font-medium text-sm">{row.studentName}</p><p className="text-xs text-slate-500">{row.matricNumber} · {row.programme} · {row.level}</p></div>
+                    <button disabled={busy === row.studentId} onClick={() => enrol(row.studentId)} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">Enrol for Final Year Project</button>
+                </div>)}
+                {!eligible.length && <p className="text-sm text-slate-500">No eligible un-enrolled project students in your assigned scope.</p>}
+            </section>
             <div className="space-y-3">
                 {rows.map(row => <article key={row.studentId} className="border rounded-xl p-4 space-y-3">
                     <div className="flex flex-wrap justify-between gap-3">
