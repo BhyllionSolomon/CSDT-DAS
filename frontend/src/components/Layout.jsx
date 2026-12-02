@@ -187,6 +187,15 @@ function Layout() {
             .catch(() => setFinalYearProjectAccess(null))
     }, [user?.role, location.pathname])
 
+    useEffect(() => {
+        if (user?.role !== 'STUDENT') return
+        const refreshProjectAccess = () => api.get('/final-year-project/access/mine')
+            .then(({ data }) => setFinalYearProjectAccess(data))
+            .catch(() => setFinalYearProjectAccess(null))
+        window.addEventListener('final-year-project-access-updated', refreshProjectAccess)
+        return () => window.removeEventListener('final-year-project-access-updated', refreshProjectAccess)
+    }, [user?.role])
+
     const projectApproved = finalYearProjectAccess?.projectStatus === 'APPROVED'
     const projectOnly = projectApproved && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
     const registrationOnly = finalYearProjectAccess?.enrolled === true && !projectApproved
