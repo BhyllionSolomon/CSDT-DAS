@@ -41,6 +41,7 @@ export const hodGroups = [
             { to: '/register-courses', label: 'Register in Person' },
             { to: '/registration-status', label: 'Registration Status' },
             { to: '/activation-codes', label: 'Activation Codes' },
+            { to: '/final-year-project-access-review', label: 'Final Year Project Registration Review' },
         ] },
     { label: 'Courses', items: [
             { to: '/curriculum', label: 'Curriculum by Level' },
@@ -58,6 +59,7 @@ export const hodGroups = [
         ] },
     { label: 'Level Advisers', items: [
             { to: '/advisers', label: 'Manage Advisers' },
+            { to: '/final-year-project-access-review', label: 'Final Year Project Registration Review' },
         ] },
     { label: 'Final-Year Projects', items: [
             { to: '/project-coordinator', label: 'Project Coordinator Dashboard / Messages' },
@@ -178,6 +180,7 @@ export const studentGroups = [
             { to: '/my-adviser', label: 'My Level Adviser' },
             { to: '/my-project-supervisor', label: 'My Project Supervisor' },
             { to: '/my-project', label: 'My Project' },
+            { to: '/final-year-project-registration', label: 'Final Year Project Registration' },
             { to: '/project-survey', label: 'Project Integrity Form' },
             { to: '/rate-lecturers', label: 'Rate My Lecturers' },
         ] },
