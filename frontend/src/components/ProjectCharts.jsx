@@ -16,7 +16,7 @@ export function Donut({ data, size = 140, thickness = 22, center, sub }) {
                     const el = (
                         <circle key={i} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={d.color || PALETTE[i % PALETTE.length]} strokeWidth={thickness}
                                 strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-offset} transform={`rotate(-90 ${size / 2} ${size / 2})`}>
-                            <title>{`${d.label}: ${d.value}`}</title>
+                            <title>{`${d.label}: ${d.value} (${total ? Math.round(d.value / total * 100) : 0}%)`}</title>
                         </circle>
                     )
                     offset += len
@@ -29,7 +29,7 @@ export function Donut({ data, size = 140, thickness = 22, center, sub }) {
                 {data.map((d, i) => (
                     <li key={i} className="flex items-center gap-2">
                         <span className="w-3 h-3 rounded-sm inline-block" style={{ backgroundColor: d.color || PALETTE[i % PALETTE.length] }} />
-                        <span>{d.label}</span><b className="ml-1">{d.value}</b>
+                        <span>{d.label}</span><b className="ml-1">{d.value} · {total ? Math.round(d.value / total * 100) : 0}%</b>
                     </li>
                 ))}
             </ul>
@@ -43,7 +43,7 @@ export function HBars({ data, max, suffix = '' }) {
     return (
         <div className="space-y-2">
             {data.map((d, i) => (
-                <div key={i} className="flex items-center gap-3 text-sm">
+                <div key={i} title={`${d.label}: ${d.value}${suffix}`} className="flex items-center gap-3 text-sm">
                     <span className="w-40 shrink-0 truncate">{d.label}</span>
                     <div className="flex-1 h-3 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--surface-soft)' }}>
                         <div className="h-full rounded-full" style={{ width: `${(d.value / top) * 100}%`, backgroundColor: d.color || PALETTE[i % PALETTE.length] }} />
