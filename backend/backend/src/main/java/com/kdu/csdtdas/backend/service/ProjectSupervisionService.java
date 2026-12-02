@@ -527,6 +527,18 @@ public class ProjectSupervisionService {
         )).toList();
     }
 
+    /** All official allocations across every academic session, for direct student lookup. */
+    public List<ProjectDTOs.AssignmentRow> allSessions(String username) {
+        requireProjectManager(username);
+        return repository.findAllWithDetails().stream().map(p -> new ProjectDTOs.AssignmentRow(
+                p.getId(), p.getStudent().getId(), p.getStudent().getMatricNumber(), p.getStudent().getFullName(),
+                p.getStudent().getProgramme() != null ? p.getStudent().getProgramme().getName() : "",
+                p.getClassification(), p.getCgpa(), p.getSupervisor().getId(), p.getSupervisor().getFullName(),
+                profileFor(p.getSupervisor()).getDesignation(), p.getStatus(),
+                p.getAcademicSession().getName(), p.getAssignedAt()
+        )).toList();
+    }
+
     /** Reassigns one existing student's published supervision record without touching other students. */
     public void reassign(String username, Long assignmentId, Long supervisorId) {
         requireHod(username);
