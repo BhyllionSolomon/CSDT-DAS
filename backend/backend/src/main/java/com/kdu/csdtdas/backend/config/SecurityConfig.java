@@ -161,6 +161,12 @@ public class SecurityConfig {
                                 "/api/students/advance-levels/**", "/api/students/advance-one-level/**", "/api/students/history/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/students/**").hasAnyRole("HOD", "ADMIN")
 
+                        // Course catalogue is read-only for academic users; imports and confirmation are HOD/Admin only.
+                        .requestMatchers(HttpMethod.GET, "/api/course-catalogue-imports/catalogue").hasAnyRole(ACADEMIC)
+                        .requestMatchers(HttpMethod.GET, "/api/course-catalogue-imports/**").hasAnyRole("HOD", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/course-catalogue-imports/**").hasAnyRole("HOD", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/course-catalogue-imports/**").hasAnyRole("HOD", "ADMIN")
+
                         // Activation codes for student sign-up. The service limits a Level Adviser to their own group.
                         .requestMatchers("/api/activation-codes/**").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
 
