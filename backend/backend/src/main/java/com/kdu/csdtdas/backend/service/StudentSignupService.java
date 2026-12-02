@@ -462,7 +462,7 @@ public class StudentSignupService {
         codeRepository.save(code);
 
         audit.record(actor.getUsername(), String.valueOf(actor.getRole()).toUpperCase(), ip,
-                "SUPERVISOR_STUDENT_ACTIVATION_CODE_ISSUED", "activation code issued for allocated student " + student.getMatricNumber());
+                "SUPERVISOR_CODE_ISSUED", "activation code issued for allocated student " + student.getMatricNumber());
         return new IssuedCode(student.getMatricNumber(), student.getFullName(),
                 plain.substring(0, 4) + "-" + plain.substring(4));
     }
