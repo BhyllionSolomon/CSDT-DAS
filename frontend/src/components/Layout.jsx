@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
     Settings, LogOut, ChevronRight, Lock, ExternalLink, Menu, X, Home, CalendarDays, UserCheck, LineChart,
     ClipboardCheck, FlaskConical, Wallet, MessageSquare, FileSpreadsheet,
@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { getGroupsForRole, GROUP_ICONS, LAB_ROLES } from '../navConfig'
 import { getMyClearance } from '../services/clearanceService'
+import { getUnreadCoordinatorMessages } from '../services/projectSuiteService'
 import Logo from './Logo'
 import ThemeSwitcher from './ThemeSwitcher'
 
@@ -123,14 +124,52 @@ function Sidebar({ groups, locked, user, isLab, logout, onNavigate }) {
 function Layout() {
     const { user, logout } = useAuth()
     const location = useLocation()
+    const navigate = useNavigate()
     const [clearance, setClearance] = useState(null)
     const [drawer, setDrawer] = useState(false)
+    const [messageAlerts, setMessageAlerts] = useState([])
+    const seenMessageIds = useRef(new Set())
+    const initialMessageLoad = useRef(true)
 
     const groups = getGroupsForRole(user?.role)
     const isLab = LAB_ROLES.includes(user?.role)
     const quick = QUICK[user?.role] || [['/', 'Home', Home]]
 
     useEffect(() => { setDrawer(false) }, [location.pathname])
+
+    // Account-wide project message alerts: visible on every page while signed in.
+    useEffect(() => {
+        if (!user) return
+        let active = true
+        const checkMessages = async () => {
+            try {
+                const rows = await getUnreadCoordinatorMessages()
+                if (!active) return
+                const unread = Array.isArray(rows) ? rows : []
+                setMessageAlerts(unread.slice(0, 5))
+                if (initialMessageLoad.current) {
+                    unread.forEach(message => seenMessageIds.current.add(message.id))
+                    initialMessageLoad.current = false
+                    return
+                }
+                unread.forEach(message => {
+                    if (seenMessageIds.current.has(message.id)) return
+                    seenMessageIds.current.add(message.id)
+                    if ('Notification' in window && Notification.permission === 'granted') {
+                        new Notification(`New message from ${message.sender}`, {
+                            body: message.content,
+                            tag: `csdtdas-message-${message.id}`
+                        })
+                    }
+                })
+            } catch {
+                // Message alerts must never interrupt normal navigation.
+            }
+        }
+        checkMessages()
+        const timer = window.setInterval(checkMessages, 3000)
+        return () => { active = false; window.clearInterval(timer) }
+    }, [user?.id, user?.username])
 
     // Students: find out whether the H.O.D has approved their registration.
     useEffect(() => {
@@ -168,6 +207,23 @@ function Layout() {
             )}
 
             <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 animate-in">
+                {messageAlerts.length > 0 && (
+                    <section className="no-print fixed top-3 right-3 z-[70] w-[min(92vw,420px)] rounded-xl border border-amber-300 bg-amber-50 text-amber-950 shadow-2xl overflow-hidden" aria-live="polite">
+                        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-amber-200">
+                            <div><p className="font-bold text-sm">Unread project messages</p><p className="text-xs">{messageAlerts.length} message{messageAlerts.length === 1 ? '' : 's'} waiting for you</p></div>
+                            <button onClick={() => setMessageAlerts([])} className="text-xs underline">Dismiss</button>
+                        </div>
+                        <div className="max-h-64 overflow-y-auto divide-y divide-amber-200">
+                            {messageAlerts.map(message => (
+                                <button key={message.id} onClick={() => navigate('/project-coordinator')} className="w-full text-left px-4 py-3 hover:bg-amber-100">
+                                    <p className="text-xs font-semibold">From: {message.sender} <span className="font-normal">· To: {message.recipient}</span></p>
+                                    <p className="text-sm mt-1 line-clamp-2">{message.content}</p>
+                                    <p className="text-[11px] mt-1 opacity-70">Project supervisor: {message.supervisor} · Open conversation to reply</p>
+                                </button>
+                            ))}
+                        </div>
+                    </section>
+                )}
                 {locked && (
                     <div className="no-print mb-6 px-4 py-3 rounded-lg bg-amber-50 text-amber-700 text-sm">
                         {clearance.message}{' '}
