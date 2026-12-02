@@ -216,12 +216,14 @@ public class FinalYearProjectAccessService {
     private boolean withinScope(User r,Student s,String role) {
         if("HOD".equals(role)||"ADMIN".equals(role)) return true;
         if (s.getProgramme() == null || s.getLevel() == null) return false;
-        boolean assigned = adviserAssignmentRepo.findActiveByUser(r.getId()).stream()
+        List<AdviserAssignment> activeAssignments = adviserAssignmentRepo.findActiveByUser(r.getId());
+        boolean assigned = activeAssignments.stream()
                 .anyMatch(a -> a.getProgramme().getId().equals(s.getProgramme().getId())
                         && a.getLevel() != null && a.getLevel().getId().equals(s.getLevel().getId()));
         if (assigned) return true;
-        return r.getProgramme()!=null && r.getLevel()!=null && s.getProgramme()!=null && s.getLevel()!=null
-            && r.getProgramme().getId().equals(s.getProgramme().getId()) && r.getLevel().getId().equals(s.getLevel().getId());
+        return activeAssignments.isEmpty() && r.getProgramme()!=null && r.getLevel()!=null
+                && r.getProgramme().getId().equals(s.getProgramme().getId())
+                && r.getLevel().getId().equals(s.getLevel().getId());
     }
     private void assertScope(User r,Student s) {
         String role=r.getRole().toUpperCase(Locale.ROOT);
