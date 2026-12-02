@@ -189,9 +189,7 @@ function Layout() {
 
     const projectApproved = finalYearProjectAccess?.projectStatus === 'APPROVED'
     const projectOnly = projectApproved && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
-    const registrationOnly = finalYearProjectAccess
-        && finalYearProjectAccess.projectStatus !== 'NOT_SUBMITTED'
-        && !projectApproved
+    const registrationOnly = finalYearProjectAccess?.enrolled === true && !projectApproved
     const groups = projectOnly
         ? [{ label: 'Final Year Project', items: [
             { to: '/my-project', label: 'My Project' },
