@@ -63,9 +63,13 @@ public class FinalYearProjectSupervisionHoursService {
  }
  private User user(String name){return users.findByUsername(name).orElseThrow(()->new IllegalArgumentException("User not found."));}
  private void requireHod(User u){if(!Set.of("HOD","ADMIN").contains(u.getRole().toUpperCase(Locale.ROOT)))throw new SecurityException("Only the HOD or Admin can verify supervision hours.");}
- private Map<String,Object> activityView(FinalYearProjectSupervisionActivity a){return Map.of("id",a.getId(),"studentId",a.getSupervision().getStudent().getId(),
-  "studentName",a.getSupervision().getStudent().getFullName(),"matricNumber",a.getSupervision().getStudent().getMatricNumber(),
-  "supervisor",a.getSupervision().getSupervisor().getFullName(),"activityDate",a.getActivityDate().toString(),"category",a.getCategory(),
-  "durationMinutes",a.getDurationMinutes(),"notes",a.getNotes(),"status",a.getStatus(),"loggedBy",a.getLoggedBy(),
-  "verifiedBy",a.getVerifiedBy()==null?"":a.getVerifiedBy(),"decisionNote",a.getDecisionNote()==null?"":a.getDecisionNote());}
+ private Map<String,Object> activityView(FinalYearProjectSupervisionActivity a){
+  Map<String,Object> row=new LinkedHashMap<>();
+  row.put("id",a.getId());row.put("studentId",a.getSupervision().getStudent().getId());
+  row.put("studentName",a.getSupervision().getStudent().getFullName());row.put("matricNumber",a.getSupervision().getStudent().getMatricNumber());
+  row.put("supervisor",a.getSupervision().getSupervisor().getFullName());row.put("activityDate",a.getActivityDate().toString());
+  row.put("category",a.getCategory());row.put("durationMinutes",a.getDurationMinutes());row.put("notes",a.getNotes());
+  row.put("status",a.getStatus());row.put("loggedBy",a.getLoggedBy());row.put("verifiedBy",a.getVerifiedBy()==null?"":a.getVerifiedBy());
+  row.put("decisionNote",a.getDecisionNote()==null?"":a.getDecisionNote());return row;
+ }
 }
