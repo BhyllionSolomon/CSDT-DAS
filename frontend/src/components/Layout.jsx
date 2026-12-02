@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { getGroupsForRole, GROUP_ICONS, LAB_ROLES } from '../navConfig'
 import { getMyClearance } from '../services/clearanceService'
 import { getUnreadCoordinatorMessages } from '../services/projectSuiteService'
+import api from '../services/api'
 import Logo from './Logo'
 import ThemeSwitcher from './ThemeSwitcher'
 
@@ -126,13 +127,14 @@ function Layout() {
     const location = useLocation()
     const navigate = useNavigate()
     const [clearance, setClearance] = useState(null)
+    const [finalYearProjectAccess, setFinalYearProjectAccess] = useState(null)
     const [drawer, setDrawer] = useState(false)
     const [messageAlerts, setMessageAlerts] = useState([])
     const seenMessageIds = useRef(new Set())
     const dismissedMessageIds = useRef(new Set())
     const initialMessageLoad = useRef(true)
 
-    const groups = getGroupsForRole(user?.role)
+    const baseGroups = getGroupsForRole(user?.role)
     const isLab = LAB_ROLES.includes(user?.role)
     const quick = QUICK[user?.role] || [['/', 'Home', Home]]
 
@@ -177,6 +179,30 @@ function Layout() {
         if (user?.role !== 'STUDENT') return
         getMyClearance().then(setClearance).catch(() => setClearance(null))
     }, [user?.role, location.pathname])
+
+    useEffect(() => {
+        if (user?.role !== 'STUDENT') { setFinalYearProjectAccess(null); return }
+        api.get('/final-year-project/access/mine')
+            .then(({ data }) => setFinalYearProjectAccess(data))
+            .catch(() => setFinalYearProjectAccess(null))
+    }, [user?.role, location.pathname])
+
+    const projectApproved = finalYearProjectAccess?.projectStatus === 'APPROVED'
+    const projectOnly = projectApproved && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
+    const registrationOnly = finalYearProjectAccess
+        && finalYearProjectAccess.projectStatus !== 'NOT_SUBMITTED'
+        && !projectApproved
+    const groups = projectOnly
+        ? [{ label: 'Final Year Project', items: [
+            { to: '/my-project', label: 'My Project' },
+            { to: '/final-year-project-journal', label: 'Project Journal & Study Time' },
+            { to: '/final-year-project-registration', label: 'Registration Status' },
+          ] }]
+        : registrationOnly
+            ? [{ label: 'Registration', items: [
+                { to: '/final-year-project-registration', label: 'Final Year Project Registration' },
+              ] }]
+            : baseGroups
 
     const locked = user?.role === 'STUDENT' && !!clearance && clearance.gateEnabled && !clearance.cleared
     const sidebar = (onNavigate) => <Sidebar groups={groups} locked={locked} user={user} isLab={isLab} logout={logout} onNavigate={onNavigate} />
