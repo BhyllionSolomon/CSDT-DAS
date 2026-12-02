@@ -33,6 +33,7 @@ import ProjectCases from './pages/ProjectCases'
 import ProjectCase from './pages/ProjectCase'
 import ProjectAlerts from './pages/ProjectAlerts'
 import MyProject from './pages/MyProject'
+import ProjectPeerMessages from './pages/ProjectPeerMessages'
 import FinalYearProjectRegistration from './pages/FinalYearProjectRegistration'
 import FinalYearProjectJournal from './pages/FinalYearProjectJournal'
 import FinalYearProjectSupervisionHours from './pages/FinalYearProjectSupervisionHours'
@@ -119,6 +120,7 @@ const protectedRoutes = [
     { path: 'project-cases/:id', element: <ProjectCase /> },
     { path: 'project-alerts', element: <ProjectAlerts /> },
     { path: 'my-project', element: <MyProject /> },
+    { path: 'project-peer-messages', element: <ProjectPeerMessages /> },
     { path: 'final-year-project-registration', element: <FinalYearProjectRegistration /> },
     { path: 'final-year-project-journal', element: <FinalYearProjectJournal /> },
     { path: 'final-year-project-supervision', element: <FinalYearProjectSupervisionHours /> },
