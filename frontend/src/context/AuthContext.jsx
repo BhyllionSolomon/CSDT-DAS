@@ -23,8 +23,8 @@ export function AuthProvider({ children }) {
         await afterAuth(await loginRequest(username, password))
     }
 
-    // Staff accounts wait for the H.O.D, and students must still confirm the emailed code,
-    // so sign-up does not always log the person in.
+    // Staff accounts wait for the H.O.D. Students complete registration with one activation code
+    // and are signed in immediately.
     async function signup(idNumber, fullName, email, username, password, activationCode) {
         const result = await signupRequest(idNumber, fullName, email, username, password, activationCode)
         if (result.verificationRequired || result.pendingApproval) return result
