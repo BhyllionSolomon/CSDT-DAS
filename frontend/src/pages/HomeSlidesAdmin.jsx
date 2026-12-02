@@ -6,7 +6,7 @@ import {
 import { compressImage } from '../utils/imageTools'
 
 const msg = (err) => err.response?.data?.message || err.message
-const MAX_SLIDES = 8
+const MAX_SLIDES = 15
 
 function SlideCard({ slide, first, last, busy, run }) {
     const [d, setD] = useState(slide)
