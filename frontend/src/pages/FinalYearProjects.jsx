@@ -19,6 +19,7 @@ export default function FinalYearProjects() {
     const canManageHierarchy = isHod || staff.some(s => s.username === user?.username && (s.coordinator || s.assistantCoordinator))
     const canViewCgpa = canManageHierarchy
     const [assignments, setAssignments] = useState([])
+    const [allAssignments, setAllAssignments] = useState([])
     const [assignmentSupervisor, setAssignmentSupervisor] = useState({})
     const [assignmentSearch, setAssignmentSearch] = useState('')
     const [draft, setDraft] = useState(null)
@@ -39,22 +40,31 @@ export default function FinalYearProjects() {
     }, [])
 
     const refresh = useCallback(async () => {
-        const [s, a, latest] = await Promise.all([getStaff(), getAssignments(sessionId), getLatestDraft(sessionId)])
+        const [s, a, latest, sessionAllocations] = await Promise.all([
+            getStaff(), getAssignments(sessionId), getLatestDraft(sessionId),
+            Promise.all(sessions.map(async session => ({
+                session,
+                rows: await getAssignments(String(session.id)),
+            }))),
+        ])
         // API responses are normalised before rendering so an empty or unexpected
         // response cannot cause .filter/.map crashes in the allocation screen.
         setStaff(Array.isArray(s) ? s : [])
         setAssignments(Array.isArray(a) ? a : [])
+        setAllAssignments(sessionAllocations.flatMap(({ session, rows }) =>
+            (Array.isArray(rows) ? rows : []).map(row => ({ ...row, academicSessionName: session.name, academicSessionId: session.id }))
+        ))
         setDraft(latest && typeof latest === 'object' ? {
             ...latest,
             items: Array.isArray(latest.items) ? latest.items : [],
             history: Array.isArray(latest.history) ? latest.history : [],
         } : null)
-    }, [sessionId])
+    }, [sessionId, sessions])
 
     useEffect(() => {
-        if (!sessionId) return
+        if (!sessionId || sessions.length === 0) return
         Promise.resolve().then(() => refresh()).catch((e) => setError(msg(e)))
-    }, [sessionId, refresh])
+    }, [sessionId, sessions, refresh])
 
     async function run(fn, successText) {
         setBusy(true); setError(''); setMessage('')
@@ -183,13 +193,13 @@ export default function FinalYearProjects() {
                                     <th className="p-2 text-left">Action</th>
                                 </tr></thead>
                                 <tbody className="divide-y theme-border">
-                                    {assignments.filter(row =>
+                                    {allAssignments.filter(row =>
                                         [row.fullName, row.matricNumber].filter(Boolean).join(' ').toLowerCase().includes(assignmentSearch.trim().toLowerCase())
                                     ).map(row => (
                                         <tr key={row.id}>
                                             <td className="p-2 font-medium">{row.fullName}</td>
                                             <td className="p-2 whitespace-nowrap">{row.matricNumber}</td>
-                                            <td className="p-2">{row.supervisorName}</td>
+                                            <td className="p-2">{row.supervisorName}<div className="text-xs theme-text-muted">{row.academicSessionName}</div></td>
                                             <td className="p-2">
                                                 <select value={assignmentSupervisor[row.id] || row.supervisorId}
                                                     onChange={e => setAssignmentSupervisor(prev => ({ ...prev, [row.id]: e.target.value }))}
@@ -203,9 +213,9 @@ export default function FinalYearProjects() {
                                             </td>
                                         </tr>
                                     ))}
-                                    {!assignments.some(row =>
+                                    {!allAssignments.some(row =>
                                         [row.fullName, row.matricNumber].filter(Boolean).join(' ').toLowerCase().includes(assignmentSearch.trim().toLowerCase())
-                                    ) && <tr><td colSpan="5" className="p-3 theme-text-muted">No allocated student matches that search in this academic session.</td></tr>}
+                                    ) && <tr><td colSpan="5" className="p-3 theme-text-muted">No student allocation matches that search.</td></tr>}
                                 </tbody>
                             </table>
                         </div>
