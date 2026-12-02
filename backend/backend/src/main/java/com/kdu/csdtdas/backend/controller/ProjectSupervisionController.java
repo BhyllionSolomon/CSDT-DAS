@@ -47,6 +47,11 @@ public class ProjectSupervisionController {
         return service.all(name(a), sessionId);
     }
 
+    @GetMapping("/projects/assignments/all")
+    public List<ProjectDTOs.AssignmentRow> allAssignments(Authentication a) {
+        return service.allSessions(name(a));
+    }
+
     @PostMapping("/projects/drafts")
     public ProjectDTOs.DraftView createDraft(@RequestParam(required = false) Long sessionId, Authentication a) {
         return service.createDraft(name(a), sessionId);
