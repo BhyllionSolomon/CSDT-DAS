@@ -11,6 +11,7 @@ import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.AcademicSessionRepository;
 import com.kdu.csdtdas.backend.repository.CourseRegistrationRepository;
 import com.kdu.csdtdas.backend.repository.CourseRepository;
+import com.kdu.csdtdas.backend.repository.RegistrationClearanceRepository;
 import com.kdu.csdtdas.backend.repository.DirectEntryProfileRepository;
 import com.kdu.csdtdas.backend.repository.ExtraUnitGrantRepository;
 import com.kdu.csdtdas.backend.repository.StudentRepository;
@@ -37,7 +38,7 @@ public class RegistrationRulesService {
             Long sessionId, String sessionName, String semester,
             int requiredUnits, int approvedExtra, boolean directEntry, Integer entryLevel,
             List<CourseOption> carryOvers, List<CourseOption> offered, List<CourseOption> backlog,
-            List<Long> registeredIds, String notice
+            List<Long> registeredIds, boolean invoiceActivated, String notice
     ) {}
 
     public record Checked(int totalUnits, int requiredUnits) {}
@@ -53,6 +54,7 @@ public class RegistrationRulesService {
     private final ResultCalculationService calculationService;
     private final SemesterUnitLimitService unitLimitService;
     private final UserRepository userRepository;
+    private final RegistrationClearanceRepository clearanceRepository;
 
     public RegistrationRulesService(
             StudentRepository studentRepository,
@@ -63,7 +65,8 @@ public class RegistrationRulesService {
             ExtraUnitGrantRepository grantRepository,
             ResultCalculationService calculationService,
             SemesterUnitLimitService unitLimitService,
-            UserRepository userRepository
+            UserRepository userRepository,
+            RegistrationClearanceRepository clearanceRepository
     ) {
         this.studentRepository = studentRepository;
         this.courseRepository = courseRepository;
@@ -74,6 +77,7 @@ public class RegistrationRulesService {
         this.calculationService = calculationService;
         this.unitLimitService = unitLimitService;
         this.userRepository = userRepository;
+        this.clearanceRepository = clearanceRepository;
     }
 
     /** A student sees only their own options; the H.O.D, admin and level advisers can see any student's. */
@@ -98,6 +102,8 @@ public class RegistrationRulesService {
         AcademicSession session = sessionRepository.findById(sessionId).orElseThrow(() -> bad("Academic session not found."));
         String sem = clean(semester);
 
+        boolean invoiceActivated = clearanceRepository.findByStudentIdAndAcademicSessionId(studentId, sessionId)
+                .map(c -> "APPROVED".equalsIgnoreCase(c.getStatus())).orElse(false);
         Plan plan = plan(s, sem);
         int required = requiredUnits(s, sem);
         int extra = extraUnits(s.getId(), sessionId, sem);
@@ -105,7 +111,7 @@ public class RegistrationRulesService {
         String notice = null;
         if (!"ACTIVE".equalsIgnoreCase(s.getStatus())) {
             notice = "This student is not active and cannot register courses.";
-        } else if (required <= 0) {
+        } else if (required <= 0 && !invoiceActivated) {
             notice = "Required units are not set for this programme, level and semester. The H.O.D sets them under Courses, Set Required Units.";
         }
 
@@ -115,10 +121,13 @@ public class RegistrationRulesService {
                 plan.directEntry() != null,
                 plan.directEntry() == null ? null : plan.directEntry().getEntryLevelNumber(),
                 plan.carry().stream().map(this::option).toList(),
-                plan.offered().stream().map(this::option).toList(),
+                (invoiceActivated ? courseRepository.findAll().stream()
+                        .filter(c -> Boolean.TRUE.equals(c.getActive()) && sem.equalsIgnoreCase(c.getSemester()))
+                        .filter(c -> c.getProgrammes().stream().anyMatch(p -> p.getId().equals(s.getProgramme().getId())))
+                        .toList() : plan.offered()).stream().map(this::option).toList(),
                 plan.backlog().stream().map(this::option).toList(),
                 List.copyOf(registeredIds(s.getId(), sessionId, sem)),
-                notice
+                invoiceActivated, notice
         );
     }
 
@@ -127,6 +136,27 @@ public class RegistrationRulesService {
 
         if (!"ACTIVE".equalsIgnoreCase(s.getStatus())) {
             throw bad("This student is not active and cannot register courses.");
+        }
+
+        boolean invoiceActivated = clearanceRepository.findByStudentIdAndAcademicSessionId(s.getId(), session.getId())
+                .map(c -> "APPROVED".equalsIgnoreCase(c.getStatus())).orElse(false);
+        if (invoiceActivated) {
+            if (ids == null || ids.isEmpty()) throw bad("Select at least one course to register.");
+            int units = 0;
+            for (Long id : ids) {
+                Course course = courseRepository.findById(id).orElseThrow(() -> bad("Course not found."));
+                if (!Boolean.TRUE.equals(course.getActive())) throw bad(course.getCode() + " is not active.");
+                if (!sem.equalsIgnoreCase(course.getSemester())) throw bad(course.getCode() + " is not offered in this semester.");
+                if (course.getDepartment() == null || s.getDepartment() == null
+                        || !course.getDepartment().getId().equals(s.getDepartment().getId())) {
+                    throw bad(course.getCode() + " does not belong to this department.");
+                }
+                if (course.getProgrammes().stream().noneMatch(p -> p.getId().equals(s.getProgramme().getId()))) {
+                    throw bad(course.getCode() + " is not assigned to this student's programme.");
+                }
+                units += unitOf(course);
+            }
+            return new Checked(units, 0);
         }
 
         int required = requiredUnits(s, sem);
