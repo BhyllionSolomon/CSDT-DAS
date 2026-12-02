@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { getAllUsers, createUser, updateUser, deleteUser, setUserPhone } from '../services/userService'
 
 const msg = (err) => err.response?.data?.message || err.message
-const ROLE_LABEL = { LECTURER: 'Lecturer', ADJUNCT: 'Adjunct', LEVEL_ADVISER: 'Level Adviser' }
+const ROLE_LABEL = { LECTURER: 'Lecturer', ADJUNCT: 'Adjunct', LEVEL_ADVISER: 'Level Adviser', HOD: 'HOD', ADMIN: 'Administrator' }
+const STAFF_ROLES = ['LECTURER', 'ADJUNCT', 'LEVEL_ADVISER', 'HOD', 'ADMIN']
 const EMPTY = { fullName: '', email: '', username: '', role: 'LECTURER' }
 
 // A password nobody ever sees. The person sets their own through "Forgot your password?".
@@ -30,7 +31,7 @@ function ManageLecturers() {
 
     useEffect(() => { load().finally(() => setLoading(false)) }, [])
 
-    const lecturers = users.filter((u) => ROLE_LABEL[u.role])
+    const lecturers = users.filter((u) => (u.roles?.length ? u.roles : [u.role]).some(role => ['LECTURER', 'ADJUNCT', 'LEVEL_ADVISER'].includes(role)))
     const visibleLecturers = lecturers.filter((u) => `${u.fullName || ''} ${u.email || ''}`.toLowerCase().includes(search.trim().toLowerCase()))
     const inactive = lecturers.filter((u) => !u.active).length
     const set = (name) => (e) => setForm({ ...form, [name]: e.target.value })
@@ -38,7 +39,7 @@ function ManageLecturers() {
     function beginEdit(u) {
         setError(null); setMessage(null)
         setEditingId(u.id)
-        setEditForm({ fullName: u.fullName || '', email: u.email || '', role: u.role })
+        setEditForm({ fullName: u.fullName || '', email: u.email || '', role: u.role, roles: u.roles?.length ? u.roles : [u.role] })
     }
 
     async function saveEdit(u) {
@@ -48,7 +49,7 @@ function ManageLecturers() {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Enter a valid email address supplied by the staff member.')
         setError(null); setMessage(null); setBusy(true)
         try {
-            await updateUser(u.id, { fullName, email, role: editForm.role })
+            await updateUser(u.id, { fullName, email, role: u.role, roles: editForm.roles })
             setEditingId(null)
             setMessage('Staff details saved. They can now choose “Forgot password” and receive a verification code at this email address.')
             await load()
@@ -150,12 +151,8 @@ function ManageLecturers() {
                             </td>
                             <td className="px-4 py-2">
                                 {editingId === u.id ? (
-                                    <select value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })} className="border theme-border rounded-lg px-2 py-1.5 bg-transparent" aria-label="Staff role">
-                                        <option value="LECTURER">Lecturer</option>
-                                        <option value="ADJUNCT">Adjunct</option>
-                                        <option value="LEVEL_ADVISER">Level Adviser</option>
-                                    </select>
-                                ) : ROLE_LABEL[u.role]}
+                                    <div className="flex flex-wrap gap-x-3 gap-y-1 min-w-56">{STAFF_ROLES.map(role => <label key={role} className="inline-flex items-center gap-1 text-xs whitespace-nowrap"><input type="checkbox" checked={(editForm.roles || []).includes(role)} onChange={e => setEditForm({ ...editForm, roles: e.target.checked ? [...new Set([...(editForm.roles || []), role])] : (editForm.roles || []).filter(value => value !== role) })} />{ROLE_LABEL[role]}</label>)}</div>
+                                )  : (u.roles?.length ? u.roles : [u.role]).map(role => ROLE_LABEL[role] || role).join(', ')}
                             </td>
                             <td className="px-4 py-2">
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${u.active ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
@@ -198,18 +195,14 @@ function ManageLecturers() {
                                         <input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="mt-1 w-full min-w-0 border theme-border rounded-lg px-3 py-2 bg-transparent" />
                                     </label>
                                     <label className="block text-xs theme-text-muted">Role
-                                        <select value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })} className="mt-1 w-full border theme-border rounded-lg px-3 py-2 bg-transparent">
-                                            <option value="LECTURER">Lecturer</option>
-                                            <option value="ADJUNCT">Adjunct</option>
-                                            <option value="LEVEL_ADVISER">Level Adviser</option>
-                                        </select>
+                                        <div className="mt-2 flex flex-wrap gap-3">{STAFF_ROLES.map(role => <label key={role} className="inline-flex items-center gap-1"><input type="checkbox" checked={(editForm.roles || []).includes(role)} onChange={e => setEditForm({ ...editForm, roles: e.target.checked ? [...new Set([...(editForm.roles || []), role])] : (editForm.roles || []).filter(value => value !== role) })} />{ROLE_LABEL[role]}</label>)}</div>
                                     </label>
                                 </div>
                             ) : (
                                 <div className="min-w-0">
                                     <p className="font-semibold break-words">{u.fullName}</p>
                                     <p className="text-sm theme-text-muted break-all">{u.email || 'No email supplied'}</p>
-                                    <p className="text-sm theme-text-muted">{u.phoneNumber || 'No phone number'} · {ROLE_LABEL[u.role]}</p>
+                                    <p className="text-sm theme-text-muted">{u.phoneNumber || 'No phone number'} · {(u.roles?.length ? u.roles : [u.role]).map(role => ROLE_LABEL[role] || role).join(', ')}</p>
                                     <span className={`inline-block mt-2 px-2 py-0.5 rounded-full text-xs font-medium ${u.active ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
                                         {u.active ? 'ACTIVE' : 'INACTIVE'}
                                     </span>
