@@ -71,14 +71,14 @@ function MyRegistration() {
                 {state === 'NONE' && (
                     <div className="card p-5 mb-6 space-y-4">
                         <div>
-                            <p className="font-semibold">Step 1: register your courses</p>
+                            <p className="font-semibold">Step 1: get your invoice verified</p>
                             <p className="text-sm theme-text-muted">
-                                You have {form.courses.length} course(s) registered this session.{' '}
+                                Take your school-fees invoice to your Level Adviser. Once the invoice is verified and recorded, course registration will be activated.{' '}
                                 <Link to="/register-courses" className="font-medium" style={{ color: 'var(--accent)' }}>Open Course Registration</Link>
                             </p>
                         </div>
                         <form onSubmit={handleSubmit} className="space-y-2">
-                            <p className="font-semibold">Step 2: enter the invoice code from your school fees payment</p>
+                            <p className="font-semibold">Optional: submit invoice code yourself after completing the strict registration route</p>
                             <input value={invoice} onChange={(e) => setInvoice(e.target.value)} required disabled={!hasCourses}
                                    placeholder="Invoice code exactly as printed on your invoice"
                                    className="w-full border theme-border rounded-lg px-3 py-2 text-sm" />
