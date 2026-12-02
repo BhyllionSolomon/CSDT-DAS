@@ -43,7 +43,7 @@ public class AccessControlFilter extends OncePerRequestFilter {
                     + "|timetable/view|exams/my-timetable|lab/student/manuals|lab/student/manuals/payments/verify|lab/student/manuals/orders/\\d+/receipt|ca/submissions/\\d+/file|final-year-project/access/mine|final-year-project/journal/mine)$");
     private static final Pattern STUDENT_FIXED_POST = Pattern.compile(
             "^/api/(clearance/submit|self-results/extract|feedback/submit|project-survey/submit|online-classes/\\d+/join"
-                    + "|ca/items/\\d+/submissions|lab/student/manuals/orders|lab/student/manuals/orders/\\d+/pay|final-year-project/access/submit|final-year-project/journal/sessions/start|final-year-project/journal/sessions/\\d+/(pause|resume|end)|final-year-project/journal/sessions/\\d+/entries)$");
+                    + "|ca/items/\\d+/submissions|lab/student/manuals/orders|lab/student/manuals/orders/\\d+/pay|final-year-project/access/submit|final-year-project/journal/sessions/start|final-year-project/journal/sessions/\\d+/(pause|resume|end|heartbeat)|final-year-project/journal/sessions/\\d+/entries)$");
     private static final Pattern STUDENT_OWN_GET = Pattern.compile(
             "^/api/(?:course-registrations/student|students|results/student)/(\\d+)(?:/.*)?$");
     private static final Pattern STUDENT_ANALYTICS_GET = Pattern.compile("^/api/self-results/analytics/(\\d+)$");
