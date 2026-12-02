@@ -20,6 +20,18 @@ public class ActivationCodeController {
         this.service = service;
     }
 
+    @GetMapping("/mine/status")
+    public StudentSignupService.Status myStatus(Authentication a) {
+        return service.statusForSupervisor(name(a));
+    }
+
+    @PostMapping("/mine/issue")
+    public ResponseEntity<StudentSignupService.IssueResult> issueForMyStudents(
+            @RequestParam(defaultValue = "false") boolean regenerate, Authentication a, HttpServletRequest request) {
+        StudentSignupService.IssueResult result = service.issueForSupervisor(name(a), ClientIp.of(request), regenerate);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
+    }
+
     @GetMapping("/status")
     public StudentSignupService.Status status(@RequestParam Long programmeId, @RequestParam Long levelId, Authentication a) {
         return service.status(name(a), programmeId, levelId);
