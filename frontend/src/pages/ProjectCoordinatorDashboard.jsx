@@ -53,7 +53,7 @@ function Conversation({ sessionId, supervisor, onClose, onError }) {
     return <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3" onMouseDown={e => e.target === e.currentTarget && onClose()}>
         <div className="card w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
             <div className="p-4 border-b theme-border flex items-center justify-between gap-3">
-                <div><h3 className="font-semibold">Conversation with {supervisor.supervisor}</h3><p className="text-xs theme-text-muted">Messages refresh automatically every 8 seconds.</p></div>
+                <div><h3 className="font-semibold">Message recipient: {supervisor.supervisor}</h3><p className="text-xs theme-text-muted">You are sending messages to this supervisor. Each message displays its sender, recipient and read status.</p></div>
                 <button onClick={onClose} className="border theme-border rounded-lg px-3 py-1.5 text-sm">Close</button>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[240px]">
@@ -61,7 +61,7 @@ function Conversation({ sessionId, supervisor, onClose, onError }) {
                 {conversation?.messages?.length === 0 && <p className="text-sm theme-text-muted text-center py-10">No messages yet. Start the conversation below.</p>}
                 {conversation?.messages?.map(m => <div key={m.id} className={m.mine ? 'flex justify-end' : 'flex justify-start'}>
                     <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${m.mine ? 'accent-gradient text-white' : ''}`} style={!m.mine ? { background: 'var(--surface-soft)' } : undefined}>
-                        <p className="text-[11px] opacity-70 mb-1">{m.sender} · {stamp(m.createdAt)}</p>
+                        <p className="text-[11px] opacity-70 mb-1">From: {m.sender} · To: {m.recipientId === supervisor.supervisorId ? supervisor.supervisor : 'Project Coordinator'} · {stamp(m.createdAt)}</p>
                         <p className="text-sm whitespace-pre-wrap break-words">{m.content}</p>
                         {m.mine && <p className="text-[10px] opacity-70 text-right mt-1">{m.readAt ? 'Read' : 'Sent'}</p>}
                     </div>
@@ -113,7 +113,7 @@ function SupervisorInbox({ sessionId, sessionName, onError, error }) {
                 {conversation?.messages?.length === 0 && <p className="text-sm theme-text-muted text-center py-12">No messages yet. You can start a conversation with the Project Coordinator.</p>}
                 {conversation?.messages?.map(m => <div key={m.id} className={m.mine ? 'flex justify-end' : 'flex justify-start'}>
                     <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${m.mine ? 'accent-gradient text-white' : ''}`} style={!m.mine ? { background: 'var(--surface-soft)' } : undefined}>
-                        <p className="text-[11px] opacity-70 mb-1">{m.sender} · {stamp(m.createdAt)}</p><p className="text-sm whitespace-pre-wrap">{m.content}</p>
+                        <p className="text-[11px] opacity-70 mb-1">From: {m.sender} · To: {m.recipientId === null ? 'Project Coordinator' : (m.mine ? 'Project Coordinator' : 'You')} · {stamp(m.createdAt)}</p><p className="text-sm whitespace-pre-wrap">{m.content}</p>
                         {m.mine && <p className="text-[10px] opacity-70 text-right mt-1">{m.readAt ? 'Read' : 'Sent'}</p>}
                     </div>
                 </div>)}
@@ -223,8 +223,9 @@ export default function ProjectCoordinatorDashboard() {
                 </div>
             </section>
 
-            <div className="card overflow-hidden">
-                <div className="p-4 border-b theme-border">
+            <details className="card overflow-hidden">
+                <summary className="p-4 cursor-pointer font-semibold">Supervisor performance comparison · Show / hide</summary>
+                <div className="p-4 border-t theme-border">
                     <h3 className="font-semibold">Supervisor performance comparison</h3>
                     <p className="text-xs theme-text-muted mt-1">Compare recorded meetings, project progress, missed appointments and student engagement ratings. These are evidence-based indicators, not an automatic judgement of teaching quality.</p>
                 </div>
@@ -247,10 +248,11 @@ export default function ProjectCoordinatorDashboard() {
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </details>
 
-            <div className="card overflow-hidden">
-                <div className="p-4 border-b theme-border flex flex-wrap items-center justify-between gap-3">
+            <details className="card overflow-hidden">
+                <summary className="p-4 cursor-pointer font-semibold">Student activity and individual performance · Show / hide</summary>
+                <div className="p-4 border-t theme-border flex flex-wrap items-center justify-between gap-3">
                     <div><h3 className="font-semibold">Student activity and individual performance</h3>
                         <p className="text-xs theme-text-muted mt-1">Open a student's record to inspect meetings and progress or rate diligence, communication, initiative and professional conduct. Use Follow up to ask a supervisor to update a missing meeting or no-show record.</p></div>
                     <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search student, matric or supervisor" className={field + ' w-full sm:w-72'} />
@@ -278,7 +280,7 @@ export default function ProjectCoordinatorDashboard() {
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </details>
         </>}
         {selectedSupervisor && <Conversation sessionId={Number(sessionId)} supervisor={selectedSupervisor} onClose={() => setSelectedSupervisor(null)} onError={setError} />}
     </div>
