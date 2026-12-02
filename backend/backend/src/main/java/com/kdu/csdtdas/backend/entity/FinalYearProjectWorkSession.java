@@ -13,6 +13,7 @@ public class FinalYearProjectWorkSession {
  @Column(nullable=false,length=20) private String status="ACTIVE";
  @Column(nullable=false) private LocalDateTime startedAt;
  private LocalDateTime lastResumedAt;
+ private LocalDateTime lastHeartbeatAt;
  private LocalDateTime endedAt;
  @Column(nullable=false) private long activeSeconds=0;
  @Column(nullable=false) private LocalDateTime updatedAt;
@@ -24,6 +25,7 @@ public class FinalYearProjectWorkSession {
  public String getStatus(){return status;} public void setStatus(String v){status=v;}
  public LocalDateTime getStartedAt(){return startedAt;} public void setStartedAt(LocalDateTime v){startedAt=v;}
  public LocalDateTime getLastResumedAt(){return lastResumedAt;} public void setLastResumedAt(LocalDateTime v){lastResumedAt=v;}
+ public LocalDateTime getLastHeartbeatAt(){return lastHeartbeatAt;} public void setLastHeartbeatAt(LocalDateTime v){lastHeartbeatAt=v;}
  public LocalDateTime getEndedAt(){return endedAt;} public void setEndedAt(LocalDateTime v){endedAt=v;}
  public long getActiveSeconds(){return activeSeconds;} public void setActiveSeconds(long v){activeSeconds=v;}
 }
