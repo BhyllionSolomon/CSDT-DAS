@@ -14,6 +14,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.stream.Stream;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -40,12 +41,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (jwtUtil.isTokenValid(token)) {
 
                 String username = jwtUtil.extractUsername(token);
-                String role = jwtUtil.extractRole(token);
+                List<String> roles = jwtUtil.extractRoles(token);
 
                 var authToken = new UsernamePasswordAuthenticationToken(
                         username,
                         null,
-                        List.of(new SimpleGrantedAuthority("ROLE_" + role))
+                        roles.stream().filter(r -> r != null && !r.isBlank()).distinct().map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toList()
                 );
 
                 SecurityContextHolder.getContext().setAuthentication(authToken);
