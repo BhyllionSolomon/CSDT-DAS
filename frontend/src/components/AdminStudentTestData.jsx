@@ -40,8 +40,8 @@ export default function AdminStudentTestData() {
   }
 
   return <section className="mb-5 space-y-4 rounded-xl border border-amber-200 bg-white p-5 shadow-sm">
-    <div><h3 className="text-lg font-semibold text-slate-800">Admin: Delete Student Test Data</h3>
-      <p className="mt-1 text-sm text-slate-600">Use this only for a student account created for testing. The official student admission record is kept so the student can register again.</p></div>
+    <div><h3 className="text-lg font-semibold text-slate-800">Ore Fatokun — Delete Test Account Data</h3>
+      <p className="mt-1 text-sm text-slate-600">This cleanup is restricted to Ore Fatokun’s test account. The official student admission record is kept so the student can register again.</p></div>
     <form onSubmit={search} className="flex flex-col gap-2 sm:flex-row">
       <input value={query} onChange={e => setQuery(e.target.value)} minLength={2} required placeholder="Search by student name or matric number" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
       <button disabled={loading} className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{loading ? 'Loading…' : 'Search Student'}</button>
