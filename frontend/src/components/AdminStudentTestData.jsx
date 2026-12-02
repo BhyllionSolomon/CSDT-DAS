@@ -41,7 +41,7 @@ export default function AdminStudentTestData() {
 
   return <section className="mb-5 space-y-4 rounded-xl border border-amber-200 bg-white p-5 shadow-sm">
     <div><h3 className="text-lg font-semibold text-slate-800">Ore Fatokun — Delete Test Account Data</h3>
-      <p className="mt-1 text-sm text-slate-600">This cleanup is restricted to Ore Fatokun’s test account. The official student admission record is kept so the student can register again.</p></div>
+      <p className="mt-1 text-sm text-slate-600">This cleanup is restricted to Ore Fatokun’s test account. His official student profile and project allocation are kept; only the test login and test activity are cleared.</p></div>
     <form onSubmit={search} className="flex flex-col gap-2 sm:flex-row">
       <input value={query} onChange={e => setQuery(e.target.value)} minLength={2} required placeholder="Search by student name or matric number" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
       <button disabled={loading} className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{loading ? 'Loading…' : 'Search Student'}</button>
@@ -52,7 +52,7 @@ export default function AdminStudentTestData() {
     {selected && preview && <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
       <h4 className="font-semibold text-slate-800">Confirm the exact student</h4>
       <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2"><div><dt className="text-slate-500">Full name</dt><dd className="font-medium">{preview.fullName}</dd></div><div><dt className="text-slate-500">Matric number</dt><dd className="font-medium">{preview.matricNumber}</dd></div><div><dt className="text-slate-500">Test username</dt><dd className="font-medium">{preview.username || 'No linked login'}</dd></div><div><dt className="text-slate-500">Test email</dt><dd className="font-medium">{preview.email || 'None'}</dd></div></dl>
-      <p className="text-sm text-slate-700">This removes the linked test login and its personal email/phone details, pending sign-up, activation code, project messages, meetings, supervision workspace, FYP work sessions, journal and uploaded evidence. It does not delete the official student record or unrelated students.</p>
+      <p className="text-sm text-slate-700">This removes the linked test login and its personal email/phone details, pending sign-up, activation code, project messages, meetings, supervision meetings and activity (the project allocation itself is retained), FYP work sessions, journal and uploaded evidence. It does not delete the official student record or unrelated students.</p>
       <div className="flex flex-wrap gap-2"><button type="button" onClick={() => { setSelected(null); setPreview(null) }} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm">Cancel</button><button type="button" onClick={remove} disabled={saving} className="rounded-md bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? 'Removing test data…' : 'Delete Student Test Data'}</button></div>
     </div>}
   </section>
