@@ -44,7 +44,6 @@ function ProjectCases() {
     const shown = (cases || []).filter((c) => !query.trim() || `${c.student} ${c.matric}`.toLowerCase().includes(query.trim().toLowerCase()))
 
     async function activateStudent(student) {
-        if (!window.confirm(`Generate an activation code for ${student.student}? This replaces any earlier unused code for this student.`)) return
         setActivation(current => ({ ...current, [student.id]: { busy: true } }))
         try {
             const { data } = await api.post(`/activation-codes/mine/${student.id}/issue`)
