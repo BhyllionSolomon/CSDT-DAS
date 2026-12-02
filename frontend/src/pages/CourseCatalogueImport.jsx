@@ -113,7 +113,7 @@ function CourseCatalogueImport() {
         finally { setBusy(false) }
     }
 
-    const sectionIssueCount = (preview?.sectionSummaries || []).filter(s => !s.unitsMatch || !s.declaredUnits).length
+    const sectionIssueCount = (preview?.sectionSummaries || []).filter(s => s.declaredUnits != null && !s.unitsMatch).length
 
     return (
         <div className="space-y-6">
