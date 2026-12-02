@@ -4,7 +4,7 @@ import { getAllSessions } from '../services/sessionService'
 import { currentSessionOf } from '../utils/registrationHelpers'
 import { DESIGNATIONS, designationLabel } from '../utils/projects'
 import {
-    getStaff, saveStaff, getAssignments, getAllAssignments, getLatestDraft, createDraft, moveDraftItem, publishDraft, reassignAssignment,
+    getStaff, saveStaff, getAssignments, getAllAssignments, searchAssignments, getLatestDraft, createDraft, moveDraftItem, publishDraft, reassignAssignment,
 } from '../services/projectService'
 
 const msg = (err) => err.response?.data?.message || err.message
@@ -20,6 +20,7 @@ export default function FinalYearProjects() {
     const canViewCgpa = canManageHierarchy
     const [assignments, setAssignments] = useState([])
     const [allAssignments, setAllAssignments] = useState([])
+    const [searchedAssignments, setSearchedAssignments] = useState([])
     const [assignmentSupervisor, setAssignmentSupervisor] = useState({})
     const [assignmentSearch, setAssignmentSearch] = useState('')
     const [draft, setDraft] = useState(null)
@@ -59,6 +60,24 @@ export default function FinalYearProjects() {
         if (!sessionId || sessions.length === 0) return
         Promise.resolve().then(() => refresh()).catch((e) => setError(msg(e)))
     }, [sessionId, sessions, refresh])
+
+    // Search the official student record first, then fetch that student's
+    // existing supervision rows. This keeps login/account cleanup separate
+    // from the official student and project allocation records.
+    useEffect(() => {
+        const query = assignmentSearch.trim()
+        if (!query) {
+            setSearchedAssignments([])
+            return
+        }
+        let cancelled = false
+        const timer = setTimeout(() => {
+            searchAssignments(query)
+                .then(rows => { if (!cancelled) setSearchedAssignments(Array.isArray(rows) ? rows : []) })
+                .catch(e => { if (!cancelled) setError(msg(e)) })
+        }, 250)
+        return () => { cancelled = true; clearTimeout(timer) }
+    }, [assignmentSearch])
 
     async function run(fn, successText) {
         setBusy(true); setError(''); setMessage('')
@@ -122,22 +141,8 @@ export default function FinalYearProjects() {
     }
 
     const supervisors = useMemo(() => staff.filter(s => s.eligible), [staff])
-    // Search the authoritative all-session result and the currently selected
-    // session result together. This preserves visibility if an older allocation
-    // is omitted by the cross-session query for any reason.
-    const searchableAssignments = useMemo(() => {
-        const byId = new Map()
-        ;[...allAssignments, ...assignments].forEach(row => {
-            if (row?.id != null) byId.set(row.id, row)
-        })
-        return [...byId.values()]
-    }, [allAssignments, assignments])
-    const normaliseStudentSearch = value => String(value || '').toLocaleLowerCase().replace(/[^a-z0-9]/g, '')
-    const matchingAssignments = searchableAssignments.filter(row => {
-        const query = normaliseStudentSearch(assignmentSearch)
-        return query && [row.fullName, row.matricNumber]
-            .some(value => normaliseStudentSearch(value).includes(query))
-    })
+    // Results come from the direct student-to-allocation lookup endpoint.
+    const matchingAssignments = searchedAssignments
     // Declare these derived arrays before the memo that consumes them.
     // Referencing draftItems inside groups' useMemo before its initialization
     // triggers a temporal-dead-zone ReferenceError in the browser.
