@@ -112,6 +112,12 @@ public class SecurityConfig {
                         // Final Year Project registration and independent payment clearance.
                          .requestMatchers("/api/final-year-project/access/mine", "/api/final-year-project/access/submit").hasRole("STUDENT")
                         .requestMatchers("/api/final-year-project/journal/**").hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.GET, "/api/final-year-project/supervision/dashboard")
+                                .hasAnyRole("HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER")
+                        .requestMatchers(HttpMethod.POST, "/api/final-year-project/supervision/*/activities")
+                                .hasAnyRole("LECTURER", "ADJUNCT", "LEVEL_ADVISER")
+                        .requestMatchers("/api/final-year-project/supervision/pending",
+                                "/api/final-year-project/supervision/activities/*/decision").hasAnyRole("HOD", "ADMIN")
                          .requestMatchers("/api/final-year-project/access/review", "/api/final-year-project/access/eligible", "/api/final-year-project/access/*/enrol", "/api/final-year-project/access/*/evidence",
                                 "/api/final-year-project/access/*/approve-project", "/api/final-year-project/access/*/reject-project",
                                 "/api/final-year-project/access/*/clear-payment").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
