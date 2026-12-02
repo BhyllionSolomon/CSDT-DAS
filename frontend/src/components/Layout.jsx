@@ -136,7 +136,14 @@ function Layout() {
 
     const baseGroups = getGroupsForRole(user?.role)
     const isLab = LAB_ROLES.includes(user?.role)
-    const quick = QUICK[user?.role] || [['/', 'Home', Home]]
+    const projectApproved = finalYearProjectAccess?.projectStatus === 'APPROVED'
+    const projectOnly = user?.role === 'STUDENT' && projectApproved && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
+    const registrationOnly = user?.role === 'STUDENT' && finalYearProjectAccess?.enrolled === true && !projectApproved
+    const quick = projectOnly
+        ? [['/my-project', 'Project', Home], ['/final-year-project-journal', 'Journal', FileSpreadsheet], ['/final-year-project-registration', 'Status', ClipboardCheck]]
+        : registrationOnly
+            ? [['/final-year-project-registration', 'Status', ClipboardCheck]]
+            : QUICK[user?.role] || [['/', 'Home', Home]]
 
     useEffect(() => { setDrawer(false) }, [location.pathname])
 
@@ -196,9 +203,6 @@ function Layout() {
         return () => window.removeEventListener('final-year-project-access-updated', refreshProjectAccess)
     }, [user?.role])
 
-    const projectApproved = finalYearProjectAccess?.projectStatus === 'APPROVED'
-    const projectOnly = projectApproved && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
-    const registrationOnly = finalYearProjectAccess?.enrolled === true && !projectApproved
     const groups = projectOnly
         ? [{ label: 'Final Year Project', items: [
             { to: '/my-project', label: 'My Project' },
@@ -212,7 +216,16 @@ function Layout() {
             : baseGroups
 
     const locked = user?.role === 'STUDENT' && !!clearance && clearance.gateEnabled && !clearance.cleared
-        && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
+        && !projectOnly && !registrationOnly && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
+    useEffect(() => {
+        if (user?.role !== 'STUDENT') return
+        if (registrationOnly && location.pathname !== '/final-year-project-registration') {
+            navigate('/final-year-project-registration', { replace: true })
+        } else if (projectOnly && !['/my-project','/final-year-project-journal','/final-year-project-registration'].includes(location.pathname)) {
+            navigate('/my-project', { replace: true })
+        }
+    }, [user?.role, registrationOnly, projectOnly, location.pathname, navigate])
+
     const sidebar = (onNavigate) => <Sidebar groups={groups} locked={locked} user={user} isLab={isLab} logout={logout} onNavigate={onNavigate} />
 
     return (
