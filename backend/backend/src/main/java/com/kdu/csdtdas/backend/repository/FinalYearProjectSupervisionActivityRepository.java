@@ -5,4 +5,5 @@ import java.util.List;
 public interface FinalYearProjectSupervisionActivityRepository extends JpaRepository<FinalYearProjectSupervisionActivity,Long> {
  List<FinalYearProjectSupervisionActivity> findBySupervisionIdOrderByActivityDateDesc(Long supervisionId);
  List<FinalYearProjectSupervisionActivity> findByStatusOrderByActivityDateAsc(String status);
+ List<FinalYearProjectSupervisionActivity> findByStatusAndSupervisionAcademicSessionIdOrderByActivityDateAsc(String status,Long sessionId);
 }
