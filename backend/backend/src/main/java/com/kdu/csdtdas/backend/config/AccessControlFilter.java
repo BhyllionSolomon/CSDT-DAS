@@ -103,11 +103,6 @@ public class AccessControlFilter extends OncePerRequestFilter {
                 return;
             }
             String problem = checkUserBody(create, body, role);
-            String accessMode = finalYearProjectAccess.accessMode(auth.getName());
-            if (!"FULL".equals(accessMode) && !stagePathAllowed(accessMode, method, path)) {
-                problem = "your Final Year Project registration or payment clearance does not permit this area";
-            }
-
             if (problem != null) {
                 refuse(response, 403, "That change is not allowed here: " + problem + ".", user, role, ip, method, path, problem);
                 return;
@@ -132,6 +127,11 @@ public class AccessControlFilter extends OncePerRequestFilter {
                 }
             } else {
                 problem = studentPathProblem(method, path, ownId);
+            }
+
+            String accessMode = finalYearProjectAccess.accessMode(auth.getName());
+            if (!"FULL".equals(accessMode) && !stagePathAllowed(accessMode, method, path)) {
+                problem = "your Final Year Project registration or payment clearance does not permit this area";
             }
 
             String accessMode = finalYearProjectAccess.accessMode(auth.getName());
