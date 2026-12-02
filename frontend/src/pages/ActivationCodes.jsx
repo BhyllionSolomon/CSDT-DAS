@@ -6,6 +6,8 @@ import { getActivationStatus, issueActivationCodes } from '../services/activatio
 
 const msg = (err) => err.response?.data?.message || err.message
 const field = 'border theme-border rounded-lg px-3 py-2 text-sm'
+const hasRole = (user, ...roles) => (user?.roles?.length ? user.roles : [user?.role]).some(role => roles.includes(role))
+const supervisorRole = user => hasRole(user, 'LECTURER', 'ADJUNCT', 'LEVEL_ADVISER')
 
 function ActivationCodes() {
     const { user } = useAuth()
@@ -22,7 +24,7 @@ function ActivationCodes() {
     useEffect(() => {
         api.get('/programmes').then((r) => setProgrammes(r.data)).catch((e) => setError(msg(e)))
         api.get('/levels').then((r) => setLevels(r.data)).catch((e) => setError(msg(e)))
-        if (user?.role === 'LEVEL_ADVISER') {
+        if (hasRole(user, 'LEVEL_ADVISER')) {
             api.get('/advisers/my-assignments').then(({ data }) => {
                 const groups = Array.isArray(data) ? data : []
                 setAssignedGroups(groups)
@@ -36,7 +38,7 @@ function ActivationCodes() {
 
     useEffect(() => {
         setStatus(null); setResult(null)
-        if (['LECTURER', 'ADJUNCT'].includes(user?.role)) {
+        if (supervisorRole(user)) {
             api.get('/activation-codes/mine/status').then(({ data }) => setStatus(data)).catch((e) => setError(msg(e)))
             return
         }
@@ -88,7 +90,7 @@ function ActivationCodes() {
                 {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
 
                 <div className="card p-4 mb-6 flex gap-3 flex-wrap items-end">
-                    {['LECTURER', 'ADJUNCT'].includes(user?.role) ? (
+                    {supervisorRole(user) ? (
                         <div className="text-sm">
                             <label className="block font-medium mb-1">Your allocated project students</label>
                             <p className="theme-text-muted">Codes will be generated only for students assigned to you in the current academic session.</p>
@@ -156,7 +158,7 @@ function ActivationCodes() {
             {result && (
                 <div className="card overflow-hidden">
                     <div className="theme-sidebar text-white px-4 py-2 flex justify-between items-center gap-3 flex-wrap text-sm">
-                        <span className="font-semibold">{['LECTURER', 'ADJUNCT'].includes(user?.role) ? 'My allocated project students' : `${programme?.name} · ${level?.name}`} · {result.issued} new code(s)</span>
+                        <span className="font-semibold">{supervisorRole(user) ? 'My allocated project students' : `${programme?.name} · ${level?.name}`} · {result.issued} new code(s)</span>
                         <span className="no-print flex gap-2">
                             <button onClick={() => window.print()} className="flex items-center gap-1 bg-white/20 rounded-lg px-3 py-1"><Printer size={13} /> Print</button>
                             <button onClick={download} className="flex items-center gap-1 bg-white/20 rounded-lg px-3 py-1"><Download size={13} /> Download</button>
