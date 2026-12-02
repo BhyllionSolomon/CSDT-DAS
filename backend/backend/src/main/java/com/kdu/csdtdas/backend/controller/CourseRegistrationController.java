@@ -58,6 +58,18 @@ public class CourseRegistrationController {
                 .body(courseRegistrationMapper.toResponse(registration));
     }
 
+    public record QuickCourseRequest(String code, String title, Integer creditUnit, String semester) {}
+
+    @PostMapping("/student/{studentId}/quick-course")
+    public ResponseEntity<CourseResponse> createCourseForStudent(
+            @PathVariable Long studentId, @RequestBody QuickCourseRequest request
+    ) {
+        Course course = courseRegistrationService.createCourseForStudent(
+                studentId, request.code(), request.title(), request.creditUnit(), request.semester()
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(courseMapper.toResponse(course));
+    }
+
     @GetMapping("/student/{studentId}")
     public ResponseEntity<List<CourseRegistrationResponse>> getStudentRegistrations(
             @PathVariable Long studentId
