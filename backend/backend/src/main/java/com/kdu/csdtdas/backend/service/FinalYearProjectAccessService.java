@@ -214,6 +214,7 @@ public class FinalYearProjectAccessService {
 
     private boolean withinScope(User r,Student s,String role) {
         if("HOD".equals(role)||"ADMIN".equals(role)) return true;
+        if (s.getProgramme() == null || s.getLevel() == null) return false;
         boolean assigned = adviserAssignmentRepo.findActiveByUser(r.getId()).stream()
                 .anyMatch(a -> a.getProgramme().getId().equals(s.getProgramme().getId())
                         && a.getLevel() != null && a.getLevel().getId().equals(s.getLevel().getId()));
