@@ -28,7 +28,7 @@ export default function FinalYearProjectSupervisionHours() {
   finally{setBusy(null)}
  }
  return <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-6">
-  <header><p className="text-sm font-semibold text-indigo-600">CSDT-DAS / Final Year Project</p><h1 className="text-2xl font-bold mt-1">Supervision Hours & Performance</h1><p className="text-sm text-slate-600 mt-2">Each assigned student project has its own minimum target of 135 verified supervision hours. Hours cannot be transferred between students. Pending entries do not count until verified.</p></header>
+  <header><p className="text-sm font-semibold text-indigo-600">CSDT-DAS / Final Year Project</p><h1 className="text-2xl font-bold mt-1">Supervision Hours & Performance</h1><p className="text-sm text-slate-600 mt-2">Each assigned student project has its own minimum target of 135 verified supervision hours. Hours cannot be transferred between students. Pending entries do not count until verified. Log only time devoted to the individual project; do not duplicate a group meeting's full duration across several students.</p></header>
   {error&&<div role="alert" className="bg-red-50 text-red-700 p-3 rounded-lg text-sm">{error}</div>}
   {notice&&<div role="status" className="bg-green-50 text-green-700 p-3 rounded-lg text-sm">{notice}</div>}
   {dashboard&&<section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
