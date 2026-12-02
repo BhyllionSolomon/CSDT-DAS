@@ -46,6 +46,7 @@ function ManageLecturers() {
         const fullName = editForm.fullName.trim()
         const email = editForm.email.trim()
         if (fullName.length < 2) return setError('Enter the staff member’s full name.')
+        if (!editForm.roles?.length) return setError('At least one role must remain assigned to this account.')
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Enter a valid email address supplied by the staff member.')
         setError(null); setMessage(null); setBusy(true)
         try {
