@@ -31,6 +31,24 @@ export default function FinalYearProjectAccessReview() {
         } catch (e) { setError(e.response?.data?.message || 'Could not open the private evidence file.') }
     }
 
+    async function enrolAll() {
+        const candidates = [...eligible]
+        if (!candidates.length) return
+        setBusy('all'); setError(''); setNotice('')
+        let completed = 0
+        try {
+            for (const row of candidates) {
+                await api.post('/final-year-project/access/' + row.studentId + '/enrol')
+                completed += 1
+            }
+            await load()
+            setNotice(completed + ' student project record(s) enrolled. Students can now sign in and submit their evidence.')
+        } catch (e) {
+            await load()
+            setError((e.response?.data?.message || 'Bulk enrolment stopped.') + ' Successfully enrolled: ' + completed + ' of ' + candidates.length + '.')
+        } finally { setBusy(null) }
+    }
+
     async function enrol(id) {
         setBusy(id); setError(''); setNotice('')
         try {
@@ -58,10 +76,10 @@ export default function FinalYearProjectAccessReview() {
             {error && <div role="alert" className="bg-red-50 text-red-700 p-3 rounded-lg text-sm">{error}</div>}
             {notice && <div role="status" className="bg-green-50 text-green-700 p-3 rounded-lg text-sm">{notice}</div>}
             <section className="border rounded-xl p-4 space-y-3">
-                <h2 className="font-semibold">Students with an allocated supervisor not yet enrolled</h2>
+                <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Students with an allocated supervisor not yet enrolled</h2><p className="text-xs text-slate-500 mt-1">{eligible.length} eligible student(s) in your authorised scope</p></div>{eligible.length > 0 && <button disabled={busy !== null} onClick={enrolAll} className="rounded-lg bg-indigo-600 text-white px-3 py-2 text-sm disabled:opacity-50">{busy === 'all' ? 'Enrolling…' : 'Enrol all eligible students'}</button>}</div>
                 {eligible.map(row => <div key={row.studentId} className="flex flex-wrap items-center justify-between gap-3 border-b last:border-0 pb-2">
                     <div><p className="font-medium text-sm">{row.studentName}</p><p className="text-xs text-slate-500">{row.matricNumber} · {row.programme} · {row.level}</p></div>
-                    <button disabled={busy === row.studentId} onClick={() => enrol(row.studentId)} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">Enrol for Final Year Project</button>
+                    <button disabled={busy !== null} onClick={() => enrol(row.studentId)} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">Enrol for Final Year Project</button>
                 </div>)}
                 {!eligible.length && <p className="text-sm text-slate-500">No eligible un-enrolled project students in your assigned scope.</p>}
             </section>
