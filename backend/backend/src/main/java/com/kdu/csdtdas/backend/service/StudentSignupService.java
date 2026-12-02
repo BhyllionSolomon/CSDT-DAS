@@ -437,6 +437,36 @@ public class StudentSignupService {
         return new IssueResult(issued, had, accounts, out);
     }
 
+    /** Generate a one-time activation code for one student on the signed-in supervisor's allocation list. */
+    @Transactional
+    public IssuedCode issueForAssignedStudent(String actorUsername, Long supervisionId, String ip) {
+        User actor = userRepository.findByUsername(actorUsername).orElseThrow(() -> bad("User not found."));
+        com.kdu.csdtdas.backend.entity.ProjectSupervision allocation = supervisionRepository.findById(supervisionId)
+                .orElseThrow(() -> bad("Project allocation not found."));
+        if (!allocation.getSupervisor().getId().equals(actor.getId())) {
+            throw bad("You can only activate students assigned to you.");
+        }
+        Student student = allocation.getStudent();
+        if (!"ACTIVE".equalsIgnoreCase(student.getStatus())) throw bad("This student record is not active.");
+        if (linkedStudentIds().contains(student.getId())) throw bad("This student already has an activated account.");
+
+        String plain = newActivationCode();
+        StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElseGet(StudentActivationCode::new);
+        code.setStudent(student);
+        code.setCodeHash(hash("activation", student.getId(), plain));
+        code.setIssuedBy(actor.getUsername());
+        code.setIssuedAt(LocalDateTime.now());
+        code.setUsedAt(null);
+        code.setFailedAttempts(0);
+        code.setLockedUntil(null);
+        codeRepository.save(code);
+
+        audit.record(actor.getUsername(), String.valueOf(actor.getRole()).toUpperCase(), ip,
+                "SUPERVISOR_STUDENT_ACTIVATION_CODE_ISSUED", "activation code issued for allocated student " + student.getMatricNumber());
+        return new IssuedCode(student.getMatricNumber(), student.getFullName(),
+                plain.substring(0, 4) + "-" + plain.substring(4));
+    }
+
     @Transactional(readOnly = true)
     public Status statusForSupervisor(String actorUsername) {
         User actor = userRepository.findByUsername(actorUsername).orElseThrow(() -> bad("User not found."));

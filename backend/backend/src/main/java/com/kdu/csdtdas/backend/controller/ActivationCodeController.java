@@ -32,6 +32,13 @@ public class ActivationCodeController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
     }
 
+    @PostMapping("/mine/{supervisionId}/issue")
+    public ResponseEntity<StudentSignupService.IssuedCode> issueForAssignedStudent(
+            @PathVariable Long supervisionId, Authentication a, HttpServletRequest request) {
+        StudentSignupService.IssuedCode result = service.issueForAssignedStudent(name(a), supervisionId, ClientIp.of(request));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
+    }
+
     @GetMapping("/status")
     public StudentSignupService.Status status(@RequestParam Long programmeId, @RequestParam Long levelId, Authentication a) {
         return service.status(name(a), programmeId, levelId);

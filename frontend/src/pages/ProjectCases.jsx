@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import api from '../services/api'
 import ProjectStudentChat from '../components/ProjectStudentChat'
 import { getCases, errorOf, OUTCOME_LABEL, OUTCOME_TONE } from '../services/projectSuiteService'
 import { Donut } from '../components/ProjectCharts'
@@ -23,6 +24,7 @@ function ProjectCases() {
     const [query, setQuery] = useState('')
     const [error, setError] = useState(null)
     const [selectedStudent, setSelectedStudent] = useState(null)
+    const [activation, setActivation] = useState({})
 
     useEffect(() => {
         getAllSessions().then(rows => { setSessions(rows || []); const current = currentSessionOf(rows || []); if (current) setSessionId(String(current.id)) }).catch(e => setError(errorOf(e)))
@@ -40,6 +42,17 @@ function ProjectCases() {
     }, [cases])
 
     const shown = (cases || []).filter((c) => !query.trim() || `${c.student} ${c.matric}`.toLowerCase().includes(query.trim().toLowerCase()))
+
+    async function activateStudent(student) {
+        if (!window.confirm(`Generate an activation code for ${student.student}? This replaces any earlier unused code for this student.`)) return
+        setActivation(current => ({ ...current, [student.id]: { busy: true } }))
+        try {
+            const { data } = await api.post(`/activation-codes/mine/${student.id}/issue`)
+            setActivation(current => ({ ...current, [student.id]: { code: data.code } }))
+        } catch (e) {
+            setActivation(current => ({ ...current, [student.id]: { error: errorOf(e) } }))
+        }
+    }
 
     return (
         <div className="max-w-5xl">
@@ -102,7 +115,12 @@ function ProjectCases() {
                                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t theme-border pt-3">
                                     <Link to={`/project-cases/${c.id}?tab=meetings`} className="border theme-border rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-80">Meetings ({c.meetings})</Link>
                                     {c.latestOutcome === 'NONE' && <Link to={`/project-cases/${c.id}?tab=presentations`} className="border border-amber-300 text-amber-700 rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-80">Not Scheduled</Link>}
-                                    {!canViewAll || !all ? <button type="button" onClick={() => setSelectedStudent(c)} className="rounded-lg px-3 py-1.5 text-xs font-semibold accent-gradient text-white">Send Message</button> : <span className="text-xs theme-text-muted">Department oversight view</span>}
+                                    {!canViewAll || !all ? <>
+                                        <button type="button" onClick={() => setSelectedStudent(c)} className="rounded-lg px-3 py-1.5 text-xs font-semibold accent-gradient text-white">Send Message</button>
+                                        {c.studentUserId ? <span className="text-xs text-green-700 font-semibold">Account activated</span> : <button type="button" disabled={activation[c.id]?.busy} onClick={() => activateStudent(c)} className="border theme-border rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50">{activation[c.id]?.busy ? 'Generating…' : 'Activate Student'}</button>}
+                                    </> : <span className="text-xs theme-text-muted">Department oversight view</span>}
+                                    {activation[c.id]?.code && <div className="w-full mt-2 rounded-lg bg-green-50 text-green-800 px-3 py-2 text-sm flex flex-wrap items-center gap-2"><span>Activation code for {c.student}: <strong className="font-mono tracking-wider">{activation[c.id].code}</strong></span><button type="button" onClick={() => navigator.clipboard.writeText(activation[c.id].code)} className="underline font-semibold">Copy code</button></div>}
+                                    {activation[c.id]?.error && <p className="w-full mt-1 text-xs text-red-600">{activation[c.id].error}</p>}
                                 </div>
                             </div>
                         ))}
