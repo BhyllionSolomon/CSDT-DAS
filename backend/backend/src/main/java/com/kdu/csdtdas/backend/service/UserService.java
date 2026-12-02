@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.LinkedHashSet;
 
 @Service
 @Transactional
@@ -90,6 +92,7 @@ public class UserService {
         user.setFullName(fullName);
         user.setEmail(email);
         user.setRole(cleanRole);
+        user.setRoles(Set.of(cleanRole));
         user.setActive(true);
 
         if (programmeId != null) {
@@ -180,6 +183,12 @@ public class UserService {
         return userRepository.save(existing);
     }
 
+    public User update(Long id, String fullName, String email, String role, Set<String> roles, Boolean active, Long programmeId) {
+        User existing = update(id, fullName, email, role, active, programmeId);
+        if (roles != null && !roles.isEmpty()) { existing.setRoles(roles); if (!roles.contains(existing.getRole())) existing.setRole(roles.iterator().next()); }
+        return userRepository.save(existing);
+    }
+
     /**
      * Promotes an EXISTING lecturer/adjunct account to Level Adviser for a
      * given programme + level, instead of creating a duplicate account. The
@@ -189,9 +198,7 @@ public class UserService {
 
         User user = getById(userId);
 
-        if (!"LECTURER".equalsIgnoreCase(user.getRole())
-                && !"ADJUNCT".equalsIgnoreCase(user.getRole())
-                && !"LEVEL_ADVISER".equalsIgnoreCase(user.getRole())) {
+        if (user.getRoles().stream().noneMatch(role -> List.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER").contains(role))) {
             throw new IllegalArgumentException(
                     "Only an existing lecturer or adjunct account can be assigned as a Level Adviser."
             );
@@ -207,7 +214,9 @@ public class UserService {
         Level level = levelRepository.findById(levelId)
                 .orElseThrow(() -> new IllegalArgumentException("Level not found."));
 
-        user.setRole("LEVEL_ADVISER");
+        Set<String> assigned = new LinkedHashSet<>(user.getRoles());
+        assigned.add("LEVEL_ADVISER");
+        user.setRoles(assigned);
         user.setProgramme(programme);
         user.setLevel(level);
 
@@ -218,7 +227,7 @@ public class UserService {
     public List<User> searchLecturersByName(String query) {
         String q = query == null ? "" : query.trim().toLowerCase();
         return userRepository.findAll().stream()
-                .filter(u -> "LECTURER".equalsIgnoreCase(u.getRole()) || "ADJUNCT".equalsIgnoreCase(u.getRole()))
+                .filter(u -> u.getRoles().stream().anyMatch(role -> "LECTURER".equalsIgnoreCase(role) || "ADJUNCT".equalsIgnoreCase(role)))
                 .filter(u -> q.isEmpty() || u.getFullName().toLowerCase().contains(q))
                 .toList();
     }
@@ -229,8 +238,7 @@ public class UserService {
      */
     public void delete(Long id) {
         User user = getById(id);
-        String role = user.getRole() == null ? "" : user.getRole().toUpperCase();
-        if (!List.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER").contains(role)) {
+        if (user.getRoles().stream().noneMatch(role -> List.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER").contains(role))) {
             throw new IllegalArgumentException("Only lecturer accounts can be removed here.");
         }
         user.setActive(false);
@@ -253,7 +261,7 @@ public class UserService {
             throw new IllegalArgumentException("Invalid username or password.");
         }
 
-        return jwtUtil.generateToken(user.getUsername(), user.getRole());
+        return jwtUtil.generateToken(user.getUsername(), user.getRole(), user.getRoles());
     }
 
     private User findUserByLoginIdentifier(String identifier) {

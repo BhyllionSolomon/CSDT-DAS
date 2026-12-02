@@ -3,6 +3,8 @@ package com.kdu.csdtdas.backend.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "users")
@@ -30,6 +32,11 @@ public class User {
 
     @Column(nullable = false, length = 30)
     private String role;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "role", nullable = false, length = 50)
+    private Set<String> roles = new LinkedHashSet<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "programme_id")
@@ -61,6 +68,7 @@ public class User {
         createdAt = now;
         updatedAt = now;
         if (active == null) active = true;
+        if (roles.isEmpty() && role != null) roles.add(role.toUpperCase());
     }
 
     @PreUpdate
@@ -82,6 +90,8 @@ public class User {
     public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
+    public Set<String> getRoles() { return roles.isEmpty() && role != null ? Set.of(role.toUpperCase()) : new LinkedHashSet<>(roles); }
+    public void setRoles(Set<String> roles) { this.roles = new LinkedHashSet<>(); if (roles != null) roles.stream().filter(r -> r != null && !r.isBlank()).map(r -> r.trim().toUpperCase()).forEach(this.roles::add); }
     public Programme getProgramme() { return programme; }
     public void setProgramme(Programme programme) { this.programme = programme; }
     public Level getLevel() { return level; }

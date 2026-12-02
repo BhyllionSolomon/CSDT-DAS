@@ -1,5 +1,7 @@
 package com.kdu.csdtdas.backend.dto;
 
+import java.util.Set;
+
 public class UserRequest {
 
     private String username;
@@ -8,6 +10,7 @@ public class UserRequest {
     private String email;
     private String phoneNumber;
     private String role;
+    private Set<String> roles;
     private Boolean active;
     private Long programmeId;
     private Long levelId;
@@ -27,6 +30,8 @@ public class UserRequest {
     public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
+    public Set<String> getRoles() { return roles; }
+    public void setRoles(Set<String> roles) { this.roles = roles; }
     public Boolean getActive() { return active; }
     public void setActive(Boolean active) { this.active = active; }
     public Long getProgrammeId() { return programmeId; }

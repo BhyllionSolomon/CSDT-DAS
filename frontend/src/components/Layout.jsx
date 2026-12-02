@@ -5,7 +5,7 @@ import {
     ClipboardCheck, FlaskConical, Wallet, MessageSquare, FileSpreadsheet,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { getGroupsForRole, GROUP_ICONS, LAB_ROLES } from '../navConfig'
+import { getGroupsForRoles, GROUP_ICONS, LAB_ROLES } from '../navConfig'
 import { getMyClearance } from '../services/clearanceService'
 import { getUnreadCoordinatorMessages } from '../services/projectSuiteService'
 import api from '../services/api'
@@ -109,7 +109,7 @@ function Sidebar({ groups, locked, user, isLab, logout, onNavigate }) {
                     <div className="w-9 h-9 rounded-full accent-gradient flex items-center justify-center text-xs font-bold shrink-0">{initials}</div>
                     <div className="min-w-0">
                         <p className="text-sm font-medium truncate">{user?.fullName}</p>
-                        <p className="text-xs text-white/40">{user?.role}</p>
+                        <p className="text-xs text-white/40">{(user?.roles?.length ? user.roles : [user?.role]).join(' · ')}</p>
                         <NavLink to="/my-account" onClick={onNavigate} className="text-xs text-white/60 hover:text-white underline">My Account</NavLink>
                     </div>
                 </div>
@@ -134,15 +134,18 @@ function Layout() {
     const dismissedMessageIds = useRef(new Set())
     const initialMessageLoad = useRef(true)
 
-    const baseGroups = getGroupsForRole(user?.role)
-    const isLab = LAB_ROLES.includes(user?.role)
+    const assignedRoles = user?.roles?.length ? user.roles : [user?.role]
+    const hasRole = (...roles) => roles.some(role => assignedRoles.includes(role))
+    const baseGroups = getGroupsForRoles(assignedRoles)
+    const isLab = assignedRoles.some(role => LAB_ROLES.includes(role)) && !hasRole('LECTURER', 'ADJUNCT', 'LEVEL_ADVISER', 'HOD', 'ADMIN')
+    const quickRole = ['ADMIN', 'HOD', 'LECTURER', 'ADJUNCT', 'LEVEL_ADVISER', 'LAB_OFFICER', 'TECHNICAL_STAFF'].find(role => assignedRoles.includes(role)) || user?.role
     const projectOnly = user?.role === 'STUDENT' && finalYearProjectAccess?.accessMode === 'PROJECT_ONLY'
     const registrationOnly = user?.role === 'STUDENT' && finalYearProjectAccess?.accessMode === 'REGISTRATION_ONLY'
     const quick = projectOnly
         ? [['/my-project', 'Project', Home], ['/my-project-supervisor', 'Supervisor', UserCheck], ['/final-year-project-journal', 'Journal', FileSpreadsheet], ['/project-survey', 'Integrity', ClipboardCheck]]
         : registrationOnly
             ? [['/final-year-project-registration', 'Status', ClipboardCheck]]
-            : QUICK[user?.role] || [['/', 'Home', Home]]
+            : QUICK[quickRole] || [['/', 'Home', Home]]
 
     useEffect(() => { setDrawer(false) }, [location.pathname])
 

@@ -69,6 +69,7 @@ public class UserController {
                 request.getFullName(),
                 request.getEmail(),
                 request.getRole(),
+                request.getRoles(),
                 request.getActive(),
                 request.getProgrammeId()
         );

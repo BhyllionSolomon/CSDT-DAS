@@ -10,25 +10,16 @@ import LabDashboard from './LabDashboard'
 function RoleDashboard() {
     const { user } = useAuth()
 
+    const roles = user?.roles?.length ? user.roles : [user?.role]
+    const has = (...values) => values.some(value => roles.includes(value))
     let page
-    switch (user.role) {
-        case 'LEVEL_ADVISER':
-            page = <AdviserDashboard />
-            break
-        case 'LECTURER':
-        case 'ADJUNCT':
-            page = <LecturerDashboard />
-            break
-        case 'STUDENT':
-            page = <StudentDashboard />
-            break
-        case 'LAB_OFFICER':
-        case 'TECHNICAL_STAFF':
-            page = <LabDashboard />
-            break
-        default:
-            page = <Dashboard />
-    }
+    if (has('HOD', 'ADMIN')) page = <Dashboard />
+    else if (has('LECTURER', 'ADJUNCT')) page = <LecturerDashboard />
+    else if (has('LEVEL_ADVISER')) page = <AdviserDashboard />
+    else if (has('STUDENT')) page = <StudentDashboard />
+    else if (has('LAB_OFFICER', 'TECHNICAL_STAFF')) page = <LabDashboard />
+    else page = <Dashboard />
+
 
     return (
         <>

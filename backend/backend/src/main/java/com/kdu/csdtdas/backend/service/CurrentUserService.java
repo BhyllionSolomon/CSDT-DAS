@@ -8,6 +8,7 @@ import com.kdu.csdtdas.backend.repository.UserRepository;
 import com.kdu.csdtdas.backend.repository.StaffProfileRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -35,7 +36,8 @@ public class CurrentUserService {
         r.setFullName(user.getFullName());
         r.setEmail(user.getEmail());
         r.setRole(user.getRole());
-        boolean hodOrAdmin = "HOD".equalsIgnoreCase(user.getRole()) || "ADMIN".equalsIgnoreCase(user.getRole());
+        r.setRoles(user.getRoles());
+        boolean hodOrAdmin = user.getRoles().stream().anyMatch(role -> "HOD".equalsIgnoreCase(role) || "ADMIN".equalsIgnoreCase(role));
         var staffProfile = profileRepository.findByUserId(user.getId()).orElse(null);
         boolean projectCoordinator = staffProfile != null && staffProfile.isProjectCoordinator();
         boolean assistantCoordinator = staffProfile != null && staffProfile.isAssistantCoordinator();
@@ -68,8 +70,7 @@ public class CurrentUserService {
             }
         }
 
-        String role = user.getRole() == null ? "" : user.getRole().toUpperCase();
-        boolean privileged = role.equals("HOD") || role.equals("ADMIN") || role.equals("LEVEL_ADVISER");
+        boolean privileged = user.getRoles().stream().anyMatch(role -> List.of("HOD", "ADMIN", "LEVEL_ADVISER").contains(role));
         r.setAssigned(privileged || !allocationRepository.findByLecturerId(user.getId()).isEmpty());
 
         return r;
