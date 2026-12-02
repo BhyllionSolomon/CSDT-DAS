@@ -14,6 +14,9 @@ export const setOutcome = (presentationId, body) => data(api.put(`/project-suite
 export const addFeedback = (presentationId, body) => data(api.post(`/project-suite/presentations/${presentationId}/feedback`, body))
 
 export const getMyProject = () => data(api.get('/project-suite/mine'))
+export const getMyStudentProjectThread = (sessionId) => data(api.get('/project-suite/student-messages/mine', { params: { sessionId } }))
+export const getStudentProjectThread = (sessionId, studentUserId) => data(api.get(`/project-suite/student-messages/${studentUserId}`, { params: { sessionId } }))
+export const sendStudentProjectMessage = (body) => data(api.post('/project-suite/student-messages', body))
 export const getCoordinatorAccess = () => data(api.get('/project-suite/coordinator-access'))
 export const getCoordinatorDashboard = (sessionId) => data(api.get('/project-suite/coordinator-dashboard', { params: { sessionId } }))
 export const getUnreadCoordinatorMessages = () => data(api.get('/project-suite/messages/unread'))
