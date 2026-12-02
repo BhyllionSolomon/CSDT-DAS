@@ -13,6 +13,9 @@ public class CurrentUserResponse {
     private Long levelId;
     private String levelName;
     private boolean assigned;
+    private boolean projectCoordinator;
+    private boolean assistantCoordinator;
+    private boolean departmentProjectOversight;
 
     public CurrentUserResponse() {}
     public Long getId() { return id; }
@@ -37,6 +40,12 @@ public class CurrentUserResponse {
     public void setLevelId(Long levelId) { this.levelId = levelId; }
     public String getLevelName() { return levelName; }
     public void setLevelName(String levelName) { this.levelName = levelName; }
+    public boolean isProjectCoordinator() { return projectCoordinator; }
+    public void setProjectCoordinator(boolean value) { projectCoordinator = value; }
+    public boolean isAssistantCoordinator() { return assistantCoordinator; }
+    public void setAssistantCoordinator(boolean value) { assistantCoordinator = value; }
+    public boolean isDepartmentProjectOversight() { return departmentProjectOversight; }
+    public void setDepartmentProjectOversight(boolean value) { departmentProjectOversight = value; }
     public boolean isAssigned() { return assigned; }
     public void setAssigned(boolean assigned) { this.assigned = assigned; }
 }

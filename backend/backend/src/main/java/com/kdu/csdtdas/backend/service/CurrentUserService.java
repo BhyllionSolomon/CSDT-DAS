@@ -5,6 +5,7 @@ import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.CourseAllocationRepository;
 import com.kdu.csdtdas.backend.repository.UserRepository;
+import com.kdu.csdtdas.backend.repository.StaffProfileRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,10 +15,13 @@ public class CurrentUserService {
 
     private final UserRepository userRepository;
     private final CourseAllocationRepository allocationRepository;
+    private final StaffProfileRepository profileRepository;
 
-    public CurrentUserService(UserRepository userRepository, CourseAllocationRepository allocationRepository) {
+    public CurrentUserService(UserRepository userRepository, CourseAllocationRepository allocationRepository,
+            StaffProfileRepository profileRepository) {
         this.userRepository = userRepository;
         this.allocationRepository = allocationRepository;
+        this.profileRepository = profileRepository;
     }
 
     public CurrentUserResponse build(String username) {
@@ -31,6 +35,13 @@ public class CurrentUserService {
         r.setFullName(user.getFullName());
         r.setEmail(user.getEmail());
         r.setRole(user.getRole());
+        boolean hodOrAdmin = "HOD".equalsIgnoreCase(user.getRole()) || "ADMIN".equalsIgnoreCase(user.getRole());
+        var staffProfile = profileRepository.findByUserId(user.getId()).orElse(null);
+        boolean projectCoordinator = staffProfile != null && staffProfile.isProjectCoordinator();
+        boolean assistantCoordinator = staffProfile != null && staffProfile.isAssistantCoordinator();
+        r.setProjectCoordinator(projectCoordinator);
+        r.setAssistantCoordinator(assistantCoordinator);
+        r.setDepartmentProjectOversight(hodOrAdmin || projectCoordinator || assistantCoordinator);
 
         if (user.getProgramme() != null) {
             r.setProgrammeId(user.getProgramme().getId());

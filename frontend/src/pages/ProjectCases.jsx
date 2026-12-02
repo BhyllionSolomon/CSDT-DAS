@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import ProjectStudentChat from '../components/ProjectStudentChat'
 import { getCases, errorOf, OUTCOME_LABEL, OUTCOME_TONE } from '../services/projectSuiteService'
 import { Donut } from '../components/ProjectCharts'
 import { getAllSessions } from '../services/sessionService'
@@ -12,12 +14,15 @@ const SEVERITY = {
 }
 
 function ProjectCases() {
-    const [all, setAll] = useState(true)
+    const { user } = useAuth()
+    const canViewAll = Boolean(user?.departmentProjectOversight)
+    const [all, setAll] = useState(false)
     const [sessions, setSessions] = useState([])
     const [sessionId, setSessionId] = useState('')
     const [cases, setCases] = useState(null)
     const [query, setQuery] = useState('')
     const [error, setError] = useState(null)
+    const [selectedStudent, setSelectedStudent] = useState(null)
 
     useEffect(() => {
         getAllSessions().then(rows => { setSessions(rows || []); const current = currentSessionOf(rows || []); if (current) setSessionId(String(current.id)) }).catch(e => setError(errorOf(e)))
@@ -26,8 +31,8 @@ function ProjectCases() {
     useEffect(() => {
         if (!sessionId) return
         setCases(null); setError(null)
-        getCases(Number(sessionId), all).then(setCases).catch((e) => setError(errorOf(e)))
-    }, [all, sessionId])
+        getCases(Number(sessionId), canViewAll && all).then(setCases).catch((e) => setError(errorOf(e)))
+    }, [all, canViewAll, sessionId])
 
     const counts = useMemo(() => {
         const list = cases || []
@@ -38,9 +43,9 @@ function ProjectCases() {
 
     return (
         <div className="max-w-5xl">
-            <h2 className="text-2xl font-bold mb-2">All Project Cases</h2>
+            <h2 className="text-2xl font-bold mb-2">{canViewAll && all ? 'All Project Cases' : 'My Project Students'}</h2>
             <p className="theme-text-muted text-sm mb-6">
-                The final-year students you supervise: their progress, your meetings with them, and anyone who needs attention.
+                {canViewAll && all ? 'Department-wide project progress, meetings and students requiring attention.' : 'Only the final-year students assigned to you: their progress, meetings and follow-up.'}
             </p>
 
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
@@ -48,7 +53,7 @@ function ProjectCases() {
             <div className="card p-4 mb-6 flex gap-4 flex-wrap items-center">
                 <label className="text-sm">Academic session<select value={sessionId} onChange={e => setSessionId(e.target.value)} className="block border theme-border rounded-lg px-3 py-2 mt-1">{sessions.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
                 <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name or matric number" className="border theme-border rounded-lg px-3 py-2 text-sm w-64" />
-                <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Show every student (H.O.D. and coordinators)</label>
+                {canViewAll && <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Show every student</label>}
             </div>
 
             {!cases && !error && <p className="theme-text-muted">Loading…</p>}
@@ -70,7 +75,8 @@ function ProjectCases() {
 
                     <div className="grid md:grid-cols-2 gap-4">
                         {shown.map((c) => (
-                            <Link key={c.id} to={`/project-cases/${c.id}`} className="card card-hover p-4 block">
+                            <div key={c.id} className="card card-hover p-4 block">
+                                <Link to={`/project-cases/${c.id}`} className="block">
                                 <div className="flex justify-between gap-3 items-start">
                                     <div className="min-w-0">
                                         <p className="font-semibold truncate">{c.student}</p>
@@ -87,16 +93,22 @@ function ProjectCases() {
                                 </div>
 
                                 <div className="flex gap-2 flex-wrap mt-3 text-xs">
-                                    <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">{c.meetings} meeting(s)</span>
+                                    
                                     {c.missed > 0 && <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700">{c.missed} missed</span>}
                                     <span className={`px-2 py-0.5 rounded-full ${OUTCOME_TONE[c.latestOutcome]}`}>{OUTCOME_LABEL[c.latestOutcome]}</span>
                                 </div>
                                 {c.alerts.length > 0 && <p className="text-xs text-amber-700 mt-2">{c.alerts[0]}</p>}
-                            </Link>
+                                </Link>
+                                <div className="mt-3 flex items-center justify-between gap-2 border-t theme-border pt-3">
+                                    <span className="text-xs theme-text-muted">{c.meetings} meeting(s)</span>
+                                    {!canViewAll || !all ? (c.studentUserId ? <button type="button" onClick={() => setSelectedStudent(c)} className="rounded-lg px-3 py-1.5 text-xs font-semibold accent-gradient text-white">Message student</button> : <span className="text-xs theme-text-muted">Messaging available after student account activation</span>) : <span className="text-xs theme-text-muted">Department oversight view</span>}
+                                </div>
+                            </div>
                         ))}
                     </div>
                 </>
             )}
+            {selectedStudent && <ProjectStudentChat sessionId={Number(sessionId)} studentUserId={selectedStudent.studentUserId} onClose={() => setSelectedStudent(null)} />}
         </div>
     )
 }

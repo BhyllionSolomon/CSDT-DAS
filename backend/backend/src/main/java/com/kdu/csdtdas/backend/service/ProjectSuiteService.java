@@ -73,11 +73,11 @@ public class ProjectSuiteService {
                                 String checkedOn, Integer diligence, Integer communication, Integer initiative, Integer conduct, String comment) {}
     public record FeedbackDto(String assessor, String comments) {}
     public record PresentationDto(Long id, int round, String scheduledAt, String venue, String outcome, String outcomeNote, List<FeedbackDto> feedback) {}
-    public record Summary(Long id, String student, String matric, String programme, String classification, int stagesDone, int stagesTotal,
+    public record Summary(Long id, Long studentUserId, String student, String matric, String programme, String classification, int stagesDone, int stagesTotal,
                           int meetings, int missed, String lastMeeting, String latestOutcome, String severity, List<String> alerts) {}
     public record CaseView(Summary summary, String supervisor, String session, List<StageDto> stages, List<MeetingDto> meetings,
                            AssessmentDto assessment, List<PresentationDto> presentations, boolean canCoordinate) {}
-    public record StudentView(boolean assigned, String supervisor, String session, List<StageDto> stages,
+    public record StudentView(boolean assigned, Long sessionId, String supervisor, String session, List<StageDto> stages,
                               List<MeetingDto> meetings, List<PresentationDto> presentations) {}
 
     public record StageRequest(String stage, String status, String note) {}
@@ -356,9 +356,9 @@ public class ProjectSuiteService {
     public StudentView mine(String username) {
         Student student = studentOf(username);
         ProjectSupervision p = latestSupervision(student);
-        if (p == null) return new StudentView(false, null, null, List.of(), List.of(), List.of());
+        if (p == null) return new StudentView(false, null, null, null, List.of(), List.of(), List.of());
 
-        return new StudentView(true, p.getSupervisor().getFullName(), p.getAcademicSession().getName(),
+        return new StudentView(true, p.getAcademicSession().getId(), p.getSupervisor().getFullName(), p.getAcademicSession().getName(),
                 stageDtos(stageRepository.findBySupervisionId(p.getId())),
                 meetingDtos(meetingRepository.findBySupervisionIdOrderByMeetingDateDesc(p.getId())),
                 presentationDtos(presentationRepository.findBySupervisionIdOrderByRoundNoAsc(p.getId())));
@@ -531,7 +531,7 @@ public class ProjectSuiteService {
         int done = (int) stages.stream().filter(s -> s.getStatus().equals("APPROVED")).count();
         Student s = p.getStudent();
 
-        return new Summary(p.getId(), s.getFullName(), s.getMatricNumber(), s.getProgramme() != null ? s.getProgramme().getName() : "",
+        return new Summary(p.getId(), s.getUser() == null ? null : s.getUser().getId(), s.getFullName(), s.getMatricNumber(), s.getProgramme() != null ? s.getProgramme().getName() : "",
                 classLabel(p.getClassification()), done, STAGES.size(), meetings.size(), missed, last == null ? null : last.toString(),
                 latest == null ? "NONE" : latest.getOutcome(), severity, alerts);
     }
