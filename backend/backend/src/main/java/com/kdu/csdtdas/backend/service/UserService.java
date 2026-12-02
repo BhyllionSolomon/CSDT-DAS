@@ -229,7 +229,7 @@ public class UserService {
     public List<User> searchLecturersByName(String query) {
         String q = query == null ? "" : query.trim().toLowerCase();
         return userRepository.findAll().stream()
-                .filter(u -> "LECTURER".equalsIgnoreCase(u.getRole()) || "ADJUNCT".equalsIgnoreCase(u.getRole()))
+                .filter(u -> u.getRoles().stream().anyMatch(role -> "LECTURER".equalsIgnoreCase(role) || "ADJUNCT".equalsIgnoreCase(role)))
                 .filter(u -> q.isEmpty() || u.getFullName().toLowerCase().contains(q))
                 .toList();
     }
@@ -240,8 +240,7 @@ public class UserService {
      */
     public void delete(Long id) {
         User user = getById(id);
-        String role = user.getRole() == null ? "" : user.getRole().toUpperCase();
-        if (!List.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER").contains(role)) {
+        if (user.getRoles().stream().noneMatch(role -> List.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER").contains(role))) {
             throw new IllegalArgumentException("Only lecturer accounts can be removed here.");
         }
         user.setActive(false);
