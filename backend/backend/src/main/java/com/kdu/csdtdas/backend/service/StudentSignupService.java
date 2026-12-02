@@ -7,6 +7,7 @@ import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.entity.StudentActivationCode;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
+import com.kdu.csdtdas.backend.repository.LevelRepository;
 import com.kdu.csdtdas.backend.repository.PendingSignupRepository;
 import com.kdu.csdtdas.backend.repository.StudentActivationCodeRepository;
 import com.kdu.csdtdas.backend.repository.StudentRepository;
@@ -69,6 +70,7 @@ public class StudentSignupService {
     private final StudentActivationCodeRepository codeRepository;
     private final PendingSignupRepository pendingRepository;
     private final AdviserAssignmentRepository adviserAssignments;
+    private final LevelRepository levelRepository;
     private final PasswordEncoder passwordEncoder;
     private final MailService mail;
     private final JwtUtil jwtUtil;
@@ -82,6 +84,7 @@ public class StudentSignupService {
             StudentActivationCodeRepository codeRepository,
             PendingSignupRepository pendingRepository,
             AdviserAssignmentRepository adviserAssignments,
+            LevelRepository levelRepository,
             PasswordEncoder passwordEncoder,
             MailService mail,
             JwtUtil jwtUtil,
@@ -93,6 +96,7 @@ public class StudentSignupService {
         this.codeRepository = codeRepository;
         this.pendingRepository = pendingRepository;
         this.adviserAssignments = adviserAssignments;
+        this.levelRepository = levelRepository;
         this.passwordEncoder = passwordEncoder;
         this.mail = mail;
         this.jwtUtil = jwtUtil;
@@ -417,6 +421,11 @@ public class StudentSignupService {
     private User requireIssuer(String username, Long programmeId, Long levelId) {
         User actor = userRepository.findByUsername(username).orElseThrow(() -> bad("User not found."));
         if (programmeId == null || levelId == null) throw bad("Choose a programme and a level.");
+        com.kdu.csdtdas.backend.entity.Level selectedLevel = levelRepository.findById(levelId)
+                .orElseThrow(() -> bad("Level not found."));
+        if (!"400".equalsIgnoreCase(selectedLevel.getCode())) {
+            throw bad("FYP activation codes are currently issued to 400 Level students only.");
+        }
 
         String role = String.valueOf(actor.getRole()).toUpperCase();
         if (role.equals("HOD") || role.equals("ADMIN")) return actor;
