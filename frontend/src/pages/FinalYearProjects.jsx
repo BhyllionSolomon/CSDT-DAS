@@ -4,7 +4,7 @@ import { getAllSessions } from '../services/sessionService'
 import { currentSessionOf } from '../utils/registrationHelpers'
 import { DESIGNATIONS, designationLabel } from '../utils/projects'
 import {
-    getStaff, saveStaff, getAssignments, getLatestDraft, createDraft, moveDraftItem, publishDraft, reassignAssignment,
+    getStaff, saveStaff, getAssignments, getAllAssignments, getLatestDraft, createDraft, moveDraftItem, publishDraft, reassignAssignment,
 } from '../services/projectService'
 
 const msg = (err) => err.response?.data?.message || err.message
@@ -40,20 +40,14 @@ export default function FinalYearProjects() {
     }, [])
 
     const refresh = useCallback(async () => {
-        const [s, a, latest, sessionAllocations] = await Promise.all([
-            getStaff(), getAssignments(sessionId), getLatestDraft(sessionId),
-            Promise.all(sessions.map(async session => ({
-                session,
-                rows: await getAssignments(String(session.id)),
-            }))),
+        const [s, a, latest, allRows] = await Promise.all([
+            getStaff(), getAssignments(sessionId), getLatestDraft(sessionId), getAllAssignments(),
         ])
         // API responses are normalised before rendering so an empty or unexpected
         // response cannot cause .filter/.map crashes in the allocation screen.
         setStaff(Array.isArray(s) ? s : [])
         setAssignments(Array.isArray(a) ? a : [])
-        setAllAssignments(sessionAllocations.flatMap(({ session, rows }) =>
-            (Array.isArray(rows) ? rows : []).map(row => ({ ...row, academicSessionName: session.name, academicSessionId: session.id }))
-        ))
+        setAllAssignments(Array.isArray(allRows) ? allRows : [])
         setDraft(latest && typeof latest === 'object' ? {
             ...latest,
             items: Array.isArray(latest.items) ? latest.items : [],
