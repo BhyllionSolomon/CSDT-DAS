@@ -181,6 +181,7 @@ export const studentGroups = [
             { to: '/my-project-supervisor', label: 'My Project Supervisor' },
             { to: '/my-project', label: 'My Project' },
             { to: '/final-year-project-registration', label: 'Final Year Project Registration' },
+            { to: '/final-year-project-journal', label: 'Project Journal & Study Time' },
             { to: '/project-survey', label: 'Project Integrity Form' },
             { to: '/rate-lecturers', label: 'Rate My Lecturers' },
         ] },
