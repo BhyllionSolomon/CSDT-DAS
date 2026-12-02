@@ -6,7 +6,7 @@ import {
     getCoordinatorAccess, getCoordinatorDashboard, getCoordinatorConversation,
     sendCoordinatorMessage, errorOf,
 } from '../services/projectSuiteService'
-import { Donut, HBars } from '../components/ProjectCharts'
+import { Donut, HBars, TrendLine } from '../components/ProjectCharts'
 
 const field = 'border theme-border rounded-lg px-3 py-2 text-sm'
 const stamp = (v) => v ? new Date(v).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—'
@@ -202,6 +202,10 @@ export default function ProjectCoordinatorDashboard() {
                             <div><h4 className="text-sm font-semibold mb-2">Student attendance at recorded meetings</h4><HBars suffix="%" max={100} data={data.supervisors.filter(s=>s.meetings>0).map(s=>({label:s.supervisor,value:s.attendancePercent}))}/></div>
                             <div><h4 className="text-sm font-semibold mb-2">Approved project-stage progress</h4><HBars suffix="%" max={100} data={data.supervisors.map(s=>({label:s.supervisor,value:s.progressPercent}))}/></div>
                         </div>
+                    </details>
+                    <details className="border theme-border rounded-lg p-3">
+                        <summary className="font-semibold cursor-pointer">Interactive activity trend graph · month by month</summary>
+                        <div className="pt-4"><TrendLine data={data.activityTrend || []} series={[{key:'meetings',label:'Meetings recorded',color:'#3b82f6'},{key:'attended',label:'Attended',color:'#16a34a'},{key:'missed',label:'Missed',color:'#ef4444'}]}/><p className="text-xs theme-text-muted mt-2">The trend uses the recorded meeting dates in the selected academic session. Hover over graph points to inspect monthly totals.</p></div>
                     </details>
                     <details className="border theme-border rounded-lg p-3">
                         <summary className="font-semibold cursor-pointer">Lecturer performance register · totals and percentages</summary>
