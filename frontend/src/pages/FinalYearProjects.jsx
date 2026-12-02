@@ -4,7 +4,7 @@ import { getAllSessions } from '../services/sessionService'
 import { currentSessionOf } from '../utils/registrationHelpers'
 import { DESIGNATIONS, designationLabel } from '../utils/projects'
 import {
-    getStaff, saveStaff, getAssignments, getLatestDraft, createDraft, moveDraftItem, publishDraft,
+    getStaff, saveStaff, getAssignments, getLatestDraft, createDraft, moveDraftItem, publishDraft, reassignAssignment,
 } from '../services/projectService'
 
 const msg = (err) => err.response?.data?.message || err.message
@@ -19,6 +19,7 @@ export default function FinalYearProjects() {
     const canManageHierarchy = isHod || staff.some(s => s.username === user?.username && (s.coordinator || s.assistantCoordinator))
     const canViewCgpa = canManageHierarchy
     const [assignments, setAssignments] = useState([])
+    const [assignmentSupervisor, setAssignmentSupervisor] = useState({})
     const [draft, setDraft] = useState(null)
     const [unassignedSearch, setUnassignedSearch] = useState('')
     const [showSettings, setShowSettings] = useState(false)
@@ -82,6 +83,13 @@ export default function FinalYearProjects() {
             assistantCoordinator: r.assistantCoordinator, maxLoad: Number(r.maxLoad || 5),
         }))), 'Supervisor settings saved.')
         if (result) setStaff(result)
+    }
+
+    async function reassign(row) {
+        const nextSupervisorId = Number(assignmentSupervisor[row.id] || row.supervisorId)
+        if (!nextSupervisorId || nextSupervisorId === Number(row.supervisorId)) return
+        const result = await run(() => reassignAssignment(row.id, nextSupervisorId), `Reassigned ${row.fullName} successfully.`)
+        if (result !== null) await refresh()
     }
 
     async function generate() {
@@ -149,6 +157,44 @@ export default function FinalYearProjects() {
                 </button>
                 <span className="text-xs theme-text-muted pb-2">{supervisors.length} eligible supervisors · {assignments.length} current allocations</span>
             </div>
+
+            {isHod && (
+                <section className="card p-4 space-y-3">
+                    <div>
+                        <h3 className="font-semibold text-lg">Existing student allocations</h3>
+                        <p className="text-xs theme-text-muted">Reassign one student at a time. This updates only that student's supervisor and does not publish or modify the allocation draft.</p>
+                    </div>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                            <thead className="theme-text-muted text-xs uppercase"><tr>
+                                <th className="p-2 text-left">Student</th><th className="p-2 text-left">Matric number</th>
+                                <th className="p-2 text-left">Current supervisor</th><th className="p-2 text-left">New supervisor</th><th className="p-2 text-left">Action</th>
+                            </tr></thead>
+                            <tbody className="divide-y theme-border">
+                                {assignments.map(row => (
+                                    <tr key={row.id}>
+                                        <td className="p-2 font-medium">{row.fullName}</td>
+                                        <td className="p-2 whitespace-nowrap">{row.matricNumber}</td>
+                                        <td className="p-2">{row.supervisorName}</td>
+                                        <td className="p-2">
+                                            <select value={assignmentSupervisor[row.id] || row.supervisorId}
+                                                onChange={e => setAssignmentSupervisor(prev => ({ ...prev, [row.id]: e.target.value }))}
+                                                className="border theme-border rounded-lg px-2 py-2 min-w-44">
+                                                {supervisors.map(s => <option key={s.userId} value={s.userId}>{s.fullName}</option>)}
+                                            </select>
+                                        </td>
+                                        <td className="p-2">
+                                            <button onClick={() => reassign(row)} disabled={busy || Number(assignmentSupervisor[row.id] || row.supervisorId) === Number(row.supervisorId)}
+                                                className="accent-gradient text-white rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-40">Reassign</button>
+                                        </td>
+                                    </tr>
+                                ))}
+                                {assignments.length === 0 && <tr><td colSpan="5" className="p-3 theme-text-muted">No existing allocations for this session.</td></tr>}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            )}
 
             {draft && (
                 <section className="space-y-4">
