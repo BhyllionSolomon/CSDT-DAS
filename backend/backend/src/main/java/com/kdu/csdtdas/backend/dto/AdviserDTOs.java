@@ -8,6 +8,8 @@ public final class AdviserDTOs {
 
     public record Assign(Long programmeId, Long levelId) {}
 
+    public record Scope(Long programmeId, String programmeName, Long levelId, String levelName) {}
+
     public record Remove(String reason) {}
 
     public record Message(String message) {}
