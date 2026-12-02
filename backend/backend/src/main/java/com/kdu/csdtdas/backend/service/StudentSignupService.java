@@ -98,6 +98,74 @@ public class StudentSignupService {
 
     // ============================================================ the student's side
 
+    /**
+     * One-step FYP registration: the Level Adviser code proves the matric number.
+     * The official student record is attached in both directions so supervisor
+     * messaging can resolve the student's login immediately.
+     */
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
+    public LoginResponse register(String idNumber, String username, String password,
+                                  String activationCode, String email, String ip) {
+        LocalDateTime now = LocalDateTime.now();
+        String matric = clean(idNumber);
+        Student student = studentRepository.findByMatricNumber(matric).orElse(null);
+        if (student == null || !"ACTIVE".equalsIgnoreCase(student.getStatus())) throw bad(WRONG_CODE);
+        if (hasAccount(student)) throw bad("An account already exists for this matric number. Please sign in.");
+
+        StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElse(null);
+        if (code == null || code.getUsedAt() != null) throw bad(WRONG_CODE);
+        if (code.getLockedUntil() != null && code.getLockedUntil().isAfter(now)) {
+            throw bad("Too many wrong codes. Please wait about 15 minutes and try again.");
+        }
+        if (!same(hash("activation", student.getId(), normalise(activationCode)), code.getCodeHash())) {
+            int fails = code.getFailedAttempts() + 1;
+            if (fails >= MAX_CODE_FAILS) {
+                code.setLockedUntil(now.plusMinutes(LOCK_MINUTES));
+                fails = 0;
+            }
+            code.setFailedAttempts(fails);
+            codeRepository.save(code);
+            audit.record(matric, "STUDENT", ip, "SIGNUP_WRONG_CODE", "wrong activation code for " + matric);
+            throw bad(WRONG_CODE);
+        }
+
+        String cleanUser = username == null ? "" : username.trim();
+        if (!USERNAME.matcher(cleanUser).matches()) {
+            throw bad("Choose a username of 3 to 40 letters, numbers, dots, dashes or underscores.");
+        }
+        if (userRepository.existsByUsername(cleanUser)) throw bad("That username is taken. Choose another.");
+
+        String cleanEmail = email == null || email.isBlank() ? null : email.trim().toLowerCase();
+        if (cleanEmail != null) {
+            if (cleanEmail.length() > 150 || !EMAIL.matcher(cleanEmail).matches()) throw bad("Enter a valid email address or leave it blank.");
+            if (userRepository.findAll().stream().anyMatch(u -> u.getEmail() != null && u.getEmail().equalsIgnoreCase(cleanEmail))) {
+                throw bad("That email address is already used by another account.");
+            }
+        }
+        checkPassword(password, cleanUser);
+
+        User user = new User();
+        user.setUsername(cleanUser);
+        user.setPassword(passwordEncoder.encode(password));
+        user.setFullName(student.getFullName());
+        user.setEmail(cleanEmail);
+        user.setRole("STUDENT");
+        user.setActive(true);
+        user.setStudent(student);
+        userRepository.save(user);
+
+        student.setUser(user);
+        studentRepository.save(student);
+        code.setFailedAttempts(0);
+        code.setUsedAt(now);
+        codeRepository.save(code);
+        pendingRepository.findByStudentId(student.getId()).ifPresent(pendingRepository::delete);
+
+        audit.record(user.getUsername(), "STUDENT", ip, "SIGNUP_COMPLETED", "FYP activation registration for " + matric);
+        return new LoginResponse(jwtUtil.generateToken(user.getUsername(), "STUDENT"),
+                user.getUsername(), user.getFullName(), "STUDENT");
+    }
+
     /** Step 1: checks the activation code and details, then emails a 6-digit code. Creates nothing but a pending sign-up. */
     @Transactional(noRollbackFor = IllegalArgumentException.class)
     public Started begin(String idNumber, String fullName, String email, String username, String password,
@@ -218,6 +286,8 @@ public class StudentSignupService {
         user.setActive(true);
         user.setStudent(student);
         userRepository.save(user);
+        student.setUser(user);
+        studentRepository.save(student);
 
         codeRepository.findByStudentId(student.getId()).ifPresent(c -> {
             c.setUsedAt(now);
