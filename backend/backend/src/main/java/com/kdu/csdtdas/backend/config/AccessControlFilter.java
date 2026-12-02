@@ -83,6 +83,8 @@ public class AccessControlFilter extends OncePerRequestFilter {
         }
 
         String role = String.valueOf(user.getRole()).toUpperCase();
+        String permissionRole = user.getRoles().contains("ADMIN") ? "ADMIN"
+                : user.getRoles().contains("HOD") ? "HOD" : role;
         String ip = ClientIp.of(request);
         HttpServletRequest effective = request;
 
@@ -102,7 +104,7 @@ public class AccessControlFilter extends OncePerRequestFilter {
                 refuse(response, 413, "The request is too large.", user, role, ip, method, path, "body too large");
                 return;
             }
-            String problem = checkUserBody(create, body, role);
+            String problem = checkUserBody(create, body, permissionRole);
             if (problem != null) {
                 refuse(response, 403, "That change is not allowed here: " + problem + ".", user, role, ip, method, path, problem);
                 return;
