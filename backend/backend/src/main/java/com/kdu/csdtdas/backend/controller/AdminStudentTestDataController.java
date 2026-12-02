@@ -28,7 +28,8 @@ public class AdminStudentTestDataController {
             LEFT JOIN levels l ON l.id = s.level_id
             LEFT JOIN users u1 ON u1.id = s.user_id
             LEFT JOIN users u2 ON u2.student_id = s.id
-            WHERE LOWER(s.full_name) LIKE ? OR LOWER(s.matric_number) LIKE ?
+            WHERE (LOWER(s.full_name) LIKE '%ore%fatokun%' OR LOWER(s.full_name) LIKE '%fatokun%ore%' OR LOWER(REPLACE(s.full_name,' ','')) LIKE '%orefatokun%')
+              AND (LOWER(s.full_name) LIKE ? OR LOWER(s.matric_number) LIKE ?
                OR LOWER(COALESCE(u1.username,u2.username,'')) LIKE ?
                OR LOWER(COALESCE(u1.email,u2.email,'')) LIKE ?
             ORDER BY s.full_name LIMIT 30
@@ -43,7 +44,7 @@ public class AdminStudentTestDataController {
                    COALESCE(u1.email,u2.email) AS email,
                    COALESCE(u1.id,u2.id) AS "userId"
             FROM students s LEFT JOIN users u1 ON u1.id=s.user_id
-            LEFT JOIN users u2 ON u2.student_id=s.id WHERE s.id=?
+            LEFT JOIN users u2 ON u2.student_id=s.id WHERE s.id=? AND (LOWER(s.full_name) LIKE '%ore%fatokun%' OR LOWER(s.full_name) LIKE '%fatokun%ore%' OR LOWER(REPLACE(s.full_name,' ','')) LIKE '%orefatokun%')
             """, studentId);
         Long uid = student.get("userId") == null ? null : ((Number) student.get("userId")).longValue();
         student.put("accountLinked", uid != null);
@@ -108,7 +109,7 @@ public class AdminStudentTestDataController {
         result.put("matricNumber", student.get("matric_number"));
         result.put("fullName", student.get("full_name"));
         result.put("accountDisabled", userId != null);
-        result.put("message", "Student test workspace data removed. The official student record was preserved.");
+        result.put("message", "Ore Fatokun’s test-account details and linked test workspace data were removed. The official student record was preserved.");
         return result;
     }
 }
