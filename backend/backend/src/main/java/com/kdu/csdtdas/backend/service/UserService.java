@@ -124,6 +124,7 @@ public class UserService {
         user.setEmail(email);
         user.setActive(true);
 
+        Student linkedStudent = null;
         if (looksLikeStudent) {
             Student student = studentRepository.findByMatricNumber(cleanId)
                     .orElseThrow(() -> new IllegalArgumentException(
@@ -142,12 +143,18 @@ public class UserService {
 
             user.setRole("STUDENT");
             user.setStudent(student);
+            linkedStudent = student;
         } else {
             user.setRole("LECTURER");
             user.setActive(false); // staff accounts wait for the H.O.D's approval
         }
 
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        if (linkedStudent != null) {
+            linkedStudent.setUser(saved);
+            studentRepository.save(linkedStudent);
+        }
+        return saved;
     }
 
     public User update(

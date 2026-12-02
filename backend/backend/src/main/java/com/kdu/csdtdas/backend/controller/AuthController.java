@@ -39,7 +39,7 @@ public class AuthController {
     }
 
     /**
-     * Students (IDs starting with KDU) need the department's activation code and then an emailed code.
+     * Students (IDs starting with KDU) register with one Level Adviser activation code.
      * Staff accounts are created inactive and wait for the H.O.D.
      */
     @PostMapping("/signup")
@@ -48,9 +48,11 @@ public class AuthController {
         String id = request.getIdNumber() == null ? "" : request.getIdNumber().trim().toUpperCase();
 
         if (id.startsWith("KDU")) {
-            return ResponseEntity.ok(studentSignup.begin(
-                    id, request.getFullName(), request.getEmail(), request.getUsername(), request.getPassword(),
-                    request.getActivationCode(), ClientIp.of(http)));
+            LoginResponse login = studentSignup.register(
+                    id, request.getUsername(), request.getPassword(), request.getActivationCode(),
+                    request.getEmail(), ClientIp.of(http));
+            return ResponseEntity.ok(new AuthDTOs.SignupResult(false,
+                    "Account created. You can now use your FYP workspace.", login));
         }
 
         User created = userService.signup(

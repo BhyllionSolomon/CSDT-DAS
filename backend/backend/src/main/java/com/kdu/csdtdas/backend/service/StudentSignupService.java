@@ -1,10 +1,13 @@
 package com.kdu.csdtdas.backend.service;
 
 import com.kdu.csdtdas.backend.dto.LoginResponse;
+import com.kdu.csdtdas.backend.entity.AdviserAssignment;
 import com.kdu.csdtdas.backend.entity.PendingSignup;
 import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.entity.StudentActivationCode;
 import com.kdu.csdtdas.backend.entity.User;
+import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
+import com.kdu.csdtdas.backend.repository.LevelRepository;
 import com.kdu.csdtdas.backend.repository.PendingSignupRepository;
 import com.kdu.csdtdas.backend.repository.StudentActivationCodeRepository;
 import com.kdu.csdtdas.backend.repository.StudentRepository;
@@ -32,9 +35,8 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Student sign-up in two proofs: a one-time activation code the department hands out (so a matric number
- * alone is useless), and a 6-digit code emailed to the address the student typed. No account exists
- * until both are right.
+ * Student sign-up uses one one-time activation code issued by an authorised Level Adviser or the H.O.D.
+ * The code is tied to the official matriculation record and creates the student login immediately.
  */
 @Service
 public class StudentSignupService {
@@ -67,6 +69,8 @@ public class StudentSignupService {
     private final UserRepository userRepository;
     private final StudentActivationCodeRepository codeRepository;
     private final PendingSignupRepository pendingRepository;
+    private final AdviserAssignmentRepository adviserAssignments;
+    private final LevelRepository levelRepository;
     private final PasswordEncoder passwordEncoder;
     private final MailService mail;
     private final JwtUtil jwtUtil;
@@ -79,6 +83,8 @@ public class StudentSignupService {
             UserRepository userRepository,
             StudentActivationCodeRepository codeRepository,
             PendingSignupRepository pendingRepository,
+            AdviserAssignmentRepository adviserAssignments,
+            LevelRepository levelRepository,
             PasswordEncoder passwordEncoder,
             MailService mail,
             JwtUtil jwtUtil,
@@ -89,6 +95,8 @@ public class StudentSignupService {
         this.userRepository = userRepository;
         this.codeRepository = codeRepository;
         this.pendingRepository = pendingRepository;
+        this.adviserAssignments = adviserAssignments;
+        this.levelRepository = levelRepository;
         this.passwordEncoder = passwordEncoder;
         this.mail = mail;
         this.jwtUtil = jwtUtil;
@@ -97,6 +105,74 @@ public class StudentSignupService {
     }
 
     // ============================================================ the student's side
+
+    /**
+     * One-step FYP registration: the Level Adviser code proves the matric number.
+     * The official student record is attached in both directions so supervisor
+     * messaging can resolve the student's login immediately.
+     */
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
+    public LoginResponse register(String idNumber, String username, String password,
+                                  String activationCode, String email, String ip) {
+        LocalDateTime now = LocalDateTime.now();
+        String matric = clean(idNumber);
+        Student student = studentRepository.findByMatricNumber(matric).orElse(null);
+        if (student == null || !"ACTIVE".equalsIgnoreCase(student.getStatus())) throw bad(WRONG_CODE);
+        if (hasAccount(student)) throw bad("An account already exists for this matric number. Please sign in.");
+
+        StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElse(null);
+        if (code == null || code.getUsedAt() != null) throw bad(WRONG_CODE);
+        if (code.getLockedUntil() != null && code.getLockedUntil().isAfter(now)) {
+            throw bad("Too many wrong codes. Please wait about 15 minutes and try again.");
+        }
+        if (!same(hash("activation", student.getId(), normalise(activationCode)), code.getCodeHash())) {
+            int fails = code.getFailedAttempts() + 1;
+            if (fails >= MAX_CODE_FAILS) {
+                code.setLockedUntil(now.plusMinutes(LOCK_MINUTES));
+                fails = 0;
+            }
+            code.setFailedAttempts(fails);
+            codeRepository.save(code);
+            audit.record(matric, "STUDENT", ip, "SIGNUP_WRONG_CODE", "wrong activation code for " + matric);
+            throw bad(WRONG_CODE);
+        }
+
+        String cleanUser = username == null ? "" : username.trim();
+        if (!USERNAME.matcher(cleanUser).matches()) {
+            throw bad("Choose a username of 3 to 40 letters, numbers, dots, dashes or underscores.");
+        }
+        if (userRepository.existsByUsername(cleanUser)) throw bad("That username is taken. Choose another.");
+
+        String cleanEmail = email == null || email.isBlank() ? null : email.trim().toLowerCase();
+        if (cleanEmail != null) {
+            if (cleanEmail.length() > 150 || !EMAIL.matcher(cleanEmail).matches()) throw bad("Enter a valid email address or leave it blank.");
+            if (userRepository.findAll().stream().anyMatch(u -> u.getEmail() != null && u.getEmail().equalsIgnoreCase(cleanEmail))) {
+                throw bad("That email address is already used by another account.");
+            }
+        }
+        checkPassword(password, cleanUser);
+
+        User user = new User();
+        user.setUsername(cleanUser);
+        user.setPassword(passwordEncoder.encode(password));
+        user.setFullName(student.getFullName());
+        user.setEmail(cleanEmail);
+        user.setRole("STUDENT");
+        user.setActive(true);
+        user.setStudent(student);
+        userRepository.save(user);
+
+        student.setUser(user);
+        studentRepository.save(student);
+        code.setFailedAttempts(0);
+        code.setUsedAt(now);
+        codeRepository.save(code);
+        pendingRepository.findByStudentId(student.getId()).ifPresent(pendingRepository::delete);
+
+        audit.record(user.getUsername(), "STUDENT", ip, "SIGNUP_COMPLETED", "FYP activation registration for " + matric);
+        return new LoginResponse(jwtUtil.generateToken(user.getUsername(), "STUDENT"),
+                user.getUsername(), user.getFullName(), "STUDENT");
+    }
 
     /** Step 1: checks the activation code and details, then emails a 6-digit code. Creates nothing but a pending sign-up. */
     @Transactional(noRollbackFor = IllegalArgumentException.class)
@@ -218,6 +294,8 @@ public class StudentSignupService {
         user.setActive(true);
         user.setStudent(student);
         userRepository.save(user);
+        student.setUser(user);
+        studentRepository.save(student);
 
         codeRepository.findByStudentId(student.getId()).ifPresent(c -> {
             c.setUsedAt(now);
@@ -343,16 +421,28 @@ public class StudentSignupService {
     private User requireIssuer(String username, Long programmeId, Long levelId) {
         User actor = userRepository.findByUsername(username).orElseThrow(() -> bad("User not found."));
         if (programmeId == null || levelId == null) throw bad("Choose a programme and a level.");
+        com.kdu.csdtdas.backend.entity.Level selectedLevel = levelRepository.findById(levelId)
+                .orElseThrow(() -> bad("Level not found."));
+        if (!"400".equalsIgnoreCase(selectedLevel.getCode())) {
+            throw bad("FYP activation codes are currently issued to 400 Level students only.");
+        }
 
         String role = String.valueOf(actor.getRole()).toUpperCase();
         if (role.equals("HOD") || role.equals("ADMIN")) return actor;
 
-        if (!role.equals("LEVEL_ADVISER") || actor.getProgramme() == null || actor.getLevel() == null) {
+        if (!role.equals("LEVEL_ADVISER")) {
             throw bad("Only the H.O.D, an admin or a Level Adviser can issue activation codes.");
         }
-        if (!actor.getProgramme().getId().equals(programmeId) || !actor.getLevel().getId().equals(levelId)) {
-            throw bad("You can only issue codes for your own programme and level.");
+        List<AdviserAssignment> activeAssignments = adviserAssignments.findActiveByUser(actor.getId());
+        boolean assignedGroup = activeAssignments.stream()
+                .anyMatch(a -> a.getProgramme().getId().equals(programmeId)
+                        && a.getLevel() != null && a.getLevel().getId().equals(levelId));
+        // Preserve access for legacy advisers only when no assignment-history rows exist.
+        if (activeAssignments.isEmpty() && actor.getProgramme() != null && actor.getLevel() != null) {
+            assignedGroup = actor.getProgramme().getId().equals(programmeId)
+                    && actor.getLevel().getId().equals(levelId);
         }
+        if (!assignedGroup) throw bad("You can only issue codes for a programme and level assigned to you.");
         return actor;
     }
 

@@ -8,7 +8,6 @@ import RoleDashboard from './pages/RoleDashboard'
 import LecturerDashboard from './pages/LecturerDashboard'
 import MyAccount from './pages/MyAccount'
 import Students from './pages/Students'
-import StudentAccountLinks from './pages/StudentAccountLinks'
 import StudentResults from './pages/StudentResults'
 import StudentsPerSession from './pages/StudentsPerSession'
 import BulkUploadStudents from './pages/BulkUploadStudents'
@@ -95,7 +94,6 @@ const protectedRoutes = [
     { path: 'my-courses', element: <LecturerDashboard /> },
     { path: 'my-account', element: <MyAccount /> },
     { path: 'students', element: <Students /> },
-    { path: 'student-account-links', element: <StudentAccountLinks /> },
     { path: 'students/:studentId/results', element: <StudentResults /> },
     { path: 'students-per-session', element: <StudentsPerSession /> },
     { path: 'bulk-upload-students', element: <BulkUploadStudents /> },

@@ -40,6 +40,11 @@ public class AdviserController {
         return adviserService.history();
     }
 
+    @GetMapping("/my-assignments")
+    public List<AdviserDTOs.Scope> myAssignments(Authentication authentication) {
+        return adviserService.myAssignments(actor(authentication));
+    }
+
     @GetMapping("/mine")
     public ResponseEntity<AdviserDTOs.Contact> mine(Authentication authentication) {
         return adviserService.contactForStudent(actor(authentication))

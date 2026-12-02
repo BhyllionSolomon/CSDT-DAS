@@ -20,16 +20,19 @@ public class FinalYearProjectAccessService {
     private static final Set<String> TYPES = Set.of("application/pdf", "image/jpeg", "image/png");
     private final FinalYearProjectAccessRepository accessRepo;
     private final FinalYearProjectEvidenceRepository evidenceRepo;
+    private final StudentActivationCodeRepository activationCodeRepo;
+    private final AdviserAssignmentRepository adviserAssignmentRepo;
     private final UserRepository userRepo;
     private final StudentRepository studentRepo;
     private final ProjectSupervisionRepository supervisionRepo;
     private final RegistrationClearanceService clearanceService;
 
     public FinalYearProjectAccessService(FinalYearProjectAccessRepository accessRepo,
-            FinalYearProjectEvidenceRepository evidenceRepo, UserRepository userRepo,
-            StudentRepository studentRepo, ProjectSupervisionRepository supervisionRepo,
+            FinalYearProjectEvidenceRepository evidenceRepo, StudentActivationCodeRepository activationCodeRepo,
+            AdviserAssignmentRepository adviserAssignmentRepo, UserRepository userRepo, StudentRepository studentRepo, ProjectSupervisionRepository supervisionRepo,
             RegistrationClearanceService clearanceService) {
-        this.accessRepo=accessRepo; this.evidenceRepo=evidenceRepo; this.userRepo=userRepo;
+        this.accessRepo=accessRepo; this.evidenceRepo=evidenceRepo; this.activationCodeRepo=activationCodeRepo;
+        this.adviserAssignmentRepo=adviserAssignmentRepo; this.userRepo=userRepo;
         this.studentRepo=studentRepo; this.supervisionRepo=supervisionRepo; this.clearanceService=clearanceService;
     }
 
@@ -168,9 +171,16 @@ public class FinalYearProjectAccessService {
         // become available only after the department completes the wider onboarding.
         if (hasCurrentAllocation(u.getStudent().getId())) return "PROJECT_ONLY";
 
+        // Students who registered with a Level Adviser activation code remain in
+        // the FYP workspace even if their supervisor allocation is still pending.
+        boolean activatedForFyp = activationCodeRepo.findByStudentId(u.getStudent().getId())
+                .map(code -> code.getUsedAt() != null).orElse(false);
+        if (activatedForFyp) return "PROJECT_ONLY";
+
         FinalYearProjectAccess a=accessRepo.findByStudentId(u.getStudent().getId()).orElse(null);
         if(a==null) return "FULL";
-        if(!"APPROVED".equals(a.getProjectStatus())) return "REGISTRATION_ONLY";
+        // FYP workspace access is not held back by the separate payment-review workflow.
+        if(!"APPROVED".equals(a.getProjectStatus())) return "PROJECT_ONLY";
         return "CLEARED".equals(a.getPaymentStatus()) ? "FULL" : "PROJECT_ONLY";
     }
 
@@ -205,8 +215,15 @@ public class FinalYearProjectAccessService {
 
     private boolean withinScope(User r,Student s,String role) {
         if("HOD".equals(role)||"ADMIN".equals(role)) return true;
-        return r.getProgramme()!=null && r.getLevel()!=null && s.getProgramme()!=null && s.getLevel()!=null
-            && r.getProgramme().getId().equals(s.getProgramme().getId()) && r.getLevel().getId().equals(s.getLevel().getId());
+        if (s.getProgramme() == null || s.getLevel() == null) return false;
+        List<AdviserAssignment> activeAssignments = adviserAssignmentRepo.findActiveByUser(r.getId());
+        boolean assigned = activeAssignments.stream()
+                .anyMatch(a -> a.getProgramme().getId().equals(s.getProgramme().getId())
+                        && a.getLevel() != null && a.getLevel().getId().equals(s.getLevel().getId()));
+        if (assigned) return true;
+        return activeAssignments.isEmpty() && r.getProgramme()!=null && r.getLevel()!=null
+                && r.getProgramme().getId().equals(s.getProgramme().getId())
+                && r.getLevel().getId().equals(s.getLevel().getId());
     }
     private void assertScope(User r,Student s) {
         String role=r.getRole().toUpperCase(Locale.ROOT);

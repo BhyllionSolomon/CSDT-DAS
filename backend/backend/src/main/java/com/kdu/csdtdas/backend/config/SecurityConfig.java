@@ -130,6 +130,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/users/*/link-student/*").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
                         .requestMatchers("/api/users/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers("/api/advisers/mine").hasRole("STUDENT")
+                        .requestMatchers("/api/advisers/my-assignments").hasRole("LEVEL_ADVISER")
                         .requestMatchers("/api/advisers/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers("/api/allocations/docx/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers("/api/allocations/offer").hasAnyRole("HOD", "ADMIN")
