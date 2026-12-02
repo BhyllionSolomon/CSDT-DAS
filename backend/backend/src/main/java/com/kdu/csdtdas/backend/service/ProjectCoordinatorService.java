@@ -241,31 +241,28 @@ public class ProjectCoordinatorService {
 
     public ConversationView conversation(String username, Long sessionId, Long supervisorId) {
         User actor = user(username);
-        AcademicSession session = sessions.findById(sessionId).orElseThrow(() -> bad("Academic session not found."));
-        User supervisor;
-        User coordinator;
-        if (isHod(actor) || isCoordinator(actor)) {
-            if (supervisorId == null) throw bad("Select a supervisor.");
-            supervisor = users.findById(supervisorId).orElseThrow(() -> bad("Supervisor not found."));
-            if (!hasSupervision(supervisor.getId(), sessionId)) throw bad("Select an eligible project supervisor.");
-            coordinator = actor;
-        } else {
-            supervisor = actor;
-            if (supervisorId != null && !supervisorId.equals(actor.getId())) throw bad("You can only open your own supervision conversation.");
-            coordinator = messages.findFirstByAcademicSessionIdAndSupervisorIdOrderByIdDesc(sessionId, actor.getId()) != null
-                    ? messages.findFirstByAcademicSessionIdAndSupervisorIdOrderByIdDesc(sessionId, actor.getId()).getCoordinator()
-                    : primaryCoordinator();
-        }
-        if (!isHod(actor) && !isCoordinator(actor) && !hasSupervision(actor.getId(), sessionId))
+        sessions.findById(sessionId).orElseThrow(() -> bad("Academic session not found."));
+        boolean coordinatorSide = isHod(actor) || isCoordinator(actor);
+        User supervisor = coordinatorSide
+                ? users.findById(Objects.requireNonNull(supervisorId, "Select a supervisor.")).orElseThrow(() -> bad("Supervisor not found."))
+                : actor;
+        if (coordinatorSide && !hasSupervision(supervisor.getId(), sessionId))
+            throw bad("Select an eligible project supervisor.");
+        if (!coordinatorSide && !hasSupervision(actor.getId(), sessionId))
             throw bad("You are not assigned as a supervisor for this session.");
-        List<ProjectCoordinatorMessage> thread = messages.findByAcademicSessionIdAndSupervisorIdAndCoordinatorIdOrderByCreatedAtAsc(
-                sessionId, supervisor.getId(), coordinator.getId());
+
+        User threadCoordinator = primaryCoordinator();
+        List<ProjectCoordinatorMessage> thread = messages.findByAcademicSessionIdAndSupervisorIdOrderByIdAsc(
+                sessionId, supervisor.getId());
         LocalDateTime now = LocalDateTime.now();
         for (ProjectCoordinatorMessage message : thread) {
-            if (message.getRecipient().getId().equals(actor.getId()) && message.getReadAt() == null) message.setReadAt(now);
+            boolean addressedToViewer = coordinatorSide
+                    ? message.getRecipient().getId().equals(threadCoordinator.getId())
+                    : message.getRecipient().getId().equals(actor.getId());
+            if (addressedToViewer && message.getReadAt() == null) message.setReadAt(now);
         }
         return new ConversationView(sessionId, supervisor.getId(), supervisor.getFullName(),
-                coordinator.getId(), coordinator.getFullName(), thread.stream()
+                threadCoordinator.getId(), threadCoordinator.getFullName(), thread.stream()
                 .map(m -> new MessageDto(m.getId(), m.getSender().getId(), m.getSender().getFullName(),
                         m.getRecipient().getId(), m.getContent(), m.getCreatedAt().toString(),
                         m.getReadAt() == null ? null : m.getReadAt().toString(),
@@ -279,27 +276,24 @@ public class ProjectCoordinatorService {
         String content = request.content() == null ? "" : request.content().trim();
         if (content.isBlank() || content.length() > 2000) throw bad("Write a message of 1 to 2,000 characters.");
 
-        User supervisor;
-        User coordinator;
-        User recipient;
-        if (isHod(actor) || isCoordinator(actor)) {
-            if (request.supervisorId() == null) throw bad("Select a supervisor.");
-            supervisor = users.findById(request.supervisorId()).orElseThrow(() -> bad("Supervisor not found."));
-            if (!hasSupervision(supervisor.getId(), session.getId())) throw bad("Select an eligible project supervisor.");
-            coordinator = actor;
-            recipient = supervisor;
-        } else {
-            supervisor = actor;
-            if (request.supervisorId() != null && !request.supervisorId().equals(actor.getId()))
-                throw bad("You can only reply in your own supervision conversation.");
-            if (!hasSupervision(actor.getId(), session.getId())) throw bad("You are not assigned as a supervisor for this session.");
-            ProjectCoordinatorMessage last = messages.findFirstByAcademicSessionIdAndSupervisorIdOrderByIdDesc(session.getId(), actor.getId());
-            coordinator = last == null ? primaryCoordinator() : last.getCoordinator();
-            recipient = coordinator;
-        }
+        boolean coordinatorSide = isHod(actor) || isCoordinator(actor);
+        User supervisor = coordinatorSide
+                ? users.findById(Objects.requireNonNull(request.supervisorId(), "Select a supervisor.")).orElseThrow(() -> bad("Supervisor not found."))
+                : actor;
+        if (coordinatorSide && !hasSupervision(supervisor.getId(), session.getId()))
+            throw bad("Select an eligible project supervisor.");
+        if (!coordinatorSide && !hasSupervision(actor.getId(), session.getId()))
+            throw bad("You are not assigned as a supervisor for this session.");
+
+        User threadCoordinator = primaryCoordinator();
+        User recipient = coordinatorSide ? supervisor : threadCoordinator;
         ProjectCoordinatorMessage message = new ProjectCoordinatorMessage();
-        message.setAcademicSession(session); message.setSupervisor(supervisor); message.setCoordinator(coordinator);
-        message.setSender(actor); message.setRecipient(recipient); message.setContent(content);
+        message.setAcademicSession(session);
+        message.setSupervisor(supervisor);
+        message.setCoordinator(threadCoordinator);
+        message.setSender(actor);
+        message.setRecipient(recipient);
+        message.setContent(content);
         messages.save(message);
         return conversation(username, session.getId(), supervisor.getId());
     }
