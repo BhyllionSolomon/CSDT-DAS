@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ShieldCheck } from 'lucide-react'
+import { ShieldCheck, MessageCircle } from 'lucide-react'
+import ProjectStudentChat from '../components/ProjectStudentChat'
 import { getMyProject, errorOf, STATUS_LABEL, STATUS_COLOR, OUTCOME_LABEL, OUTCOME_TONE, dateTime, day } from '../services/projectSuiteService'
 import { Donut, Columns, Ring } from '../components/ProjectCharts'
 
 function MyProject() {
     const [data, setData] = useState(null)
     const [error, setError] = useState(null)
+    const [showMessages, setShowMessages] = useState(false)
 
     useEffect(() => { getMyProject().then(setData).catch((e) => setError(errorOf(e))) }, [])
 
@@ -39,7 +41,7 @@ function MyProject() {
     return (
         <div className="max-w-4xl">
             <h2 className="text-2xl font-bold mb-1">My Project</h2>
-            <p className="theme-text-muted text-sm mb-6">Supervisor: <b>{data.supervisor}</b> · {data.session}</p>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6"><p className="theme-text-muted text-sm">Supervisor: <b>{data.supervisor}</b> · {data.session}</p><button onClick={() => setShowMessages(true)} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold inline-flex items-center gap-2"><MessageCircle size={16}/> Message supervisor</button></div>
 
             {next && <div className="mb-4 px-4 py-3 rounded-lg bg-blue-50 text-blue-800 text-sm">Your next presentation: <b>{dateTime(next.scheduledAt)}</b>{next.venue ? ` at ${next.venue}` : ''}.</div>}
             {represent && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">You have been asked to re-present. Make the corrections below. Your new date will appear here as soon as it is set.</div>}
@@ -101,6 +103,8 @@ function MyProject() {
                     ))}
                 </div>
             )}
+
+            {showMessages && <ProjectStudentChat sessionId={data.sessionId} mine onClose={() => setShowMessages(false)} />}
 
             <div className="card p-4 flex items-start gap-3">
                 <ShieldCheck size={20} className="shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
