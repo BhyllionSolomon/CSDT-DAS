@@ -9,11 +9,6 @@ export default function ProjectStudentChat({ sessionId, studentUserId, mine = fa
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
 
-    async function load() {
-        const result = mine ? await getMyStudentProjectThread(sessionId) : await getStudentProjectThread(sessionId, studentUserId)
-        setThread(result)
-    }
-
     useEffect(() => {
         let active = true
         const refresh = () => (mine ? getMyStudentProjectThread(sessionId) : getStudentProjectThread(sessionId, studentUserId))
