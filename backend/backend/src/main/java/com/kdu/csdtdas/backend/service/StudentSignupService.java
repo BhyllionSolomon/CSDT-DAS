@@ -440,7 +440,7 @@ public class StudentSignupService {
     @Transactional(readOnly = true)
     public Status statusForSupervisor(String actorUsername) {
         User actor = userRepository.findByUsername(actorUsername).orElseThrow(() -> bad("User not found."));
-        if (!Set.of("LECTURER", "ADJUNCT").contains(String.valueOf(actor.getRole()).toUpperCase())) {
+        if (actor.getRoles().stream().noneMatch(Set.of("LECTURER", "ADJUNCT")::contains)) {
             throw bad("Only a project supervisor can view their activation-code status.");
         }
         com.kdu.csdtdas.backend.entity.AcademicSession current = clearanceService.currentSession();
