@@ -21,6 +21,7 @@ public class FinalYearProjectAccessService {
     private final FinalYearProjectAccessRepository accessRepo;
     private final FinalYearProjectEvidenceRepository evidenceRepo;
     private final StudentActivationCodeRepository activationCodeRepo;
+    private final AdviserAssignmentRepository adviserAssignmentRepo;
     private final UserRepository userRepo;
     private final StudentRepository studentRepo;
     private final ProjectSupervisionRepository supervisionRepo;
@@ -28,9 +29,10 @@ public class FinalYearProjectAccessService {
 
     public FinalYearProjectAccessService(FinalYearProjectAccessRepository accessRepo,
             FinalYearProjectEvidenceRepository evidenceRepo, StudentActivationCodeRepository activationCodeRepo,
-            UserRepository userRepo, StudentRepository studentRepo, ProjectSupervisionRepository supervisionRepo,
+            AdviserAssignmentRepository adviserAssignmentRepo, UserRepository userRepo, StudentRepository studentRepo, ProjectSupervisionRepository supervisionRepo,
             RegistrationClearanceService clearanceService) {
-        this.accessRepo=accessRepo; this.evidenceRepo=evidenceRepo; this.activationCodeRepo=activationCodeRepo; this.userRepo=userRepo;
+        this.accessRepo=accessRepo; this.evidenceRepo=evidenceRepo; this.activationCodeRepo=activationCodeRepo;
+        this.adviserAssignmentRepo=adviserAssignmentRepo; this.userRepo=userRepo;
         this.studentRepo=studentRepo; this.supervisionRepo=supervisionRepo; this.clearanceService=clearanceService;
     }
 
@@ -212,6 +214,10 @@ public class FinalYearProjectAccessService {
 
     private boolean withinScope(User r,Student s,String role) {
         if("HOD".equals(role)||"ADMIN".equals(role)) return true;
+        boolean assigned = adviserAssignmentRepo.findActiveByUser(r.getId()).stream()
+                .anyMatch(a -> a.getProgramme().getId().equals(s.getProgramme().getId())
+                        && a.getLevel() != null && a.getLevel().getId().equals(s.getLevel().getId()));
+        if (assigned) return true;
         return r.getProgramme()!=null && r.getLevel()!=null && s.getProgramme()!=null && s.getLevel()!=null
             && r.getProgramme().getId().equals(s.getProgramme().getId()) && r.getLevel().getId().equals(s.getLevel().getId());
     }
