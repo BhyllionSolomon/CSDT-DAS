@@ -91,6 +91,7 @@ export const lecturerGroups = [
     { label: 'Courses', items: [
             { to: '/', label: 'My Courses' },
             { to: '/claim-courses', label: 'Claim Course' },
+            { to: '/course-catalogue-import', label: 'Course Catalogue (Read-only)' },
         ] },
     { label: 'Teaching', items: [
             { to: '/teaching', label: 'Materials & Online Classes' },
@@ -120,8 +121,6 @@ export const lecturerGroups = [
         ] },
 ]
 
-// A level adviser is also a lecturer, so every lecturer tool is here as well.
-// "My Courses" lives at /my-courses because "/" is the adviser's programme home.
 export const adviserGroups = [
     notices,
     { label: 'Programme', items: [{ to: '/', label: 'My Programme' }] },
@@ -143,6 +142,7 @@ export const adviserGroups = [
     { label: 'Courses', items: [
             { to: '/my-courses', label: 'My Courses' },
             { to: '/claim-courses', label: 'Claim Course' },
+            { to: '/course-catalogue-import', label: 'Course Catalogue (Read-only)' },
         ] },
     { label: 'Teaching', items: [
             { to: '/teaching', label: 'Materials & Online Classes' },
@@ -167,7 +167,6 @@ export const adviserGroups = [
         ] },
 ]
 
-// "gated" items are locked for a student until the H.O.D approves their registration.
 export const studentGroups = [
     notices,
     { label: 'Academics', items: [
@@ -209,13 +208,13 @@ export const labGroups = [
         ] },
 ]
 
-// Technical staff record sales but never see the money or the finance page.
 export const technicalGroups = [
     notices,
     { label: 'Laboratory', items: [
             { to: '/', label: 'Lab Home' },
             { to: '/lab-manual-workflow', label: 'Incoming Course Manuals' },
             { to: '/exam-operations', label: 'Assigned Exam Dispatch' },
+            { to: '/lab-assets', label: 'Equipment & Assets' },
             { to: '/lab-manuals', label: 'Manual Sales & Stock' },
         ] },
 ]
@@ -223,43 +222,23 @@ export const technicalGroups = [
 export function getGroupsForRole(role) {
     switch (role) {
         case 'HOD':
-        case 'ADMIN':
-            return hodGroups
+        case 'ADMIN': return hodGroups
         case 'LECTURER':
-        case 'ADJUNCT':
-            return lecturerGroups
-        case 'LEVEL_ADVISER':
-            return adviserGroups
-        case 'STUDENT':
-            return studentGroups
-        case 'LAB_OFFICER':
-            return labGroups
-        case 'TECHNICAL_STAFF':
-            return technicalGroups
-        default:
-            return []
+        case 'ADJUNCT': return lecturerGroups
+        case 'LEVEL_ADVISER': return adviserGroups
+        case 'STUDENT': return studentGroups
+        case 'LAB_OFFICER': return labGroups
+        case 'TECHNICAL_STAFF': return technicalGroups
+        default: return []
     }
 }
 
 export const GROUP_ICONS = {
-    'Notices': Bell,
-    'Department': LayoutDashboard,
-    'Reports': FileSpreadsheet,
-    'Analytics': Activity,
-    'Students': GraduationCap,
-    'Courses': BookOpen,
-    'Lecturers': Users,
-    'Level Advisers': UserCog,
-    'Final-Year Projects': Award,
-    'Results': ClipboardCheck,
-    'Exams': FileSpreadsheet,
-    'Teaching': Video,
-    'Learning': Video,
-    'Attendance': ClipboardCheck,
-    'Continuous Assessment': ClipboardCheck,
-    'Exam Scoresheet': FileSpreadsheet,
-    'Programme': BookOpen,
-    'Academics': GraduationCap,
-    'My Results': FileSpreadsheet,
-    'Laboratory': FlaskConical,
+    'Notices': Bell, 'Department': LayoutDashboard, 'Reports': FileSpreadsheet,
+    'Analytics': Activity, 'Students': GraduationCap, 'Courses': BookOpen,
+    'Lecturers': Users, 'Level Advisers': UserCog, 'Final-Year Projects': Award,
+    'Results': ClipboardCheck, 'Exams': FileSpreadsheet, 'Teaching': Video,
+    'Learning': Video, 'Attendance': ClipboardCheck, 'Continuous Assessment': ClipboardCheck,
+    'Exam Scoresheet': FileSpreadsheet, 'Programme': BookOpen, 'Academics': GraduationCap,
+    'My Results': FileSpreadsheet, 'Laboratory': FlaskConical,
 }
