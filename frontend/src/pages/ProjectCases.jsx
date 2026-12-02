@@ -99,9 +99,10 @@ function ProjectCases() {
                                 </div>
                                 {c.alerts.length > 0 && <p className="text-xs text-amber-700 mt-2">{c.alerts[0]}</p>}
                                 </Link>
-                                <div className="mt-3 flex items-center justify-between gap-2 border-t theme-border pt-3">
-                                    <span className="text-xs theme-text-muted">{c.meetings} meeting(s)</span>
-                                    {!canViewAll || !all ? (c.studentUserId ? <button type="button" onClick={() => setSelectedStudent(c)} className="rounded-lg px-3 py-1.5 text-xs font-semibold accent-gradient text-white">Message student</button> : <span className="text-xs theme-text-muted">Messaging available after student account activation</span>) : <span className="text-xs theme-text-muted">Department oversight view</span>}
+                                <div className="mt-3 flex flex-wrap items-center gap-2 border-t theme-border pt-3">
+                                    <Link to={`/project-cases/${c.id}?tab=meetings`} className="border theme-border rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-80">Meetings ({c.meetings})</Link>
+                                    {c.latestOutcome === 'NONE' && <Link to={`/project-cases/${c.id}?tab=presentations`} className="border border-amber-300 text-amber-700 rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-80">Not Scheduled</Link>}
+                                    {!canViewAll || !all ? (c.studentUserId && sessionId ? <button type="button" onClick={() => setSelectedStudent(c)} className="rounded-lg px-3 py-1.5 text-xs font-semibold accent-gradient text-white">Message</button> : <span className="text-xs theme-text-muted">Messaging unavailable until the student account is linked and assigned</span>) : <span className="text-xs theme-text-muted">Department oversight view</span>}
                                 </div>
                             </div>
                         ))}
