@@ -60,7 +60,6 @@ export const hodGroups = [
     { label: 'Level Advisers', items: [
             { to: '/advisers', label: 'Manage Advisers' },
             { to: '/final-year-project-access-review', label: 'Final Year Project Registration Review' },
-            { to: '/student-account-links', label: 'Link Student Login Accounts' },
         ] },
     { label: 'Final-Year Projects', items: [
             { to: '/project-coordinator', label: 'Project Coordinator Dashboard / Messages' },
