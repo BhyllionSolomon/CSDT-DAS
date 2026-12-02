@@ -84,7 +84,7 @@ function explain(err) {
 }
 
 function Home() {
-    const { login, signup, verifySignup, resendSignupCode } = useAuth()
+    const { login, signup } = useAuth()
     const navigate = useNavigate()
     const compact = useCompact()
 
