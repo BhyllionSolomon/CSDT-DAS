@@ -8,7 +8,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
-import java.nio.file.*;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -24,7 +23,6 @@ public class FinalYearProjectAccessService {
     private final StudentRepository studentRepo;
     private final ProjectSupervisionRepository supervisionRepo;
     private final RegistrationClearanceService clearanceService;
-    private final Path evidenceRoot;
 
     public FinalYearProjectAccessService(FinalYearProjectAccessRepository accessRepo,
             FinalYearProjectEvidenceRepository evidenceRepo, UserRepository userRepo,
@@ -33,7 +31,6 @@ public class FinalYearProjectAccessService {
             @Value("${app.upload-dir:./uploads}") String uploadDir) {
         this.accessRepo=accessRepo; this.evidenceRepo=evidenceRepo; this.userRepo=userRepo;
         this.studentRepo=studentRepo; this.supervisionRepo=supervisionRepo; this.clearanceService=clearanceService;
-        this.evidenceRoot=Paths.get(uploadDir).toAbsolutePath().normalize().resolve("private-final-year-project");
     }
 
     @Transactional(readOnly=true)
@@ -69,14 +66,10 @@ public class FinalYearProjectAccessService {
                     || (type.equals("image/jpeg") && signature.length >= 3
                         && (signature[0]&255)==255 && (signature[1]&255)==216 && (signature[2]&255)==255);
                 if(!valid) throw new IllegalArgumentException("The uploaded file content does not match its declared PDF, JPG or PNG type.");
-                Files.createDirectories(evidenceRoot);
-                String key=UUID.randomUUID().toString();
-                Path target=evidenceRoot.resolve(key).normalize();
-                if(!target.startsWith(evidenceRoot)) throw new IllegalArgumentException("Invalid evidence file.");
-                try(InputStream in=file.getInputStream()){Files.copy(in,target,StandardCopyOption.REPLACE_EXISTING);}
+                byte[] fileData=file.getBytes();
                 FinalYearProjectEvidence e=new FinalYearProjectEvidence();
-                e.setAccess(a); e.setOriginalName(cleanName(file.getOriginalFilename())); e.setStorageKey(key);
-                e.setContentType(type); e.setSizeBytes(file.getSize()); e.setUploadedBy(username);
+                e.setAccess(a); e.setOriginalName(cleanName(file.getOriginalFilename())); e.setFileData(fileData);
+                e.setContentType(type); e.setSizeBytes(fileData.length); e.setUploadedBy(username);
                 evidenceRepo.save(e);
             } catch(Exception ex) { throw new IllegalStateException("Could not securely store evidence. Please retry.",ex); }
         }
@@ -188,10 +181,9 @@ public class FinalYearProjectAccessService {
         FinalYearProjectAccess a=accessRepo.findByStudentId(studentId).orElseThrow(()->new IllegalArgumentException("No application exists."));
         FinalYearProjectEvidence e=evidenceRepo.findById(evidenceId).orElseThrow(()->new IllegalArgumentException("Evidence file not found."));
         if(!e.getAccess().getId().equals(a.getId()))throw new SecurityException("This evidence does not belong to the selected student.");
-        Path path=evidenceRoot.resolve(e.getStorageKey()).normalize();
-        if(!path.startsWith(evidenceRoot)||!Files.isRegularFile(path))throw new IllegalArgumentException("The evidence file is unavailable.");
-        try{return new EvidenceDownload(Files.readAllBytes(path),e.getContentType(),e.getOriginalName());}
-        catch(java.io.IOException ex){throw new IllegalStateException("Could not read the private evidence file.",ex);}
+        byte[] fileData=e.getFileData();
+        if(fileData==null||fileData.length==0)throw new IllegalArgumentException("The evidence file is unavailable.");
+        return new EvidenceDownload(fileData,e.getContentType(),e.getOriginalName());
     }
 
     private boolean hasCurrentAllocation(Long studentId) {
