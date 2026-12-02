@@ -54,7 +54,7 @@ public class FinalYearProjectSupervisionHoursService {
    row.put("verifiedMinutes",((Integer)row.get("verifiedMinutes"))+v);row.put("pendingMinutes",((Integer)row.get("pendingMinutes"))+q);
    verified+=v;pending+=q;
   }
-  for(Map<String,Object> row:rows.values()){int v=(Integer)row.get("verifiedMinutes");row.put("deficitMinutes",Math.max(0,TARGET_MINUTES-v));row.put("completionPercent",Math.min(100,Math.round(v*1000f/TARGET_MINUTES)/10.0));}
+  for(Map<String,Object> row:rows.values()){int v=(Integer)row.get("verifiedMinutes");row.put("deficitMinutes",Math.max(0,TARGET_MINUTES-v));row.put("completionPercent",Math.min(100,Math.round(v*1000f/TARGET_MINUTES)/10.0));row.put("belowMinimum",v<TARGET_MINUTES);}
   return Map.of("students",new ArrayList<>(rows.values()),"studentProjects",rows.size(),"aggregateTargetMinutes",target,
     "aggregateVerifiedMinutes",verified,"aggregatePendingMinutes",pending,"aggregateDeficitMinutes",Math.max(0,target-verified));
  }
