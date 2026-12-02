@@ -203,6 +203,7 @@ function Layout() {
             : baseGroups
 
     const locked = user?.role === 'STUDENT' && !!clearance && clearance.gateEnabled && !clearance.cleared
+        && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
     const sidebar = (onNavigate) => <Sidebar groups={groups} locked={locked} user={user} isLab={isLab} logout={logout} onNavigate={onNavigate} />
 
     return (
