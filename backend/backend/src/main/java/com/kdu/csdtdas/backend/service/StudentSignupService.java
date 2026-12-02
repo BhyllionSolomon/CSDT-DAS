@@ -132,7 +132,7 @@ public class StudentSignupService {
         // Codes issued by a project supervisor remain valid only while that supervisor
         // is still the student's allocated supervisor for the current project session.
         User issuer = userRepository.findByUsername(code.getIssuedBy()).orElse(null);
-        if (issuer != null && Set.of("LECTURER", "ADJUNCT").contains(String.valueOf(issuer.getRole()).toUpperCase())) {
+        if (issuer != null && issuer.getRoles().stream().anyMatch(Set.of("LECTURER", "ADJUNCT")::contains)) {
             com.kdu.csdtdas.backend.entity.AcademicSession current = clearanceService.currentSession();
             boolean stillAllocated = current != null && supervisionRepository.findForSession(current.getId()).stream()
                     .anyMatch(p -> p.getStudent().getId().equals(student.getId())
@@ -398,7 +398,7 @@ public class StudentSignupService {
     @Transactional
     public IssueResult issueForSupervisor(String actorUsername, String ip, boolean regenerate) {
         User actor = userRepository.findByUsername(actorUsername).orElseThrow(() -> bad("User not found."));
-        if (!Set.of("LECTURER", "ADJUNCT").contains(String.valueOf(actor.getRole()).toUpperCase())) {
+        if (actor.getRoles().stream().noneMatch(Set.of("LECTURER", "ADJUNCT")::contains)) {
             throw bad("Only a project supervisor can issue codes to their allocated students.");
         }
         com.kdu.csdtdas.backend.entity.AcademicSession current = clearanceService.currentSession();
@@ -511,10 +511,10 @@ public class StudentSignupService {
             throw bad("FYP activation codes are currently issued to 400 Level students only.");
         }
 
-        String role = String.valueOf(actor.getRole()).toUpperCase();
-        if (role.equals("HOD") || role.equals("ADMIN")) return actor;
+        Set<String> roles = actor.getRoles();
+        if (roles.contains("HOD") || roles.contains("ADMIN")) return actor;
 
-        if (!role.equals("LEVEL_ADVISER")) {
+        if (!roles.contains("LEVEL_ADVISER")) {
             throw bad("Only the H.O.D, an admin or a Level Adviser can issue activation codes.");
         }
         List<AdviserAssignment> activeAssignments = adviserAssignments.findActiveByUser(actor.getId());
