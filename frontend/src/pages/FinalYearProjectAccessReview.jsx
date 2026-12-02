@@ -74,11 +74,12 @@ export default function FinalYearProjectAccessReview() {
                     <div className="text-sm"><p className="font-medium mb-1">Evidence submitted</p>
                         {row.evidence?.length ? <ul className="list-disc pl-5 text-slate-600">{row.evidence.map(file => <li key={file.id} className="flex items-center gap-2">{file.fileName} · {Math.ceil(file.sizeBytes / 1024)} KB <button onClick={() => downloadEvidence(row.studentId,file)} className="text-indigo-600 underline">View evidence</button></li>)}</ul> : <p className="text-slate-500">No evidence attached.</p>}
                     </div>
-                    {row.projectStatus !== 'APPROVED' && <div className="flex flex-wrap gap-2 items-center">
+                    {row.projectStatus === 'UNDER_REVIEW' && <div className="flex flex-wrap gap-2 items-center">
                         <button disabled={busy === row.studentId} onClick={() => act(row.studentId, 'approve-project')} className="rounded-lg bg-indigo-600 text-white px-3 py-2 text-sm disabled:opacity-50">Approve Final Year Project registration</button>
                         <input aria-label="Rejection reason" value={reasons[row.studentId] || ''} onChange={e => setReasons(old => ({...old,[row.studentId]:e.target.value}))} placeholder="Reason if rejecting" className="border rounded-lg px-3 py-2 text-sm min-w-48" />
                         <button disabled={busy === row.studentId || !(reasons[row.studentId] || '').trim()} onClick={() => act(row.studentId, 'reject-project', {reason:reasons[row.studentId]})} className="rounded-lg border border-red-300 text-red-700 px-3 py-2 text-sm disabled:opacity-50">Reject</button>
                     </div>}
+                    {row.projectStatus === 'NOT_SUBMITTED' && <p className="text-xs text-slate-500">Enrolled; awaiting the student's evidence submission.</p>}
                     {row.projectStatus === 'APPROVED' && row.paymentStatus !== 'CLEARED' && <button disabled={busy === row.studentId} onClick={() => act(row.studentId, 'clear-payment')} className="rounded-lg bg-green-700 text-white px-3 py-2 text-sm disabled:opacity-50">Clear payment / academic registration</button>}
                     {row.projectApprovedBy && <p className="text-xs text-slate-500">Project decision: {row.projectApprovedBy} · {row.projectApprovedAt ? new Date(row.projectApprovedAt).toLocaleString() : ''}</p>}
                     {row.paymentClearedBy && <p className="text-xs text-slate-500">Payment clearance: {row.paymentClearedBy} · {row.paymentClearedAt ? new Date(row.paymentClearedAt).toLocaleString() : ''}</p>}
