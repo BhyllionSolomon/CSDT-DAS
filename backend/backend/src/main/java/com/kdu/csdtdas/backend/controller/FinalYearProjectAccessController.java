@@ -27,7 +27,7 @@ public class FinalYearProjectAccessController {
     public ResponseEntity<byte[]> download(@PathVariable Long studentId,@PathVariable Long evidenceId,Authentication a){
         var file=service.downloadEvidence(studentId,evidenceId,name(a));
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(file.contentType()))
-            .header(HttpHeaders.CONTENT_DISPOSITION,"inline; filename=\\""+file.fileName().replace("\\","").replace("\\"","")+"\\"")
+            .header(HttpHeaders.CONTENT_DISPOSITION,"inline")
             .body(file.bytes());
     }
     @PostMapping("/{studentId}/approve-project") public Map<String,Object> approve(@PathVariable Long studentId,Authentication a){return service.approveProject(studentId,name(a));}
