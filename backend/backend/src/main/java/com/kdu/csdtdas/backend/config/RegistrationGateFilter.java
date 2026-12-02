@@ -1,6 +1,7 @@
 package com.kdu.csdtdas.backend.config;
 
 import com.kdu.csdtdas.backend.service.RegistrationClearanceService;
+import com.kdu.csdtdas.backend.service.FinalYearProjectAccessService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,9 +29,12 @@ public class RegistrationGateFilter extends OncePerRequestFilter {
     );
 
     private final RegistrationClearanceService clearanceService;
+    private final FinalYearProjectAccessService finalYearProjectAccess;
 
-    public RegistrationGateFilter(RegistrationClearanceService clearanceService) {
+    public RegistrationGateFilter(RegistrationClearanceService clearanceService,
+                                  FinalYearProjectAccessService finalYearProjectAccess) {
         this.clearanceService = clearanceService;
+        this.finalYearProjectAccess = finalYearProjectAccess;
     }
 
     @Override
@@ -41,7 +45,8 @@ public class RegistrationGateFilter extends OncePerRequestFilter {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         if (auth != null && auth.isAuthenticated() && isStudent(auth) && isLocked(request.getRequestURI())) {
-            if (!clearanceService.studentIsCleared(auth.getName())) {
+            if (!finalYearProjectAccess.paymentCleared(auth.getName())
+                    && !clearanceService.studentIsCleared(auth.getName())) {
                 response.setStatus(HttpStatus.FORBIDDEN.value());
                 response.setCharacterEncoding(StandardCharsets.UTF_8.name());
                 response.setContentType("application/json");
