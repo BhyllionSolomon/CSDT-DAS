@@ -198,9 +198,7 @@ public class UserService {
 
         User user = getById(userId);
 
-        if (!"LECTURER".equalsIgnoreCase(user.getRole())
-                && !"ADJUNCT".equalsIgnoreCase(user.getRole())
-                && !"LEVEL_ADVISER".equalsIgnoreCase(user.getRole())) {
+        if (user.getRoles().stream().noneMatch(role -> List.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER").contains(role))) {
             throw new IllegalArgumentException(
                     "Only an existing lecturer or adjunct account can be assigned as a Level Adviser."
             );
