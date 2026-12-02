@@ -122,6 +122,22 @@ export default function FinalYearProjects() {
     }
 
     const supervisors = useMemo(() => staff.filter(s => s.eligible), [staff])
+    // Search the authoritative all-session result and the currently selected
+    // session result together. This preserves visibility if an older allocation
+    // is omitted by the cross-session query for any reason.
+    const searchableAssignments = useMemo(() => {
+        const byId = new Map()
+        ;[...allAssignments, ...assignments].forEach(row => {
+            if (row?.id != null) byId.set(row.id, row)
+        })
+        return [...byId.values()]
+    }, [allAssignments, assignments])
+    const normaliseStudentSearch = value => String(value || '').toLocaleLowerCase().replace(/[^a-z0-9]/g, '')
+    const matchingAssignments = searchableAssignments.filter(row => {
+        const query = normaliseStudentSearch(assignmentSearch)
+        return query && [row.fullName, row.matricNumber]
+            .some(value => normaliseStudentSearch(value).includes(query))
+    })
     // Declare these derived arrays before the memo that consumes them.
     // Referencing draftItems inside groups' useMemo before its initialization
     // triggers a temporal-dead-zone ReferenceError in the browser.
@@ -187,9 +203,7 @@ export default function FinalYearProjects() {
                                     <th className="p-2 text-left">Action</th>
                                 </tr></thead>
                                 <tbody className="divide-y theme-border">
-                                    {allAssignments.filter(row =>
-                                        [row.fullName, row.matricNumber].filter(Boolean).join(' ').toLowerCase().includes(assignmentSearch.trim().toLowerCase())
-                                    ).map(row => (
+                                    {matchingAssignments.map(row => (
                                         <tr key={row.id}>
                                             <td className="p-2 font-medium">{row.fullName}</td>
                                             <td className="p-2 whitespace-nowrap">{row.matricNumber}</td>
@@ -207,9 +221,7 @@ export default function FinalYearProjects() {
                                             </td>
                                         </tr>
                                     ))}
-                                    {!allAssignments.some(row =>
-                                        [row.fullName, row.matricNumber].filter(Boolean).join(' ').toLowerCase().includes(assignmentSearch.trim().toLowerCase())
-                                    ) && <tr><td colSpan="5" className="p-3 theme-text-muted">No student allocation matches that search.</td></tr>}
+                                    {matchingAssignments.length === 0 && <tr><td colSpan="5" className="p-3 theme-text-muted">No student allocation matches that search.</td></tr>}
                                 </tbody>
                             </table>
                         </div>
