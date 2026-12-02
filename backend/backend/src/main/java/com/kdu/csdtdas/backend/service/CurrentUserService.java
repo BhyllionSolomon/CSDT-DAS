@@ -47,6 +47,10 @@ public class CurrentUserService {
             r.setProgrammeId(user.getProgramme().getId());
             r.setProgrammeName(user.getProgramme().getName());
         }
+        if (user.getLevel() != null) {
+            r.setLevelId(user.getLevel().getId());
+            r.setLevelName(user.getLevel().getName());
+        }
 
         Student s = user.getStudent();
         if (s != null) {
