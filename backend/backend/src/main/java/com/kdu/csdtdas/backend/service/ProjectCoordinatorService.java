@@ -46,7 +46,7 @@ public class ProjectCoordinatorService {
     public record SupervisorMetric(Long supervisorId, String supervisor, String designation,
             int students, int studentsWithMeetings, int studentsWithoutMeetings, int meetings,
             int attended, int missed, int studentsAtRisk, int approvedStages, int possibleStages,
-            int progressPercent, Double meetingsPerStudent, int studentsRated, Double averageDiligence,
+            int progressPercent, int meetingCoveragePercent, int meetingSharePercent, int attendancePercent, Double meetingsPerStudent, int studentsRated, Double averageDiligence,
             Double averageCommunication, Double averageInitiative, Double averageConduct, Double averageStudentRating) {}
     public record DashboardView(Long sessionId, String sessionName, int totalStudents,
             int totalSupervisors, int totalMeetings, int attendedMeetings, int missedMeetings,
@@ -93,6 +93,8 @@ public class ProjectCoordinatorService {
             StaffProfile profile = supervisorProfiles.get(supervisor.getId());
             supervisorRows.add(supervisorMetric(supervisor, profile, rows));
         }
+        int departmentMeetings = studentRows.stream().mapToInt(StudentMetric::meetings).sum();
+        supervisorRows = supervisorRows.stream().map(s -> new SupervisorMetric(s.supervisorId(), s.supervisor(), s.designation(), s.students(), s.studentsWithMeetings(), s.studentsWithoutMeetings(), s.meetings(), s.attended(), s.missed(), s.studentsAtRisk(), s.approvedStages(), s.possibleStages(), s.progressPercent(), s.meetingCoveragePercent(), percent(s.meetings(), departmentMeetings), s.attendancePercent(), s.meetingsPerStudent(), s.studentsRated(), s.averageDiligence(), s.averageCommunication(), s.averageInitiative(), s.averageConduct(), s.averageStudentRating())).collect(Collectors.toList());
         supervisorRows.sort(Comparator.comparing(SupervisorMetric::supervisor, String.CASE_INSENSITIVE_ORDER));
         studentRows.sort(Comparator.comparing(StudentMetric::severity).thenComparing(StudentMetric::student, String.CASE_INSENSITIVE_ORDER));
 
@@ -162,7 +164,7 @@ public class ProjectCoordinatorService {
                 (int) rows.stream().filter(StudentMetric::noMeetingRecorded).count(),
                 meetingsCount, attended, missed,
                 (int) rows.stream().filter(s -> !"ON_TRACK".equals(s.severity())).count(),
-                approved, possible, percent(approved, possible), students == 0 ? 0.0 : round(meetingsCount / (double) students), rated.size(),
+                approved, possible, percent(approved, possible), percent((int) rows.stream().filter(s -> s.meetings() > 0).count(), students), 0, percent(attended, meetingsCount), students == 0 ? 0.0 : round(meetingsCount / (double) students), rated.size(),
                 avgInt(rated.stream().map(StudentMetric::diligence).toList()),
                 avgInt(rated.stream().map(StudentMetric::communication).toList()),
                 avgInt(rated.stream().map(StudentMetric::initiative).toList()),
