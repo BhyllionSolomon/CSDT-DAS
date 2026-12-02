@@ -138,9 +138,6 @@ function Home() {
                 const result = await signup(f.idNumber, f.fullName, f.email || null, f.username, f.password, f.activationCode)
                 if (result.pendingApproval) go('signin', result.message)
                 else navigate('/')
-            } else if (view === 'verify') {
-                await verifySignup(f.idNumber, f.code)
-                navigate('/')
             } else if (step === 1) {
                 const result = await requestPasswordReset(f.identifier)
                 setStep(2)
@@ -168,7 +165,7 @@ function Home() {
     const titles = {
         signin: ['Welcome back', 'Sign in to your department workspace.'],
         signup: ['Create your account', 'Students need their matric number and the activation code from the department.'],
-undefined        forgot: step === 1
+        forgot: step === 1
             ? ['Reset your password', 'We will email a 6-digit code to the address on your account.']
             : ['Enter your code', 'Type the code we emailed you, then choose a new password.'],
     }
