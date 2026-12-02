@@ -101,7 +101,7 @@ function ProjectCases() {
                                 </Link>
                                 <div className="mt-3 flex items-center justify-between gap-2 border-t theme-border pt-3">
                                     <span className="text-xs theme-text-muted">{c.meetings} meeting(s)</span>
-                                    {c.studentUserId ? <button type="button" onClick={() => setSelectedStudent(c)} className="rounded-lg px-3 py-1.5 text-xs font-semibold accent-gradient text-white">Message student</button> : <span className="text-xs theme-text-muted">Messaging available after student account activation</span>}
+                                    {!canViewAll || !all ? (c.studentUserId ? <button type="button" onClick={() => setSelectedStudent(c)} className="rounded-lg px-3 py-1.5 text-xs font-semibold accent-gradient text-white">Message student</button> : <span className="text-xs theme-text-muted">Messaging available after student account activation</span>) : <span className="text-xs theme-text-muted">Department oversight view</span>}
                                 </div>
                             </div>
                         ))}
