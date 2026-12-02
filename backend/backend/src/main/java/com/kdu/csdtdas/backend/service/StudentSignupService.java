@@ -9,6 +9,7 @@ import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
 import com.kdu.csdtdas.backend.repository.LevelRepository;
 import com.kdu.csdtdas.backend.repository.PendingSignupRepository;
+import com.kdu.csdtdas.backend.repository.ProjectSupervisionRepository;
 import com.kdu.csdtdas.backend.repository.StudentActivationCodeRepository;
 import com.kdu.csdtdas.backend.repository.StudentRepository;
 import com.kdu.csdtdas.backend.repository.UserRepository;
@@ -71,6 +72,8 @@ public class StudentSignupService {
     private final PendingSignupRepository pendingRepository;
     private final AdviserAssignmentRepository adviserAssignments;
     private final LevelRepository levelRepository;
+    private final ProjectSupervisionRepository supervisionRepository;
+    private final RegistrationClearanceService clearanceService;
     private final PasswordEncoder passwordEncoder;
     private final MailService mail;
     private final JwtUtil jwtUtil;
@@ -85,6 +88,8 @@ public class StudentSignupService {
             PendingSignupRepository pendingRepository,
             AdviserAssignmentRepository adviserAssignments,
             LevelRepository levelRepository,
+            ProjectSupervisionRepository supervisionRepository,
+            RegistrationClearanceService clearanceService,
             PasswordEncoder passwordEncoder,
             MailService mail,
             JwtUtil jwtUtil,
@@ -97,6 +102,8 @@ public class StudentSignupService {
         this.pendingRepository = pendingRepository;
         this.adviserAssignments = adviserAssignments;
         this.levelRepository = levelRepository;
+        this.supervisionRepository = supervisionRepository;
+        this.clearanceService = clearanceService;
         this.passwordEncoder = passwordEncoder;
         this.mail = mail;
         this.jwtUtil = jwtUtil;
@@ -122,6 +129,16 @@ public class StudentSignupService {
 
         StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElse(null);
         if (code == null || code.getUsedAt() != null) throw bad(WRONG_CODE);
+        // Codes issued by a project supervisor remain valid only while that supervisor
+        // is still the student's allocated supervisor for the current project session.
+        User issuer = userRepository.findByUsername(code.getIssuedBy()).orElse(null);
+        if (issuer != null && Set.of("LECTURER", "ADJUNCT").contains(String.valueOf(issuer.getRole()).toUpperCase())) {
+            com.kdu.csdtdas.backend.entity.AcademicSession current = clearanceService.currentSession();
+            boolean stillAllocated = current != null && supervisionRepository.findForSession(current.getId()).stream()
+                    .anyMatch(p -> p.getStudent().getId().equals(student.getId())
+                            && p.getSupervisor().getId().equals(issuer.getId()));
+            if (!stillAllocated) throw bad("This activation code is no longer valid. Ask your currently allocated project supervisor for a new code.");
+        }
         if (code.getLockedUntil() != null && code.getLockedUntil().isAfter(now)) {
             throw bad("Too many wrong codes. Please wait about 15 minutes and try again.");
         }
@@ -377,6 +394,70 @@ public class StudentSignupService {
         return new IssueResult(issued, had, accounts, out);
     }
 
+    /** Issue one-time codes only to students allocated to the signed-in supervisor in the current session. */
+    @Transactional
+    public IssueResult issueForSupervisor(String actorUsername, String ip, boolean regenerate) {
+        User actor = userRepository.findByUsername(actorUsername).orElseThrow(() -> bad("User not found."));
+        if (!Set.of("LECTURER", "ADJUNCT").contains(String.valueOf(actor.getRole()).toUpperCase())) {
+            throw bad("Only a project supervisor can issue codes to their allocated students.");
+        }
+        com.kdu.csdtdas.backend.entity.AcademicSession current = clearanceService.currentSession();
+        if (current == null) throw bad("There is no current academic session.");
+        List<Student> allocated = supervisionRepository.findForSession(current.getId()).stream()
+                .filter(p -> p.getSupervisor().getId().equals(actor.getId()))
+                .map(com.kdu.csdtdas.backend.entity.ProjectSupervision::getStudent)
+                .filter(s -> "ACTIVE".equalsIgnoreCase(s.getStatus()))
+                .distinct()
+                .sorted(Comparator.comparing(Student::getFullName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        Set<Long> linked = linkedStudentIds();
+        int issued = 0, had = 0, accounts = 0;
+        List<IssuedCode> out = new ArrayList<>();
+        for (Student student : allocated) {
+            if (linked.contains(student.getId())) { accounts++; continue; }
+            StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElse(null);
+            if (code != null && code.getUsedAt() == null && !regenerate
+                    && actor.getUsername().equals(code.getIssuedBy())) { had++; continue; }
+            String plain = newActivationCode();
+            if (code == null) code = new StudentActivationCode();
+            code.setStudent(student);
+            code.setCodeHash(hash("activation", student.getId(), plain));
+            code.setIssuedBy(actor.getUsername());
+            code.setIssuedAt(LocalDateTime.now());
+            code.setUsedAt(null);
+            code.setFailedAttempts(0);
+            code.setLockedUntil(null);
+            codeRepository.save(code);
+            out.add(new IssuedCode(student.getMatricNumber(), student.getFullName(),
+                    plain.substring(0, 4) + "-" + plain.substring(4)));
+            issued++;
+        }
+        audit.record(actor.getUsername(), String.valueOf(actor.getRole()).toUpperCase(), ip,
+                "SUPERVISOR_ACTIVATION_CODES_ISSUED", issued + " code(s) for current allocated supervisees");
+        return new IssueResult(issued, had, accounts, out);
+    }
+
+    @Transactional(readOnly = true)
+    public Status statusForSupervisor(String actorUsername) {
+        User actor = userRepository.findByUsername(actorUsername).orElseThrow(() -> bad("User not found."));
+        if (!Set.of("LECTURER", "ADJUNCT").contains(String.valueOf(actor.getRole()).toUpperCase())) {
+            throw bad("Only a project supervisor can view their activation-code status.");
+        }
+        com.kdu.csdtdas.backend.entity.AcademicSession current = clearanceService.currentSession();
+        if (current == null) return new Status(0, 0, 0, 0);
+        List<Student> allocated = supervisionRepository.findForSession(current.getId()).stream()
+                .filter(p -> p.getSupervisor().getId().equals(actor.getId()))
+                .map(com.kdu.csdtdas.backend.entity.ProjectSupervision::getStudent).distinct().toList();
+        int accounts = 0, unused = 0, none = 0;
+        for (Student student : allocated) {
+            if (linkedStudentIds().contains(student.getId())) { accounts++; continue; }
+            StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElse(null);
+            if (code != null && code.getUsedAt() == null && actor.getUsername().equals(code.getIssuedBy())) unused++;
+            else none++;
+        }
+        return new Status(allocated.size(), accounts, unused, none);
+    }
+
     @Transactional(readOnly = true)
     public Status status(String actorUsername, Long programmeId, Long levelId) {
 
@@ -410,6 +491,9 @@ public class StudentSignupService {
     private Set<Long> linkedStudentIds() {
         Set<Long> ids = new HashSet<>();
         for (User u : userRepository.findAll()) if (u.getStudent() != null) ids.add(u.getStudent().getId());
+        // Include legacy records linked only from Student -> User, so supervisors never
+        // issue a second activation code for a student who already has a login.
+        for (Student s : studentRepository.findAllWithDetails()) if (s.getUser() != null) ids.add(s.getId());
         return ids;
     }
 

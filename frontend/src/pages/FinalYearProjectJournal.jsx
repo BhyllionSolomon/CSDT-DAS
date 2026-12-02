@@ -19,7 +19,7 @@ export default function FinalYearProjectJournal() {
     const [notice,setNotice]=useState('')
     const [busy,setBusy]=useState(false)
     const [tick,setTick]=useState(0)
-    async function load(){try{const {data}=await api.get('/final-year-project/journal/mine');setData(data)}catch(e){setError(e.response?.data?.message||'The journal is not available. Confirm your Final Year Project registration has been approved.')}}
+    async function load(){try{const {data}=await api.get('/final-year-project/journal/mine');setData(data)}catch(e){setError(e.response?.data?.message||'The journal is not available. Confirm your student account is activated and a project supervisor is allocated.')}}
     useEffect(()=>{load()},[])
     useEffect(()=>{const id=window.setInterval(()=>setTick(v=>v+1),1000);return()=>window.clearInterval(id)},[])
     const active=data.sessions.find(s=>s.status==='ACTIVE')

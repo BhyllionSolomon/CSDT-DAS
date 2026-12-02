@@ -83,8 +83,7 @@ public class FinalYearProjectJournalService {
  }
  private Student eligibleStudent(String username){User u=users.findByUsername(username).orElseThrow(()->new IllegalArgumentException("User not found."));
   Student st=Optional.ofNullable(u.getStudent()).orElseThrow(()->new IllegalArgumentException("Student account is not linked."));
-  FinalYearProjectAccess a=access.findByStudentId(st.getId()).orElseThrow(()->new IllegalArgumentException("Final Year Project registration must be approved before using the journal."));
-  if(!"APPROVED".equals(a.getProjectStatus()))throw new SecurityException("Your Final Year Project registration is not yet approved.");
+  // Journal and study-time tracking are available to every activated student with a current project allocation.
   AcademicSession current=clearanceService.currentSession();
   if(current==null||supervision.findForSession(current.getId()).stream().noneMatch(p->p.getStudent().getId().equals(st.getId())))
    throw new IllegalArgumentException("No current-session Final Year Project supervisor is allocated to your account.");
