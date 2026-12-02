@@ -114,6 +114,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/final-year-project/journal/**").hasRole("STUDENT")
                         .requestMatchers(HttpMethod.GET, "/api/final-year-project/supervision/dashboard")
                                 .hasAnyRole("HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER")
+                        .requestMatchers(HttpMethod.GET, "/api/final-year-project/supervision/students/*/journal")
+                                .hasAnyRole("HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER")
                         .requestMatchers(HttpMethod.POST, "/api/final-year-project/supervision/*/activities")
                                  .hasAnyRole("HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER")
                         .requestMatchers("/api/final-year-project/supervision/pending",
