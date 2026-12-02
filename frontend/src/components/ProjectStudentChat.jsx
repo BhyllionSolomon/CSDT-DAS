@@ -12,7 +12,7 @@ export default function ProjectStudentChat({ sessionId, studentUserId, mine = fa
     useEffect(() => {
         if (!sessionId || (!mine && !studentUserId)) {
             setThread(null)
-            setError('Messaging is not available until the student account and project supervision are linked.')
+            setError('This student does not yet have a CSDT-DAS user account linked to their student record. They must create or activate an account and have it linked before private messaging can begin.')
             return undefined
         }
         let active = true
