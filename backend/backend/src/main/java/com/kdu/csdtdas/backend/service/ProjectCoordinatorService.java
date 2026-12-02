@@ -238,8 +238,8 @@ public class ProjectCoordinatorService {
         } else {
             supervisor = actor;
             if (supervisorId != null && !supervisorId.equals(actor.getId())) throw bad("You can only open your own supervision conversation.");
-            coordinator = messages.findFirstByAcademicSessionIdAndSupervisorIdOrderByCreatedAtDesc(sessionId, actor.getId()) != null
-                    ? messages.findFirstByAcademicSessionIdAndSupervisorIdOrderByCreatedAtDesc(sessionId, actor.getId()).getCoordinator()
+            coordinator = messages.findFirstByAcademicSessionIdAndSupervisorIdOrderByIdDesc(sessionId, actor.getId()) != null
+                    ? messages.findFirstByAcademicSessionIdAndSupervisorIdOrderByIdDesc(sessionId, actor.getId()).getCoordinator()
                     : primaryCoordinator();
         }
         if (!isHod(actor) && !isCoordinator(actor) && !hasSupervision(actor.getId(), sessionId))
@@ -279,7 +279,7 @@ public class ProjectCoordinatorService {
             if (request.supervisorId() != null && !request.supervisorId().equals(actor.getId()))
                 throw bad("You can only reply in your own supervision conversation.");
             if (!hasSupervision(actor.getId(), session.getId())) throw bad("You are not assigned as a supervisor for this session.");
-            ProjectCoordinatorMessage last = messages.findFirstByAcademicSessionIdAndSupervisorIdOrderByCreatedAtDesc(session.getId(), actor.getId());
+            ProjectCoordinatorMessage last = messages.findFirstByAcademicSessionIdAndSupervisorIdOrderByIdDesc(session.getId(), actor.getId());
             coordinator = last == null ? primaryCoordinator() : last.getCoordinator();
             recipient = coordinator;
         }
