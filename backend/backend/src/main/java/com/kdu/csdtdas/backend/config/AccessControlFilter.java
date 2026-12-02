@@ -131,7 +131,7 @@ public class AccessControlFilter extends OncePerRequestFilter {
 
             String accessMode = finalYearProjectAccess.accessMode(auth.getName());
             if (!"FULL".equals(accessMode) && !stagePathAllowed(accessMode, method, path)) {
-                problem = "your Final Year Project registration or payment clearance does not permit this area";
+                problem = "this account is limited to the Final Year Project workspace";
             }
 
             if (problem != null) {
