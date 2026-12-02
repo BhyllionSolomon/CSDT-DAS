@@ -67,7 +67,7 @@ public class ProjectStudentMessagingService {
         } else {
             if (request.studentUserId() == null) throw bad("Select a student.");
             student = users.findById(request.studentUserId()).orElseThrow(() -> bad("Student account not found."));
-            if (student.getStudent() == null) throw bad("This account is not linked to a student.");
+            if (student.getStudent() == null) throw bad("This student has not completed activation-code registration yet.");
             p = supervisionForStudent(student.getStudent().getId(), request.sessionId());
             if (!p.getSupervisor().getId().equals(actor.getId()))
                 throw bad("You can only message your own assigned supervisees.");
