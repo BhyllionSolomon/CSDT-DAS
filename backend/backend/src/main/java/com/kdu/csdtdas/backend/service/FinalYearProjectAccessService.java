@@ -22,14 +22,16 @@ public class FinalYearProjectAccessService {
     private final UserRepository userRepo;
     private final StudentRepository studentRepo;
     private final ProjectSupervisionRepository supervisionRepo;
+    private final RegistrationClearanceService clearanceService;
     private final Path evidenceRoot;
 
     public FinalYearProjectAccessService(FinalYearProjectAccessRepository accessRepo,
             FinalYearProjectEvidenceRepository evidenceRepo, UserRepository userRepo,
             StudentRepository studentRepo, ProjectSupervisionRepository supervisionRepo,
+            RegistrationClearanceService clearanceService,
             @Value("${app.upload-dir:./uploads}") String uploadDir) {
         this.accessRepo=accessRepo; this.evidenceRepo=evidenceRepo; this.userRepo=userRepo;
-        this.studentRepo=studentRepo; this.supervisionRepo=supervisionRepo;
+        this.studentRepo=studentRepo; this.supervisionRepo=supervisionRepo; this.clearanceService=clearanceService;
         this.evidenceRoot=Paths.get(uploadDir).toAbsolutePath().normalize().resolve("private-final-year-project");
     }
 
@@ -44,7 +46,7 @@ public class FinalYearProjectAccessService {
     public Map<String,Object> submit(String username, List<MultipartFile> files) {
         User user=requiredUser(username);
         Student student=Optional.ofNullable(user.getStudent()).orElseThrow(()->new IllegalArgumentException("Your account is not linked to a student record."));
-        if(supervisionRepo.findForStudent(student.getId()).isEmpty()) throw new IllegalArgumentException("A Final Year Project supervisor allocation must exist before submitting this request.");
+        if(!hasCurrentAllocation(student.getId())) throw new IllegalArgumentException("A current-session Final Year Project supervisor allocation must exist before submitting this request.");
         if(files==null || files.isEmpty() || files.size()>5 || files.stream().allMatch(MultipartFile::isEmpty))
             throw new IllegalArgumentException("Upload between 1 and 5 payment or registration evidence files.");
         FinalYearProjectAccess a=accessRepo.findByStudentId(student.getId()).orElseGet(()->{FinalYearProjectAccess x=new FinalYearProjectAccess();x.setStudent(student);return x;});
@@ -86,7 +88,9 @@ public class FinalYearProjectAccessService {
         String role=reviewer.getRole().toUpperCase(Locale.ROOT);
         if(!Set.of("HOD","ADMIN","LEVEL_ADVISER").contains(role)) throw new SecurityException("Only an authorised Level Adviser or HOD can enrol students.");
         Map<Long,Student> assigned=new LinkedHashMap<>();
-        for(ProjectSupervision p:supervisionRepo.findAll()) {
+        AcademicSession current=clearanceService.currentSession();
+        if(current==null) return List.of();
+        for(ProjectSupervision p:supervisionRepo.findForSession(current.getId())) {
             Student s=p.getStudent();
             if(s!=null && withinScope(reviewer,s,role)) assigned.putIfAbsent(s.getId(),s);
         }
@@ -100,7 +104,7 @@ public class FinalYearProjectAccessService {
         User reviewer=requiredUser(username);
         Student student=studentRepo.findById(studentId).orElseThrow(()->new IllegalArgumentException("Student not found."));
         assertScope(reviewer,student);
-        if(supervisionRepo.findForStudent(studentId).isEmpty()) throw new IllegalArgumentException("A Final Year Project supervisor must be allocated before enrolment.");
+        if(!hasCurrentAllocation(studentId)) throw new IllegalArgumentException("A current-session Final Year Project supervisor must be allocated before enrolment.");
         FinalYearProjectAccess a=accessRepo.findByStudentId(studentId).orElse(null);
         if(a==null) {
             a=new FinalYearProjectAccess(); a.setStudent(student); a.setProjectStatus("NOT_SUBMITTED");
@@ -164,6 +168,12 @@ public class FinalYearProjectAccessService {
         return evidenceRepo.findByAccessIdOrderByUploadedAtDesc(a.getId()).stream().map(e->Map.<String,Object>of(
             "id",e.getId(),"fileName",e.getOriginalName(),"contentType",e.getContentType(),"sizeBytes",e.getSizeBytes(),"uploadedAt",e.getUploadedAt()
         )).toList();
+    }
+
+    private boolean hasCurrentAllocation(Long studentId) {
+        AcademicSession current=clearanceService.currentSession();
+        return current!=null && supervisionRepo.findForSession(current.getId()).stream()
+                .anyMatch(p->p.getStudent().getId().equals(studentId));
     }
 
     private boolean withinScope(User r,Student s,String role) {
