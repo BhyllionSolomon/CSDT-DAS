@@ -31,7 +31,7 @@ function ManageLecturers() {
 
     useEffect(() => { load().finally(() => setLoading(false)) }, [])
 
-    const lecturers = users.filter((u) => (u.roles?.length ? u.roles : [u.role]).some(role => ['LECTURER', 'ADJUNCT', 'LEVEL_ADVISER'].includes(role)))
+    const lecturers = users.filter((u) => (u.roles?.length ? u.roles : [u.role]).some(role => STAFF_ROLES.includes(role)))
     const visibleLecturers = lecturers.filter((u) => `${u.fullName || ''} ${u.email || ''}`.toLowerCase().includes(search.trim().toLowerCase()))
     const inactive = lecturers.filter((u) => !u.active).length
     const set = (name) => (e) => setForm({ ...form, [name]: e.target.value })
@@ -87,7 +87,7 @@ function ManageLecturers() {
 
     return (
         <div>
-            <h2 className="text-2xl font-bold mb-2">Manage Lecturers</h2>
+            <h2 className="text-2xl font-bold mb-2">Manage Staff Accounts</h2>
             <p className="theme-text-muted text-sm mb-6">
                 New lecturer sign-ups stay inactive until you activate them. You can also add accounts and activate or deactivate them.
                 Passwords belong to their owners: nobody, including you, can see or set them.
@@ -119,7 +119,7 @@ function ManageLecturers() {
             </form>
 
             <div className="card overflow-hidden">
-                <div className="theme-sidebar text-white px-4 py-2 text-sm font-semibold">Lecturers ({lecturers.length})</div>
+                <div className="theme-sidebar text-white px-4 py-2 text-sm font-semibold">Staff accounts ({lecturers.length})</div>
                 <div className="p-3">
                     <input value={search} onChange={(e) => setSearch(e.target.value)}
                            placeholder="Search lecturer by name or email"
@@ -172,7 +172,7 @@ function ManageLecturers() {
                                         <button disabled={busy} onClick={() => act(() => updateUser(u.id, { active: !u.active }), u.active ? 'Account deactivated.' : 'Account activated.')} className={`text-xs font-medium ${u.active ? 'text-red-600' : ''}`} style={u.active ? undefined : { color: 'var(--accent)' }}>
                                             {u.active ? 'Deactivate' : 'Activate'}
                                         </button>
-                                        <button disabled={busy || !u.active} onClick={() => {
+                                        <button disabled={busy || !u.active || (u.roles || [u.role]).some(role => ['HOD', 'ADMIN'].includes(role))} onClick={() => {
                                             const confirmed = window.confirm(`Remove ${u.fullName} (${u.email}) from CSDT-DAS? Their sign-in access will be revoked. Historical academic records will be retained.`)
                                             if (confirmed) act(() => deleteUser(u.id), 'Lecturer removed from active access. Historical records have been retained.')
                                         }} className="text-xs font-semibold text-red-600 disabled:opacity-40">Remove</button>
@@ -222,7 +222,7 @@ function ManageLecturers() {
                                         <button disabled={busy} onClick={() => act(() => updateUser(u.id, { active: !u.active }), u.active ? 'Account deactivated.' : 'Account activated.')} className="text-sm font-medium" style={{ color: u.active ? '#dc2626' : 'var(--accent)' }}>
                                             {u.active ? 'Deactivate' : 'Activate'}
                                         </button>
-                                        <button disabled={busy || !u.active} onClick={() => {
+                                        <button disabled={busy || !u.active || (u.roles || [u.role]).some(role => ['HOD', 'ADMIN'].includes(role))} onClick={() => {
                                             const confirmed = window.confirm(`Remove ${u.fullName} (${u.email}) from CSDT-DAS? Their sign-in access will be revoked. Historical academic records will be retained.`)
                                             if (confirmed) act(() => deleteUser(u.id), 'Lecturer removed from active access. Historical records have been retained.')
                                         }} className="text-sm font-semibold text-red-600 disabled:opacity-40">Remove</button>
