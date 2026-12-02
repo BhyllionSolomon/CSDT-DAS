@@ -539,6 +539,42 @@ public class ProjectSupervisionService {
         )).toList();
     }
 
+    /**
+     * Direct student lookup for the Admin reassignment search. Resolve the student
+     * from the official student table first, then retrieve that student's existing
+     * supervision rows. This does not depend on the bulk allocation listing.
+     */
+    public List<ProjectDTOs.AssignmentRow> searchAssignments(String username, String query) {
+        requireProjectManager(username);
+        String needle = normaliseStudentLookup(query);
+        if (needle.isEmpty()) return List.of();
+
+        List<Student> matches = studentRepository.findAll().stream()
+                .filter(student -> normaliseStudentLookup(student.getFullName()).contains(needle)
+                        || normaliseStudentLookup(student.getMatricNumber()).contains(needle))
+                .limit(50)
+                .toList();
+
+        List<ProjectDTOs.AssignmentRow> rows = new ArrayList<>();
+        for (Student student : matches) {
+            for (ProjectSupervision p : repository.findForStudent(student.getId())) {
+                rows.add(new ProjectDTOs.AssignmentRow(
+                        p.getId(), p.getStudent().getId(), p.getStudent().getMatricNumber(),
+                        p.getStudent().getFullName(),
+                        p.getStudent().getProgramme() != null ? p.getStudent().getProgramme().getName() : "",
+                        p.getClassification(), p.getCgpa(), p.getSupervisor().getId(),
+                        p.getSupervisor().getFullName(), profileFor(p.getSupervisor()).getDesignation(),
+                        p.getStatus(), p.getAcademicSession().getName(), p.getAssignedAt()
+                ));
+            }
+        }
+        return rows;
+    }
+
+    private String normaliseStudentLookup(String value) {
+        return value == null ? "" : value.toLowerCase().replaceAll("[^a-z0-9]", "");
+    }
+
     /** Reassigns one existing student's published supervision record without touching other students. */
     public void reassign(String username, Long assignmentId, Long supervisorId) {
         requireHod(username);
