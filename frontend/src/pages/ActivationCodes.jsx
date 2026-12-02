@@ -71,7 +71,7 @@ function ActivationCodes() {
             <div className="no-print">
                 <h2 className="text-2xl font-bold mb-2 flex items-center gap-2"><KeyRound size={22} /> Activation Codes</h2>
                 <p className="theme-text-muted text-sm mb-6">
-                    Give each student their own code. They enter it with their matric number when creating an account. Each code works once.
+                    Give each student their own code privately. They enter it with their matric number when creating an account. Each code works once.
                 </p>
 
                 {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
