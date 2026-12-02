@@ -15,6 +15,7 @@ import Courses from './pages/Courses'
 import CourseCurriculum from './pages/CurriculumPlanner'
 import CreateCourse from './pages/CreateCourse'
 import BulkUploadCourses from './pages/BulkUploadCourses'
+import CourseCatalogueImport from './pages/CourseCatalogueImport'
 import Sessions from './pages/Sessions'
 import StartNewSession from './pages/StartNewSession'
 import CohortGuide from './pages/CohortGuide'
@@ -96,6 +97,7 @@ const protectedRoutes = [
     { path: 'curriculum', element: <CourseCurriculum /> },
     { path: 'create-course', element: <CreateCourse /> },
     { path: 'bulk-upload-courses', element: <BulkUploadCourses /> },
+    { path: 'course-catalogue-import', element: <CourseCatalogueImport /> },
     { path: 'sessions', element: <Sessions /> },
     { path: 'start-session', element: <StartNewSession /> },
     { path: 'cohort-guide', element: <CohortGuide /> },
