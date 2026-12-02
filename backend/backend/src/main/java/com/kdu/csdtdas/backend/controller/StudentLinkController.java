@@ -23,6 +23,11 @@ public class StudentLinkController {
         return service.listUnlinked();
     }
 
+    @GetMapping("/unlinked-student-records")
+    public List<StudentLinkService.StudentOption> unlinkedStudentRecords() {
+        return service.listUnlinkedStudentRecords();
+    }
+
     @PutMapping("/{userId}/link-student/{studentId}")
     public StudentLinkService.Result link(
             @PathVariable Long userId, @PathVariable Long studentId, Authentication authentication
