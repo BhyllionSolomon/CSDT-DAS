@@ -93,7 +93,7 @@ function ProjectCases() {
                                 </div>
 
                                 <div className="flex gap-2 flex-wrap mt-3 text-xs">
-                                    <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">{c.meetings} meeting(s)</span>
+                                    
                                     {c.missed > 0 && <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700">{c.missed} missed</span>}
                                     <span className={`px-2 py-0.5 rounded-full ${OUTCOME_TONE[c.latestOutcome]}`}>{OUTCOME_LABEL[c.latestOutcome]}</span>
                                 </div>
