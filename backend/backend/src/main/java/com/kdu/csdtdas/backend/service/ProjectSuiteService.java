@@ -530,8 +530,11 @@ public class ProjectSuiteService {
 
         int done = (int) stages.stream().filter(s -> s.getStatus().equals("APPROVED")).count();
         Student s = p.getStudent();
+        // Support accounts created before the student-side relationship was also persisted.
+        User studentLogin = s.getUser() != null ? s.getUser()
+                : userRepository.findFirstByStudent_Id(s.getId()).orElse(null);
 
-        return new Summary(p.getId(), s.getUser() == null ? null : s.getUser().getId(), s.getFullName(), s.getMatricNumber(), s.getProgramme() != null ? s.getProgramme().getName() : "",
+        return new Summary(p.getId(), studentLogin == null ? null : studentLogin.getId(), s.getFullName(), s.getMatricNumber(), s.getProgramme() != null ? s.getProgramme().getName() : "",
                 classLabel(p.getClassification()), done, STAGES.size(), meetings.size(), missed, last == null ? null : last.toString(),
                 latest == null ? "NONE" : latest.getOutcome(), severity, alerts);
     }
