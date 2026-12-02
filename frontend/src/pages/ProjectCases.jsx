@@ -33,9 +33,45 @@ function ProjectCases() {
 
     useEffect(() => {
         if (!sessionId) return
-        setCases(null); setError(null)
-        getCases(Number(sessionId), canViewAll && all).then(setCases).catch((e) => setError(errorOf(e)))
-    }, [all, canViewAll, sessionId])
+        let cancelled = false
+        setCases(null)
+        setError(null)
+
+        const load = async () => {
+            try {
+                const requested = Number(sessionId)
+                const first = await getCases(requested, canViewAll && all)
+                if (cancelled) return
+                if ((canViewAll && all) || first.length > 0) {
+                    setCases(first)
+                    return
+                }
+
+                // A preserved supervision may belong to an earlier academic session.
+                // If the selected session has no cases, locate the supervisor's existing
+                // allocations across sessions instead of incorrectly showing an empty list.
+                const otherSessions = [...sessions]
+                    .filter((item) => Number(item.id) !== requested)
+                    .sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || '')))
+
+                for (const item of otherSessions) {
+                    const rows = await getCases(Number(item.id), false)
+                    if (cancelled) return
+                    if (rows.length > 0) {
+                        setSessionId(String(item.id))
+                        setCases(rows)
+                        return
+                    }
+                }
+                if (!cancelled) setCases(first)
+            } catch (e) {
+                if (!cancelled) setError(errorOf(e))
+            }
+        }
+
+        load()
+        return () => { cancelled = true }
+    }, [all, canViewAll, sessionId, sessions])
 
     const counts = useMemo(() => {
         const list = cases || []
