@@ -3,6 +3,10 @@ package com.kdu.csdtdas.backend.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * Private messages exchanged only between a student and their allocated project supervisor.
+ * Kept separate from coordinator-supervisor correspondence.
+ */
 @Entity
 @Table(name = "project_student_messages", indexes = {
         @Index(name = "idx_project_student_thread", columnList = "academic_session_id,supervision_id,created_at")
