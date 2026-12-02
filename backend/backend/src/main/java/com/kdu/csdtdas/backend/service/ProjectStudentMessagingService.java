@@ -32,7 +32,6 @@ public class ProjectStudentMessagingService {
     public record ThreadView(Long sessionId, Long studentUserId, String student, Long supervisorId,
             String supervisor, List<MessageDto> messages) {}
 
-    @Transactional(readOnly = true)
     public ThreadView studentThread(String username, Long sessionId) {
         User actor = user(username);
         if (actor.getStudent() == null) throw bad("This account is not linked to a student.");
@@ -40,7 +39,6 @@ public class ProjectStudentMessagingService {
         return thread(actor, p, actor);
     }
 
-    @Transactional(readOnly = true)
     public ThreadView supervisorThread(String username, Long sessionId, Long studentUserId) {
         User actor = user(username);
         User student = users.findById(studentUserId).orElseThrow(() -> bad("Student account not found."));
