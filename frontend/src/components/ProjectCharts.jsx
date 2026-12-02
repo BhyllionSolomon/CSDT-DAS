@@ -87,3 +87,23 @@ export function Ring({ value, total, label, size = 120 }) {
         </svg>
     )
 }
+
+// Interactive monthly supervision trend. Hover each point to inspect its exact value.
+export function TrendLine({ data = [], series = [{ key: 'meetings', label: 'Meetings', color: '#3b82f6' }] }) {
+    if (!data.length) return <p className="text-sm theme-text-muted">No meeting trend is available for this session yet.</p>
+    const width = Math.max(420, data.length * 76), height = 210, pad = { left: 34, right: 18, top: 16, bottom: 38 }
+    const max = Math.max(1, ...data.flatMap(d => series.map(s => Number(d[s.key] || 0))))
+    const x = i => pad.left + i * ((width - pad.left - pad.right) / Math.max(1, data.length - 1))
+    const y = v => height - pad.bottom - (Number(v || 0) / max) * (height - pad.top - pad.bottom)
+    return <div className="w-full overflow-x-auto">
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Monthly supervision meeting trend">
+            {[0, .25, .5, .75, 1].map(t => <g key={t}><line x1={pad.left} x2={width-pad.right} y1={y(max*t)} y2={y(max*t)} stroke="currentColor" opacity=".12" /><text x={pad.left-7} y={y(max*t)+4} textAnchor="end" fontSize="10" fill="currentColor" opacity=".65">{Math.round(max*t)}</text></g>)}
+            {series.map(s => <g key={s.key}>
+                <polyline fill="none" stroke={s.color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" points={data.map((d,i)=>`${x(i)},${y(d[s.key])}`).join(' ')} />
+                {data.map((d,i)=><circle key={i} cx={x(i)} cy={y(d[s.key])} r="4" fill={s.color} stroke="var(--surface)" strokeWidth="2"><title>{`${d.month} · ${s.label}: ${d[s.key]}`}</title></circle>)}
+            </g>)}
+            {data.map((d,i)=><text key={i} x={x(i)} y={height-12} textAnchor="middle" fontSize="10" fill="currentColor" opacity=".7">{d.month}</text>)}
+        </svg>
+        <div className="flex flex-wrap gap-4 text-xs mt-2">{series.map(s=><span key={s.key} className="inline-flex items-center gap-2"><i className="w-3 h-3 rounded-full" style={{background:s.color}} />{s.label}</span>)}</div>
+    </div>
+}
