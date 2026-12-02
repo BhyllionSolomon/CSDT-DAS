@@ -109,7 +109,7 @@ function ActivationCodes() {
                                 <label className="block text-sm font-medium mb-1">Level</label>
                                 <select value={levelId} onChange={(e) => setLevelId(e.target.value)} className={field}>
                                     <option value="">Choose…</option>
-                                    {levels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                                    {levels.filter((l) => String(l.code) === '400').map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                                 </select>
                             </div>
                         </>
