@@ -47,6 +47,7 @@ export const hodGroups = [
             { to: '/courses', label: 'All Courses' },
             { to: '/create-course', label: 'Create Course' },
             { to: '/bulk-upload-courses', label: 'Bulk Upload Courses' },
+            { to: '/course-catalogue-import', label: 'Course Catalogue Import' },
             { to: '/set-unit-requirements', label: 'Set Required Units' },
         ] },
     { label: 'Lecturers', items: [
