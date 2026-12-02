@@ -21,6 +21,7 @@ public class StudentLinkService {
     public record UnlinkedAccount(Long id, String username, String fullName, String email, LocalDateTime createdAt) {}
 
     public record Result(String message) {}
+    public record StudentOption(Long id, String matricNumber, String fullName, String programme, String level) {}
 
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
@@ -40,6 +41,15 @@ public class StudentLinkService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<StudentOption> listUnlinkedStudentRecords() {
+        return studentRepository.findAllWithDetails().stream()
+                .filter(student -> student.getUser() == null)
+                .map(student -> new StudentOption(student.getId(), student.getMatricNumber(), student.getFullName(),
+                        student.getProgramme().getName(), student.getLevel().getName()))
+                .toList();
+    }
+
     public Result link(Long userId, Long studentId, String actor) {
 
         User user = userRepository.findById(userId)
@@ -55,6 +65,9 @@ public class StudentLinkService {
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new IllegalArgumentException("Student record not found."));
 
+        if (student.getUser() != null) {
+            throw new IllegalArgumentException("This student record is already linked to a login account.");
+        }
         boolean taken = userRepository.findAll().stream()
                 .anyMatch(u -> u.getStudent() != null && u.getStudent().getId().equals(studentId));
         if (taken) {
@@ -64,6 +77,8 @@ public class StudentLinkService {
         }
 
         user.setStudent(student);
+        student.setUser(user);
+        studentRepository.save(student);
         userRepository.save(user);
 
         log.warn("SECURITY LINK account '{}' linked to student {} by {}", user.getUsername(), student.getMatricNumber(), actor);
