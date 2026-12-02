@@ -231,10 +231,11 @@ export const technicalGroups = [
 
 export function getGroupsForRoles(roles = []) {
     const assigned = [...new Set((Array.isArray(roles) ? roles : [roles]).filter(Boolean))]
-    if (assigned.includes('HOD') || assigned.includes('ADMIN')) return hodGroups
-    if (assigned.includes('STUDENT')) return studentGroups
     const selected = assigned.flatMap((role) => {
         switch (role) {
+        case 'HOD':
+        case 'ADMIN': return hodGroups
+        case 'STUDENT': return studentGroups
         case 'LECTURER':
         case 'ADJUNCT': return lecturerGroups
         case 'LEVEL_ADVISER': return adviserGroups
