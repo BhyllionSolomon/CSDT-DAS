@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface ProjectStudentMessageRepository extends JpaRepository<ProjectStudentMessage, Long> {
-    List<ProjectStudentMessage> findBySupervisionIdOrderByCreatedAtAsc(Long supervisionId);
+    List<ProjectStudentMessage> findBySupervision_IdOrderByCreatedAtAsc(Long supervisionId);
 }
