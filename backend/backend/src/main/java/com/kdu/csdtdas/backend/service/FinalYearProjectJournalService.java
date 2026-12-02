@@ -66,6 +66,21 @@ public class FinalYearProjectJournalService {
   long total=sessions.findByStudentIdOrderByStartedAtDesc(st.getId()).stream().mapToLong(s->currentSeconds(s)).sum();
   return Map.of("sessions",ss,"entries",jj,"activeStudySeconds",total);
  }
+ @Transactional(readOnly=true)
+ public Map<String,Object> supervisorJournal(String username,Long studentId){
+  User actor=users.findByUsername(username).orElseThrow(()->new IllegalArgumentException("User not found."));
+  AcademicSession current=clearanceService.currentSession();
+  if(current==null)throw new IllegalArgumentException("There is no current academic session.");
+  boolean oversight=Set.of("HOD","ADMIN").contains(actor.getRole().toUpperCase(Locale.ROOT));
+  boolean assigned=supervision.findForSession(current.getId()).stream()
+    .anyMatch(p->p.getStudent().getId().equals(studentId)&&(oversight||p.getSupervisor().getId().equals(actor.getId())));
+  if(!assigned)throw new SecurityException("You may view journals only for students assigned to you.");
+  List<FinalYearProjectWorkSession> work=sessions.findByStudentIdOrderByStartedAtDesc(studentId);
+  List<Map<String,Object>> sessionRows=work.stream().map(this::sessionView).toList();
+  List<Map<String,Object>> journalRows=entries.findBySessionStudentIdOrderByCreatedAtDesc(studentId).stream().map(this::entryView).toList();
+  long total=work.stream().mapToLong(this::currentSeconds).sum();
+  return Map.of("sessions",sessionRows,"entries",journalRows,"activeStudySeconds",total);
+ }
  private Student eligibleStudent(String username){User u=users.findByUsername(username).orElseThrow(()->new IllegalArgumentException("User not found."));
   Student st=Optional.ofNullable(u.getStudent()).orElseThrow(()->new IllegalArgumentException("Student account is not linked."));
   FinalYearProjectAccess a=access.findByStudentId(st.getId()).orElseThrow(()->new IllegalArgumentException("Final Year Project registration must be approved before using the journal."));
