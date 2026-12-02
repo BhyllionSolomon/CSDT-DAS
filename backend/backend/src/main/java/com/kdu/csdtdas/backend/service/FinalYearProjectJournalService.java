@@ -14,12 +14,13 @@ public class FinalYearProjectJournalService {
  private final UserRepository users;
  private final FinalYearProjectAccessRepository access;
  private final ProjectSupervisionRepository supervision;
+ private final RegistrationClearanceService clearanceService;
  private final FinalYearProjectWorkSessionRepository sessions;
  private final FinalYearProjectJournalEntryRepository entries;
  public FinalYearProjectJournalService(UserRepository users,FinalYearProjectAccessRepository access,
-   ProjectSupervisionRepository supervision,FinalYearProjectWorkSessionRepository sessions,
-   FinalYearProjectJournalEntryRepository entries){
-  this.users=users;this.access=access;this.supervision=supervision;this.sessions=sessions;this.entries=entries;
+   ProjectSupervisionRepository supervision,RegistrationClearanceService clearanceService,
+   FinalYearProjectWorkSessionRepository sessions,FinalYearProjectJournalEntryRepository entries){
+  this.users=users;this.access=access;this.supervision=supervision;this.clearanceService=clearanceService;this.sessions=sessions;this.entries=entries;
  }
  public Map<String,Object> start(String username,String category,String task){
   Student student=eligibleStudent(username);
@@ -59,7 +60,9 @@ public class FinalYearProjectJournalService {
   Student st=Optional.ofNullable(u.getStudent()).orElseThrow(()->new IllegalArgumentException("Student account is not linked."));
   FinalYearProjectAccess a=access.findByStudentId(st.getId()).orElseThrow(()->new IllegalArgumentException("Final Year Project registration must be approved before using the journal."));
   if(!"APPROVED".equals(a.getProjectStatus()))throw new SecurityException("Your Final Year Project registration is not yet approved.");
-  if(supervision.findForStudent(st.getId()).isEmpty())throw new IllegalArgumentException("No Final Year Project supervisor is allocated to your account.");
+  AcademicSession current=clearanceService.currentSession();
+  if(current==null||supervision.findForSession(current.getId()).stream().noneMatch(p->p.getStudent().getId().equals(st.getId())))
+   throw new IllegalArgumentException("No current-session Final Year Project supervisor is allocated to your account.");
   return st;
  }
  private FinalYearProjectWorkSession owned(String username,Long id){Student st=eligibleStudent(username);FinalYearProjectWorkSession s=sessions.findById(id).orElseThrow(()->new IllegalArgumentException("Work session not found."));
