@@ -15,6 +15,9 @@ export async function confirmAllocation(sessionId, assignments) {
 export async function getAssignments(sessionId) {
     return (await api.get('/projects/assignments', { params: sessionId ? { sessionId } : {} })).data
 }
+export async function getAllAssignments() {
+    return (await api.get('/projects/assignments/all')).data
+}
 export async function reassignAssignment(id, supervisorId) {
     await api.put(`/projects/assignments/${id}/reassign`, { supervisorId })
 }
