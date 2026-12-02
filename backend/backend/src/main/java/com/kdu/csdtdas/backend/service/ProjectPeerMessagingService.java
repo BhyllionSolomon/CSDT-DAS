@@ -75,7 +75,9 @@ public class ProjectPeerMessagingService {
                 m.getSender().getId().equals(actor.getId()))).toList());
     }
     private void validatePair(User actor,User peer,Long sessionId) {
-        if(peer.getStudent()==null||!"STUDENT".equalsIgnoreCase(peer.getRole())) throw bad("Peer messaging is available only between activated project students.");
+        if(peer.getStudent()==null||!"STUDENT".equalsIgnoreCase(peer.getRole())||!Boolean.TRUE.equals(peer.getActive())
+                || !"ACTIVE".equalsIgnoreCase(peer.getStudent().getStatus()))
+            throw bad("Peer messaging is available only between active, activated project students.");
         requireAllocated(actor,sessionId); requireAllocated(peer,sessionId);
         if(actor.getId().equals(peer.getId())) throw bad("Choose another student.");
     }
@@ -90,7 +92,9 @@ public class ProjectPeerMessagingService {
     }
     private User student(String username) {
         User u=users.findByUsername(username).orElseThrow(()->bad("User not found."));
-        if(!"STUDENT".equalsIgnoreCase(u.getRole())||u.getStudent()==null) throw bad("Only activated project students can use peer messaging.");
+        if(!"STUDENT".equalsIgnoreCase(u.getRole())||u.getStudent()==null||!Boolean.TRUE.equals(u.getActive())
+                || !"ACTIVE".equalsIgnoreCase(u.getStudent().getStatus()))
+            throw bad("Only active, activated project students can use peer messaging.");
         return u;
     }
     private IllegalArgumentException bad(String message){return new IllegalArgumentException(message);}
