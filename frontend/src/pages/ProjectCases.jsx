@@ -28,42 +28,47 @@ function ProjectCases() {
     const [activationTarget, setActivationTarget] = useState(null)
 
     useEffect(() => {
-        getAllSessions().then(rows => { setSessions(rows || []); const current = currentSessionOf(rows || []); if (current) setSessionId(String(current.id)) }).catch(e => setError(errorOf(e)))
-    }, [])
+        getAllSessions().then(rows => {
+            const available = rows || []
+            setSessions(available)
+            const current = currentSessionOf(available)
+            if (canViewAll && current) setSessionId(String(current.id))
+            else if (!canViewAll) setSessionId('ALL')
+        }).catch(e => setError(errorOf(e)))
+    }, [canViewAll])
 
     useEffect(() => {
-        if (!sessionId) return
+        if (!sessionId || !sessions.length) return
         let cancelled = false
         setCases(null)
         setError(null)
 
         const load = async () => {
             try {
-                const requested = Number(sessionId)
-                const first = await getCases(requested, canViewAll && all)
-                if (cancelled) return
-                if ((canViewAll && all) || first.length > 0) {
-                    setCases(first)
+                if (!canViewAll && sessionId === 'ALL') {
+                    // Project allocations are historical records tied to their academic
+                    // session. Show every allocation owned by this supervisor so an
+                    // account/workspace cleanup cannot make a student disappear merely
+                    // because their assignment is attached to another session.
+                    const ordered = [...sessions].sort((a, b) =>
+                        String(b.startDate || '').localeCompare(String(a.startDate || '')))
+                    const grouped = await Promise.all(ordered.map(async (item) => ({
+                        session: item,
+                        rows: await getCases(Number(item.id), false),
+                    })))
+                    if (cancelled) return
+                    const combined = grouped.flatMap(({ session, rows }) =>
+                        rows.map((item) => ({ ...item, allocationSessionId: Number(session.id), allocationSessionName: session.name })))
+                    setCases(combined)
                     return
                 }
 
-                // A preserved supervision may belong to an earlier academic session.
-                // If the selected session has no cases, locate the supervisor's existing
-                // allocations across sessions instead of incorrectly showing an empty list.
-                const otherSessions = [...sessions]
-                    .filter((item) => Number(item.id) !== requested)
-                    .sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || '')))
-
-                for (const item of otherSessions) {
-                    const rows = await getCases(Number(item.id), false)
-                    if (cancelled) return
-                    if (rows.length > 0) {
-                        setSessionId(String(item.id))
-                        setCases(rows)
-                        return
-                    }
-                }
-                if (!cancelled) setCases(first)
+                const rows = await getCases(Number(sessionId), canViewAll && all)
+                if (!cancelled) setCases(rows.map((item) => ({
+                    ...item,
+                    allocationSessionId: Number(sessionId),
+                    allocationSessionName: sessions.find((x) => Number(x.id) === Number(sessionId))?.name || '',
+                })))
             } catch (e) {
                 if (!cancelled) setError(errorOf(e))
             }
@@ -100,7 +105,8 @@ function ProjectCases() {
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
 
             <div className="card p-4 mb-6 flex gap-4 flex-wrap items-center">
-                <label className="text-sm">Academic session<select value={sessionId} onChange={e => setSessionId(e.target.value)} className="block border theme-border rounded-lg px-3 py-2 mt-1">{sessions.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+                {canViewAll && <label className="text-sm">Academic session<select value={sessionId} onChange={e => setSessionId(e.target.value)} className="block border theme-border rounded-lg px-3 py-2 mt-1">{sessions.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
+                {!canViewAll && <span className="text-sm theme-text-muted">Showing all your assigned project students across academic sessions.</span>}
                 <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name or matric number" className="border theme-border rounded-lg px-3 py-2 text-sm w-64" />
                 {canViewAll && <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Show every student</label>}
             </div>
@@ -129,7 +135,7 @@ function ProjectCases() {
                                 <div className="flex justify-between gap-3 items-start">
                                     <div className="min-w-0">
                                         <p className="font-semibold truncate">{c.student}</p>
-                                        <p className="text-xs theme-text-muted">{c.matric} · {c.programme} · {c.classification}</p>
+                                        <p className="text-xs theme-text-muted">{c.matric} · {c.programme} · {c.classification}{c.allocationSessionName ? ` · ${c.allocationSessionName}` : ''}</p>
                                     </div>
                                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${SEVERITY[c.severity][1]}`}>{SEVERITY[c.severity][0]}</span>
                                 </div>
@@ -162,7 +168,7 @@ function ProjectCases() {
                     </div>
                 </>
             )}
-            {selectedStudent && <ProjectStudentChat sessionId={Number(sessionId)} studentUserId={selectedStudent.studentUserId} onClose={() => setSelectedStudent(null)} />}
+            {selectedStudent && <ProjectStudentChat sessionId={selectedStudent.allocationSessionId || Number(sessionId)} studentUserId={selectedStudent.studentUserId} onClose={() => setSelectedStudent(null)} />}
             {activationTarget && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="activation-modal-title">
                     <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
