@@ -1,0 +1,155 @@
+package com.kdu.csdtdas.backend.service;
+
+import com.kdu.csdtdas.backend.entity.*;
+import com.kdu.csdtdas.backend.repository.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.InputStream;
+import java.nio.file.*;
+import java.time.LocalDateTime;
+import java.util.*;
+
+@Service
+@Transactional
+public class FinalYearProjectAccessService {
+    private static final long MAX_FILE = 10L * 1024 * 1024;
+    private static final Set<String> TYPES = Set.of("application/pdf", "image/jpeg", "image/png");
+    private final FinalYearProjectAccessRepository accessRepo;
+    private final FinalYearProjectEvidenceRepository evidenceRepo;
+    private final UserRepository userRepo;
+    private final StudentRepository studentRepo;
+    private final ProjectSupervisionRepository supervisionRepo;
+    private final Path evidenceRoot;
+
+    public FinalYearProjectAccessService(FinalYearProjectAccessRepository accessRepo,
+            FinalYearProjectEvidenceRepository evidenceRepo, UserRepository userRepo,
+            StudentRepository studentRepo, ProjectSupervisionRepository supervisionRepo,
+            @Value("${app.upload-dir:./uploads}") String uploadDir) {
+        this.accessRepo=accessRepo; this.evidenceRepo=evidenceRepo; this.userRepo=userRepo;
+        this.studentRepo=studentRepo; this.supervisionRepo=supervisionRepo;
+        this.evidenceRoot=Paths.get(uploadDir).toAbsolutePath().normalize().resolve("private-final-year-project");
+    }
+
+    @Transactional(readOnly=true)
+    public Map<String,Object> mine(String username) {
+        User user=requiredUser(username);
+        if(user.getStudent()==null) throw new IllegalArgumentException("This account is not linked to a student record.");
+        FinalYearProjectAccess a=accessRepo.findByStudentId(user.getStudent().getId()).orElse(null);
+        return view(a);
+    }
+
+    public Map<String,Object> submit(String username, List<MultipartFile> files) {
+        User user=requiredUser(username);
+        Student student=Optional.ofNullable(user.getStudent()).orElseThrow(()->new IllegalArgumentException("Your account is not linked to a student record."));
+        if(supervisionRepo.findForStudent(student.getId()).isEmpty()) throw new IllegalArgumentException("A Final Year Project supervisor allocation must exist before submitting this request.");
+        if(files==null || files.isEmpty() || files.size()>5 || files.stream().allMatch(MultipartFile::isEmpty))
+            throw new IllegalArgumentException("Upload between 1 and 5 payment or registration evidence files.");
+        FinalYearProjectAccess a=accessRepo.findByStudentId(student.getId()).orElseGet(()->{FinalYearProjectAccess x=new FinalYearProjectAccess();x.setStudent(student);return x;});
+        if("APPROVED".equals(a.getProjectStatus())) throw new IllegalArgumentException("Your Final Year Project registration is already approved.");
+        a.setProjectStatus("UNDER_REVIEW"); a.setRejectionReason(null); a.setSubmittedAt(LocalDateTime.now());
+        accessRepo.save(a);
+        for(MultipartFile file:files) {
+            if(file==null || file.isEmpty()) continue;
+            if(file.getSize()>MAX_FILE) throw new IllegalArgumentException("Each evidence file must be 10 MB or smaller.");
+            String type=Optional.ofNullable(file.getContentType()).orElse("").toLowerCase(Locale.ROOT);
+            if(!TYPES.contains(type)) throw new IllegalArgumentException("Only PDF, JPG and PNG evidence files are accepted.");
+            try {
+                Files.createDirectories(evidenceRoot);
+                String key=UUID.randomUUID().toString();
+                Path target=evidenceRoot.resolve(key).normalize();
+                if(!target.startsWith(evidenceRoot)) throw new IllegalArgumentException("Invalid evidence file.");
+                try(InputStream in=file.getInputStream()){Files.copy(in,target,StandardCopyOption.REPLACE_EXISTING);}
+                FinalYearProjectEvidence e=new FinalYearProjectEvidence();
+                e.setAccess(a); e.setOriginalName(cleanName(file.getOriginalFilename())); e.setStorageKey(key);
+                e.setContentType(type); e.setSizeBytes(file.getSize()); e.setUploadedBy(username);
+                evidenceRepo.save(e);
+            } catch(Exception ex) { throw new IllegalStateException("Could not securely store evidence. Please retry.",ex); }
+        }
+        return view(a);
+    }
+
+    @Transactional(readOnly=true)
+    public List<Map<String,Object>> reviewQueue(String username) {
+        User reviewer=requiredUser(username);
+        String role=reviewer.getRole().toUpperCase(Locale.ROOT);
+        if(!Set.of("HOD","ADMIN","LEVEL_ADVISER").contains(role)) throw new SecurityException("Only an authorised Level Adviser or HOD can review applications.");
+        return accessRepo.findAllByOrderBySubmittedAtDesc().stream().filter(a->withinScope(reviewer,a.getStudent(),role))
+                .map(this::view).toList();
+    }
+
+    public Map<String,Object> approveProject(Long studentId,String username) {
+        User reviewer=requiredUser(username); Student student=studentRepo.findById(studentId).orElseThrow(()->new IllegalArgumentException("Student not found."));
+        assertScope(reviewer,student);
+        FinalYearProjectAccess a=accessRepo.findByStudentId(studentId).orElseThrow(()->new IllegalArgumentException("No application exists for this student."));
+        if(!"UNDER_REVIEW".equals(a.getProjectStatus())) throw new IllegalArgumentException("Only an application under review can be approved.");
+        if(evidenceRepo.findByAccessIdOrderByUploadedAtDesc(a.getId()).isEmpty()) throw new IllegalArgumentException("Evidence must be uploaded before approval.");
+        a.setProjectStatus("APPROVED"); a.setProjectApprovedAt(LocalDateTime.now()); a.setProjectApprovedBy(username); a.setRejectionReason(null);
+        return view(accessRepo.save(a));
+    }
+
+    public Map<String,Object> rejectProject(Long studentId,String reason,String username) {
+        User reviewer=requiredUser(username); Student student=studentRepo.findById(studentId).orElseThrow(()->new IllegalArgumentException("Student not found."));
+        assertScope(reviewer,student);
+        if(reason==null || reason.isBlank() || reason.length()>500) throw new IllegalArgumentException("Provide a rejection reason (maximum 500 characters).");
+        FinalYearProjectAccess a=accessRepo.findByStudentId(studentId).orElseThrow(()->new IllegalArgumentException("No application exists for this student."));
+        a.setProjectStatus("REJECTED"); a.setRejectionReason(reason.trim()); a.setProjectApprovedBy(username); a.setProjectApprovedAt(LocalDateTime.now());
+        return view(accessRepo.save(a));
+    }
+
+    public Map<String,Object> clearPayment(Long studentId,String username) {
+        User reviewer=requiredUser(username); Student student=studentRepo.findById(studentId).orElseThrow(()->new IllegalArgumentException("Student not found."));
+        assertScope(reviewer,student);
+        FinalYearProjectAccess a=accessRepo.findByStudentId(studentId).orElseThrow(()->new IllegalArgumentException("No application exists for this student."));
+        if(!"APPROVED".equals(a.getProjectStatus())) throw new IllegalArgumentException("Approve Final Year Project registration before clearing payment.");
+        a.setPaymentStatus("CLEARED"); a.setPaymentClearedAt(LocalDateTime.now()); a.setPaymentClearedBy(username);
+        return view(accessRepo.save(a));
+    }
+
+    @Transactional(readOnly=true)
+    public String accessMode(String username) {
+        User u=userRepo.findByUsername(username).orElse(null);
+        if(u==null || u.getStudent()==null) return "FULL";
+        FinalYearProjectAccess a=accessRepo.findByStudentId(u.getStudent().getId()).orElse(null);
+        if(a==null) return "FULL"; // Existing accounts are not locked until explicitly enrolled in this workflow.
+        if(!"APPROVED".equals(a.getProjectStatus())) return "REGISTRATION_ONLY";
+        return "CLEARED".equals(a.getPaymentStatus()) ? "FULL" : "PROJECT_ONLY";
+    }
+
+    @Transactional(readOnly=true)
+    public List<Map<String,Object>> evidence(Long studentId,String username) {
+        User reviewer=requiredUser(username); Student student=studentRepo.findById(studentId).orElseThrow(()->new IllegalArgumentException("Student not found."));
+        assertScope(reviewer,student);
+        FinalYearProjectAccess a=accessRepo.findByStudentId(studentId).orElseThrow(()->new IllegalArgumentException("No application exists."));
+        return evidenceRepo.findByAccessIdOrderByUploadedAtDesc(a.getId()).stream().map(e->Map.<String,Object>of(
+            "id",e.getId(),"fileName",e.getOriginalName(),"contentType",e.getContentType(),"sizeBytes",e.getSizeBytes(),"uploadedAt",e.getUploadedAt()
+        )).toList();
+    }
+
+    private boolean withinScope(User r,Student s,String role) {
+        if("HOD".equals(role)||"ADMIN".equals(role)) return true;
+        return r.getProgramme()!=null && r.getLevel()!=null && s.getProgramme()!=null && s.getLevel()!=null
+            && r.getProgramme().getId().equals(s.getProgramme().getId()) && r.getLevel().getId().equals(s.getLevel().getId());
+    }
+    private void assertScope(User r,Student s) {
+        String role=r.getRole().toUpperCase(Locale.ROOT);
+        if(!Set.of("HOD","ADMIN","LEVEL_ADVISER").contains(role) || !withinScope(r,s,role))
+            throw new SecurityException("You may review only students within your assigned programme and level.");
+    }
+    private User requiredUser(String username){return userRepo.findByUsername(username).orElseThrow(()->new IllegalArgumentException("User not found."));}
+    private String cleanName(String name){String n=Paths.get(Optional.ofNullable(name).orElse("evidence")).getFileName().toString();return n.length()>255?n.substring(n.length()-255):n;}
+    private Map<String,Object> view(FinalYearProjectAccess a) {
+        if(a==null)return Map.of("projectStatus","NOT_SUBMITTED","paymentStatus","PENDING","evidence",List.of());
+        return Map.of("studentId",a.getStudent().getId(),"matricNumber",a.getStudent().getMatricNumber(),"studentName",a.getStudent().getFullName(),
+            "programme",a.getStudent().getProgramme().getName(),"level",a.getStudent().getLevel().getName(),
+            "projectStatus",a.getProjectStatus(),"paymentStatus",a.getPaymentStatus(),"rejectionReason",Optional.ofNullable(a.getRejectionReason()).orElse(""),
+            "submittedAt",Optional.ofNullable(a.getSubmittedAt()).map(Object::toString).orElse(""),
+            "projectApprovedAt",Optional.ofNullable(a.getProjectApprovedAt()).map(Object::toString).orElse(""),
+            "projectApprovedBy",Optional.ofNullable(a.getProjectApprovedBy()).orElse(""),
+            "paymentClearedAt",Optional.ofNullable(a.getPaymentClearedAt()).map(Object::toString).orElse(""),
+            "paymentClearedBy",Optional.ofNullable(a.getPaymentClearedBy()).orElse(""),
+            "evidence",evidenceRepo.findByAccessIdOrderByUploadedAtDesc(a.getId()).stream().map(e->Map.of("id",e.getId(),"fileName",e.getOriginalName(),"contentType",e.getContentType(),"sizeBytes",e.getSizeBytes(),"uploadedAt",e.getUploadedAt().toString())).toList());
+    }
+}
