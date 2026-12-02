@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getOptions } from '../services/registrationRulesService'
-import { registerMultiple } from '../services/registrationService'
+import { registerMultiple, createCourseForStudent } from '../services/registrationService'
 
 const msg = (err) => err.response?.data?.message || err.message
 const sum = (list) => list.reduce((t, c) => t + (c.unit || 0), 0)
@@ -36,6 +36,8 @@ function RegistrationPlanner({ studentId, sessionId, semester, staff, onRegister
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState(null)
     const [notice, setNotice] = useState(null)
+    const [showAddCourse, setShowAddCourse] = useState(false)
+    const [newCourse, setNewCourse] = useState({ code: '', title: '', unit: '2' })
 
     async function load() {
         setOpt(await getOptions(studentId, sessionId, semester))
@@ -58,8 +60,26 @@ function RegistrationPlanner({ studentId, sessionId, semester, staff, onRegister
     const extra = sum(backList)
     const ids = [...baseList, ...backList].map((c) => c.id)
 
-    const canRegister = !opt.notice && opt.requiredUnits > 0 && base === opt.requiredUnits
-        && extra <= opt.approvedExtra && ids.length > 0
+    const canRegister = !opt.notice && ids.length > 0 && (opt.invoiceActivated
+        || (opt.requiredUnits > 0 && base === opt.requiredUnits && extra <= opt.approvedExtra))
+
+    async function addCourse(e) {
+        e.preventDefault()
+        setError(null); setNotice(null); setBusy(true)
+        try {
+            const created = await createCourseForStudent(studentId, {
+                code: newCourse.code.trim().toUpperCase(),
+                title: newCourse.title.trim(),
+                creditUnit: Number(newCourse.unit),
+                semester,
+            })
+            setNewCourse({ code: '', title: '', unit: '2' })
+            setShowAddCourse(false)
+            await load()
+            setPicked((current) => ({ ...current, [created.id]: true }))
+            setNotice(`${created.code} has been added to this student's programme and selected for registration.`)
+        } catch (err) { setError(msg(err)) } finally { setBusy(false) }
+    }
 
     async function register() {
         setError(null); setNotice(null); setBusy(true)
@@ -74,6 +94,11 @@ function RegistrationPlanner({ studentId, sessionId, semester, staff, onRegister
 
     return (
         <div>
+            {opt.invoiceActivated && (
+                <div className="mb-4 px-4 py-3 rounded-lg bg-green-50 text-green-800 text-sm">
+                    Invoice verified by the Level Adviser. Temporary registration mode is active: course-count, unit-total and carry-over checks are relaxed for this session. Course choices will be reviewed later.
+                </div>
+            )}
             {opt.notice && <div className="mb-4 px-4 py-3 rounded-lg bg-amber-50 text-amber-700 text-sm">{opt.notice}</div>}
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
             {notice && <div className="mb-4 px-4 py-3 rounded-lg bg-green-50 text-green-700 text-sm">{notice}</div>}
@@ -98,6 +123,38 @@ function RegistrationPlanner({ studentId, sessionId, semester, staff, onRegister
                     </ul>
                 )}
             </Section>
+
+            {staff && (
+                <div className="card p-4 mb-6">
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                        <div>
+                            <p className="font-semibold text-sm">Missing course?</p>
+                            <p className="text-xs theme-text-muted">Add a course to this student's programme without leaving this page.</p>
+                        </div>
+                        <button type="button" onClick={() => setShowAddCourse((v) => !v)}
+                                className="border theme-border rounded-lg px-3 py-2 text-sm font-medium">
+                            {showAddCourse ? 'Cancel' : '+ Add New Course'}
+                        </button>
+                    </div>
+                    {showAddCourse && (
+                        <form onSubmit={addCourse} className="mt-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <input required placeholder="Course code" value={newCourse.code}
+                                   onChange={(e) => setNewCourse({ ...newCourse, code: e.target.value })}
+                                   className="border theme-border rounded-lg px-3 py-2 text-sm" />
+                            <input required placeholder="Course title" value={newCourse.title}
+                                   onChange={(e) => setNewCourse({ ...newCourse, title: e.target.value })}
+                                   className="border theme-border rounded-lg px-3 py-2 text-sm sm:col-span-2" />
+                            <input required type="number" min="1" max="12" placeholder="Units" value={newCourse.unit}
+                                   onChange={(e) => setNewCourse({ ...newCourse, unit: e.target.value })}
+                                   className="border theme-border rounded-lg px-3 py-2 text-sm" />
+                            <button type="submit" disabled={busy}
+                                    className="sm:col-span-4 accent-gradient text-white rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50">
+                                {busy ? 'Adding…' : 'Add course to programme'}
+                            </button>
+                        </form>
+                    )}
+                </div>
+            )}
 
             {opt.directEntry && opt.backlog.length > 0 && (
                 <Section title={`Lower-level courses still to clear (${opt.backlog.length})`} bar="bg-indigo-600">
@@ -134,9 +191,10 @@ function RegistrationPlanner({ studentId, sessionId, semester, staff, onRegister
                         className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-medium btn-press disabled:opacity-50">
                     {busy ? 'Please wait…' : 'Register courses'}
                 </button>
-                <p className={`text-sm ${base === opt.requiredUnits ? 'text-green-700' : 'theme-text-muted'}`}>
-                    Carry-over and current-level courses: {base} unit(s) · Required: {opt.requiredUnits || 'not set yet'}
-                    {opt.approvedExtra > 0 ? ` · Extra: ${extra} of ${opt.approvedExtra}` : ''}
+                <p className="text-sm theme-text-muted">
+                    {opt.invoiceActivated
+                        ? `${ids.length} course(s) selected. Unit and course-count limits are temporarily relaxed.`
+                        : `Carry-over and current-level courses: ${base} unit(s) · Required: ${opt.requiredUnits || 'not set yet'}${opt.approvedExtra > 0 ? ` · Extra: ${extra} of ${opt.approvedExtra}` : ''}`}
                 </p>
             </div>
         </div>
