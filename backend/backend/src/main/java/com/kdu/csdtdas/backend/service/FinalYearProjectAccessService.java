@@ -201,7 +201,12 @@ public class FinalYearProjectAccessService {
             throw new SecurityException("You may review only students within your assigned programme and level.");
     }
     private User requiredUser(String username){return userRepo.findByUsername(username).orElseThrow(()->new IllegalArgumentException("User not found."));}
-    private String cleanName(String name){String n=Paths.get(Optional.ofNullable(name).orElse("evidence")).getFileName().toString();return n.length()>255?n.substring(n.length()-255):n;}
+    private String cleanName(String name){
+        String n=Optional.ofNullable(name).orElse("evidence").replace('\\\\','/');
+        n=n.substring(n.lastIndexOf('/')+1).replaceAll("[\\\\p{Cntrl}]","");
+        if(n.isBlank())n="evidence";
+        return n.length()>255?n.substring(n.length()-255):n;
+    }
     private Map<String,Object> view(FinalYearProjectAccess a) {
         if(a==null)return Map.of("enrolled",false,"projectStatus","NOT_SUBMITTED","paymentStatus","PENDING","evidence",List.of());
         Map<String,Object> result=new LinkedHashMap<>();
