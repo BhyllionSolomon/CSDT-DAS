@@ -16,6 +16,7 @@ export const addFeedback = (presentationId, body) => data(api.post(`/project-sui
 export const getMyProject = () => data(api.get('/project-suite/mine'))
 export const getCoordinatorAccess = () => data(api.get('/project-suite/coordinator-access'))
 export const getCoordinatorDashboard = (sessionId) => data(api.get('/project-suite/coordinator-dashboard', { params: { sessionId } }))
+export const getUnreadCoordinatorMessages = () => data(api.get('/project-suite/messages/unread'))
 export const getCoordinatorConversation = (sessionId, supervisorId) => data(api.get('/project-suite/messages', { params: { sessionId, ...(supervisorId ? { supervisorId } : {}) } }))
 export const sendCoordinatorMessage = (body) => data(api.post('/project-suite/messages', body))
 export const getCoordinatorStudentRating = (supervisionId) => data(api.get(`/project-suite/coordinator-ratings/${supervisionId}`))
