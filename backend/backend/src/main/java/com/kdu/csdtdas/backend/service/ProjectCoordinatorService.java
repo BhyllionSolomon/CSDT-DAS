@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -48,10 +50,11 @@ public class ProjectCoordinatorService {
             int attended, int missed, int studentsAtRisk, int approvedStages, int possibleStages,
             int progressPercent, int meetingCoveragePercent, int meetingSharePercent, int attendancePercent, Double meetingsPerStudent, int studentsRated, Double averageDiligence,
             Double averageCommunication, Double averageInitiative, Double averageConduct, Double averageStudentRating) {}
+    public record TrendPoint(String month, int meetings, int attended, int missed) {}
     public record DashboardView(Long sessionId, String sessionName, int totalStudents,
             int totalSupervisors, int totalMeetings, int attendedMeetings, int missedMeetings,
             int studentsAtRisk, int studentsWithoutMeetings, int approvedStages, int possibleStages,
-            int progressPercent, List<SupervisorMetric> supervisors, List<StudentMetric> students) {}
+            int progressPercent, List<SupervisorMetric> supervisors, List<StudentMetric> students, List<TrendPoint> activityTrend) {}
     public record CoordinatorRatingRequest(Integer diligence, Integer communication, Integer initiative, Integer conduct, String comment) {}
     public record CoordinatorRatingView(Integer diligence, Integer communication, Integer initiative, Integer conduct, Double average, String comment, String updatedAt) {}
     public record MessageRequest(Long sessionId, Long supervisorId, String content) {}
@@ -103,11 +106,22 @@ public class ProjectCoordinatorService {
         int missedCount = studentRows.stream().mapToInt(StudentMetric::missed).sum();
         int approved = studentRows.stream().mapToInt(StudentMetric::approvedStages).sum();
         int possible = studentRows.size() * STAGES_TOTAL;
+        Map<YearMonth, int[]> monthly = new TreeMap<>();
+        for (ProjectSupervision supervision : assigned) {
+            for (ProjectMeeting meeting : meetings.findBySupervisionIdOrderByMeetingDateDesc(supervision.getId())) {
+                if (meeting.getMeetingDate() == null) continue;
+                int[] counts = monthly.computeIfAbsent(YearMonth.from(meeting.getMeetingDate()), k -> new int[3]);
+                counts[0]++; if (meeting.isAttended()) counts[1]++; else counts[2]++;
+            }
+        }
+        List<TrendPoint> trend = monthly.entrySet().stream()
+                .map(e -> new TrendPoint(e.getKey().format(DateTimeFormatter.ofPattern("MMM yy")), e.getValue()[0], e.getValue()[1], e.getValue()[2]))
+                .toList();
         return new DashboardView(session.getId(), session.getName(), studentRows.size(), supervisorRows.size(),
                 meetingCount, attendedCount, missedCount,
                 (int) studentRows.stream().filter(s -> !"ON_TRACK".equals(s.severity())).count(),
                 (int) studentRows.stream().filter(StudentMetric::noMeetingRecorded).count(),
-                approved, possible, percent(approved, possible), supervisorRows, studentRows);
+                approved, possible, percent(approved, possible), supervisorRows, studentRows, trend);
     }
 
     private StudentMetric studentMetric(ProjectSupervision p, Long coordinatorId) {
