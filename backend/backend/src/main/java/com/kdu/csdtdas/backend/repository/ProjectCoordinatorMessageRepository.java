@@ -10,4 +10,6 @@ public interface ProjectCoordinatorMessageRepository extends JpaRepository<Proje
     List<ProjectCoordinatorMessage> findByAcademicSessionIdAndSupervisorIdOrderByIdAsc(Long sessionId, Long supervisorId);
     ProjectCoordinatorMessage findFirstByAcademicSessionIdAndSupervisorIdOrderByIdDesc(
             Long sessionId, Long supervisorId);
+    List<ProjectCoordinatorMessage> findByRecipient_IdAndReadAtIsNullOrderByCreatedAtDesc(Long recipientId);
+
 }
