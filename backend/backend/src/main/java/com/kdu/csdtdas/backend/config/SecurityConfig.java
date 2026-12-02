@@ -125,6 +125,9 @@ public class SecurityConfig {
                                 "/api/final-year-project/access/*/clear-payment").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
 
                         // H.O.D only
+                        // Account-to-student linking is restricted to HOD, Admin and Level Adviser.
+                        .requestMatchers(HttpMethod.GET, "/api/users/unlinked-students", "/api/users/unlinked-student-records").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
+                        .requestMatchers(HttpMethod.PUT, "/api/users/*/link-student/*").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
                         .requestMatchers("/api/users/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers("/api/advisers/mine").hasRole("STUDENT")
                         .requestMatchers("/api/advisers/**").hasAnyRole("HOD", "ADMIN")
