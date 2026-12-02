@@ -19,7 +19,7 @@ function StudentAccountLinks() {
         try {
             const [a, s] = await Promise.all([
                 api.get('/users/unlinked-students'),
-                api.get('/students')
+                api.get('/users/unlinked-student-records')
             ])
             setAccounts(Array.isArray(a.data) ? a.data : [])
             setStudents(Array.isArray(s.data) ? s.data : [])
@@ -32,7 +32,7 @@ function StudentAccountLinks() {
 
     const filteredStudents = useMemo(() => {
         const q = query.trim().toLowerCase()
-        return students.filter(s => !s.userId && (!q ||
+        return students.filter(s => (!q ||
             String(s.matricNumber || '').toLowerCase().includes(q) ||
             String(s.fullName || '').toLowerCase().includes(q)))
     }, [students, query])
@@ -86,7 +86,7 @@ function StudentAccountLinks() {
                     <input className={field} value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by matriculation number or student name" />
                     <select className={field + ' mt-2'} value={studentId} onChange={e => setStudentId(e.target.value)} required>
                         <option value="">Select verified student record…</option>
-                        {filteredStudents.map(s => <option key={s.id} value={s.id}>{s.matricNumber} · {s.fullName}</option>)}
+                        {filteredStudents.map(s => <option key={s.id} value={s.id}>{s.matricNumber} · {s.fullName} · {s.programme} · {s.level}</option>)}
                     </select>
                 </div>
                 <div className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
