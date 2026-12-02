@@ -18,6 +18,9 @@ export async function getAssignments(sessionId) {
 export async function getAllAssignments() {
     return (await api.get('/projects/assignments/all')).data
 }
+export async function searchAssignments(query) {
+    return (await api.get('/projects/assignments/search', { params: { q: query } })).data
+}
 export async function reassignAssignment(id, supervisorId) {
     await api.put(`/projects/assignments/${id}/reassign`, { supervisorId })
 }
