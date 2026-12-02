@@ -7,6 +7,7 @@ import java.util.List;
 public interface ProjectCoordinatorMessageRepository extends JpaRepository<ProjectCoordinatorMessage, Long> {
     List<ProjectCoordinatorMessage> findByAcademicSessionIdAndSupervisorIdAndCoordinatorIdOrderByCreatedAtAsc(
             Long sessionId, Long supervisorId, Long coordinatorId);
+    List<ProjectCoordinatorMessage> findByAcademicSessionIdAndSupervisorIdOrderByIdAsc(Long sessionId, Long supervisorId);
     ProjectCoordinatorMessage findFirstByAcademicSessionIdAndSupervisorIdOrderByIdDesc(
             Long sessionId, Long supervisorId);
 }
