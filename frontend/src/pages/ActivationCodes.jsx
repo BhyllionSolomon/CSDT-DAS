@@ -95,7 +95,7 @@ function ActivationCodes() {
                             <label className="block font-medium mb-1">Your allocated project students</label>
                             <p className="theme-text-muted">Codes will be generated only for students assigned to you in the current academic session.</p>
                         </div>
-                    ) : user?.role === 'LEVEL_ADVISER' ? (
+                    ) : hasRole(user, 'LEVEL_ADVISER') ? (
                         <div>
                             <label className="block text-sm font-medium mb-1">Your assigned group</label>
                             {assignedGroups.length > 1 ? (
