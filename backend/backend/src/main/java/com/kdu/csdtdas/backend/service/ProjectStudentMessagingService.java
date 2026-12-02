@@ -34,7 +34,7 @@ public class ProjectStudentMessagingService {
 
     public ThreadView studentThread(String username, Long sessionId) {
         User actor = user(username);
-        if (actor.getStudent() == null) throw bad("This account is not linked to a student.");
+        if (actor.getStudent() == null) throw bad("Complete student registration with your matric number and Level Adviser activation code first.");
         ProjectSupervision p = supervisionForStudent(actor.getStudent().getId(), sessionId);
         return thread(actor, p, actor);
     }
@@ -42,7 +42,7 @@ public class ProjectStudentMessagingService {
     public ThreadView supervisorThread(String username, Long sessionId, Long studentUserId) {
         User actor = user(username);
         User student = users.findById(studentUserId).orElseThrow(() -> bad("Student account not found."));
-        if (student.getStudent() == null) throw bad("This account is not linked to a student.");
+        if (student.getStudent() == null) throw bad("This student has not completed activation-code registration yet.");
         ProjectSupervision p = supervisionForStudent(student.getStudent().getId(), sessionId);
         if (!p.getSupervisor().getId().equals(actor.getId()))
             throw bad("You can only view messages with students assigned to you.");
