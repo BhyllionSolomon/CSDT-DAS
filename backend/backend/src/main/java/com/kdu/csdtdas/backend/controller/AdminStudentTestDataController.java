@@ -31,7 +31,7 @@ public class AdminStudentTestDataController {
             WHERE (LOWER(s.full_name) LIKE '%ore%fatokun%' OR LOWER(s.full_name) LIKE '%fatokun%ore%' OR LOWER(REPLACE(s.full_name,' ','')) LIKE '%orefatokun%')
               AND (LOWER(s.full_name) LIKE ? OR LOWER(s.matric_number) LIKE ?
                OR LOWER(COALESCE(u1.username,u2.username,'')) LIKE ?
-               OR LOWER(COALESCE(u1.email,u2.email,'')) LIKE ?
+               OR LOWER(COALESCE(u1.email,u2.email,'')) LIKE ?)
             ORDER BY s.full_name LIMIT 30
             """, term, term, term, term);
     }
