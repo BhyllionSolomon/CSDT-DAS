@@ -29,18 +29,28 @@ public class FinalYearProjectJournalService {
   if(sessions.existsByStudentIdAndStatus(student.getId(),"ACTIVE"))
    throw new IllegalArgumentException("End or pause your current active session before starting another.");
   FinalYearProjectWorkSession s=new FinalYearProjectWorkSession();s.setStudent(student);s.setCategory(category.trim());
-  s.setTask(task.trim());s.setStatus("ACTIVE");s.setStartedAt(LocalDateTime.now());s.setLastResumedAt(LocalDateTime.now());
+  s.setTask(task.trim());s.setStatus("ACTIVE");s.setStartedAt(LocalDateTime.now());s.setLastResumedAt(LocalDateTime.now());s.setLastHeartbeatAt(LocalDateTime.now());
   return sessionView(sessions.save(s));
  }
  public Map<String,Object> pause(String username,Long id){FinalYearProjectWorkSession s=owned(username,id);requireStatus(s,"ACTIVE");
-  s.setActiveSeconds(s.getActiveSeconds()+Duration.between(s.getLastResumedAt(),LocalDateTime.now()).getSeconds());
-  s.setLastResumedAt(null);s.setStatus("PAUSED");return sessionView(s);}
+  s.setActiveSeconds(s.getActiveSeconds()+countableSeconds(s,LocalDateTime.now()));
+  s.setLastResumedAt(null);s.setLastHeartbeatAt(null);s.setStatus("PAUSED");return sessionView(s);}
  public Map<String,Object> resume(String username,Long id){Student st=eligibleStudent(username);FinalYearProjectWorkSession s=owned(username,id);
   requireStatus(s,"PAUSED");if(sessions.existsByStudentIdAndStatus(st.getId(),"ACTIVE"))throw new IllegalArgumentException("Another work session is already active.");
-  s.setLastResumedAt(LocalDateTime.now());s.setStatus("ACTIVE");return sessionView(s);}
+  s.setLastResumedAt(LocalDateTime.now());s.setLastHeartbeatAt(LocalDateTime.now());s.setStatus("ACTIVE");return sessionView(s);}
  public Map<String,Object> end(String username,Long id){FinalYearProjectWorkSession s=owned(username,id);requireStatus(s,"ACTIVE");
-  LocalDateTime now=LocalDateTime.now();s.setActiveSeconds(s.getActiveSeconds()+Duration.between(s.getLastResumedAt(),now).getSeconds());
-  s.setLastResumedAt(null);s.setEndedAt(now);s.setStatus("COMPLETED");return sessionView(s);}
+  LocalDateTime now=LocalDateTime.now();s.setActiveSeconds(s.getActiveSeconds()+countableSeconds(s,now));
+  s.setLastResumedAt(null);s.setLastHeartbeatAt(null);s.setEndedAt(now);s.setStatus("COMPLETED");return sessionView(s);}
+ public Map<String,Object> heartbeat(String username,Long id){
+  FinalYearProjectWorkSession s=owned(username,id);requireStatus(s,"ACTIVE");
+  LocalDateTime now=LocalDateTime.now();
+  if(s.getLastHeartbeatAt()==null || s.getLastHeartbeatAt().isBefore(now.minusSeconds(60))){
+   s.setActiveSeconds(s.getActiveSeconds()+countableSeconds(s,now));
+   s.setLastResumedAt(now);
+  }
+  s.setLastHeartbeatAt(now);
+  return sessionView(s);
+ }
  public Map<String,Object> addEntry(String username,Long sessionId,Map<String,String> body){
   FinalYearProjectWorkSession s=owned(username,sessionId);
   String topic=clean(body.get("topic"),200,true),what=clean(body.get("whatStudied"),4000,true);
@@ -68,7 +78,13 @@ public class FinalYearProjectJournalService {
  private FinalYearProjectWorkSession owned(String username,Long id){Student st=eligibleStudent(username);FinalYearProjectWorkSession s=sessions.findById(id).orElseThrow(()->new IllegalArgumentException("Work session not found."));
   if(!s.getStudent().getId().equals(st.getId()))throw new SecurityException("You cannot access another student's work session.");return s;}
  private void requireStatus(FinalYearProjectWorkSession s,String expected){if(!expected.equals(s.getStatus()))throw new IllegalArgumentException("This session is "+s.getStatus().toLowerCase()+".");}
- private long currentSeconds(FinalYearProjectWorkSession s){return s.getActiveSeconds()+("ACTIVE".equals(s.getStatus())&&s.getLastResumedAt()!=null?Math.max(0,Duration.between(s.getLastResumedAt(),LocalDateTime.now()).getSeconds()):0);}
+ private long currentSeconds(FinalYearProjectWorkSession s){return s.getActiveSeconds()+("ACTIVE".equals(s.getStatus())&&s.getLastResumedAt()!=null?countableSeconds(s,LocalDateTime.now()):0);}
+ private long countableSeconds(FinalYearProjectWorkSession s,LocalDateTime now){
+  if(s.getLastResumedAt()==null||s.getLastHeartbeatAt()==null)return 0;
+  LocalDateTime cutoff=s.getLastHeartbeatAt().plusSeconds(60);
+  LocalDateTime end=now.isBefore(cutoff)?now:cutoff;
+  return Math.max(0,Duration.between(s.getLastResumedAt(),end).getSeconds());
+ }
  private Map<String,Object> sessionView(FinalYearProjectWorkSession s){return Map.of("id",s.getId(),"category",s.getCategory(),"task",s.getTask(),"status",s.getStatus(),
   "startedAt",s.getStartedAt().toString(),"endedAt",s.getEndedAt()==null?"":s.getEndedAt().toString(),"activeSeconds",currentSeconds(s));}
  private Map<String,Object> entryView(FinalYearProjectJournalEntry e){return Map.of("id",e.getId(),"sessionId",e.getSession().getId(),"topic",e.getTopic(),"whatStudied",e.getWhatStudied(),
