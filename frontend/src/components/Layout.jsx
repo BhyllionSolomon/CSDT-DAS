@@ -139,7 +139,7 @@ function Layout() {
     const projectOnly = user?.role === 'STUDENT' && finalYearProjectAccess?.accessMode === 'PROJECT_ONLY'
     const registrationOnly = user?.role === 'STUDENT' && finalYearProjectAccess?.accessMode === 'REGISTRATION_ONLY'
     const quick = projectOnly
-        ? [['/my-project', 'Project', Home], ['/final-year-project-journal', 'Journal', FileSpreadsheet], ['/final-year-project-registration', 'Status', ClipboardCheck]]
+        ? [['/my-project', 'Project', Home], ['/my-project-supervisor', 'Supervisor', UserCheck], ['/final-year-project-journal', 'Journal', FileSpreadsheet], ['/project-survey', 'Integrity', ClipboardCheck]]
         : registrationOnly
             ? [['/final-year-project-registration', 'Status', ClipboardCheck]]
             : QUICK[user?.role] || [['/', 'Home', Home]]
@@ -204,9 +204,10 @@ function Layout() {
 
     const groups = projectOnly
         ? [{ label: 'Final Year Project', items: [
-            { to: '/my-project', label: 'My Project' },
+            { to: '/my-project', label: 'My Project & Supervisor Messages' },
+            { to: '/my-project-supervisor', label: 'My Project Supervisor' },
             { to: '/final-year-project-journal', label: 'Project Journal & Study Time' },
-            { to: '/final-year-project-registration', label: 'Registration Status' },
+            { to: '/project-survey', label: 'Project Integrity Form' },
           ] }]
         : registrationOnly
             ? [{ label: 'Registration', items: [
@@ -220,7 +221,7 @@ function Layout() {
         if (user?.role !== 'STUDENT') return
         if (registrationOnly && location.pathname !== '/final-year-project-registration') {
             navigate('/final-year-project-registration', { replace: true })
-        } else if (projectOnly && !['/my-project','/final-year-project-journal','/final-year-project-registration'].includes(location.pathname)) {
+        } else if (projectOnly && !['/my-project','/my-project-supervisor','/final-year-project-journal','/project-survey'].includes(location.pathname)) {
             navigate('/my-project', { replace: true })
         }
     }, [user?.role, registrationOnly, projectOnly, location.pathname, navigate])
