@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { getGroupsForRole, GROUP_ICONS, LAB_ROLES } from '../navConfig'
 import { getMyClearance } from '../services/clearanceService'
 import { getUnreadCoordinatorMessages } from '../services/projectSuiteService'
+import api from '../services/api'
 import Logo from './Logo'
 import ThemeSwitcher from './ThemeSwitcher'
 
@@ -126,15 +127,23 @@ function Layout() {
     const location = useLocation()
     const navigate = useNavigate()
     const [clearance, setClearance] = useState(null)
+    const [finalYearProjectAccess, setFinalYearProjectAccess] = useState(null)
     const [drawer, setDrawer] = useState(false)
     const [messageAlerts, setMessageAlerts] = useState([])
     const seenMessageIds = useRef(new Set())
     const dismissedMessageIds = useRef(new Set())
     const initialMessageLoad = useRef(true)
 
-    const groups = getGroupsForRole(user?.role)
+    const baseGroups = getGroupsForRole(user?.role)
     const isLab = LAB_ROLES.includes(user?.role)
-    const quick = QUICK[user?.role] || [['/', 'Home', Home]]
+    const projectApproved = finalYearProjectAccess?.projectStatus === 'APPROVED'
+    const projectOnly = user?.role === 'STUDENT' && projectApproved && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
+    const registrationOnly = user?.role === 'STUDENT' && finalYearProjectAccess?.enrolled === true && !projectApproved
+    const quick = projectOnly
+        ? [['/my-project', 'Project', Home], ['/final-year-project-journal', 'Journal', FileSpreadsheet], ['/final-year-project-registration', 'Status', ClipboardCheck]]
+        : registrationOnly
+            ? [['/final-year-project-registration', 'Status', ClipboardCheck]]
+            : QUICK[user?.role] || [['/', 'Home', Home]]
 
     useEffect(() => { setDrawer(false) }, [location.pathname])
 
@@ -178,7 +187,45 @@ function Layout() {
         getMyClearance().then(setClearance).catch(() => setClearance(null))
     }, [user?.role, location.pathname])
 
+    useEffect(() => {
+        if (user?.role !== 'STUDENT') { setFinalYearProjectAccess(null); return }
+        api.get('/final-year-project/access/mine')
+            .then(({ data }) => setFinalYearProjectAccess(data))
+            .catch(() => setFinalYearProjectAccess(null))
+    }, [user?.role, location.pathname])
+
+    useEffect(() => {
+        if (user?.role !== 'STUDENT') return
+        const refreshProjectAccess = () => api.get('/final-year-project/access/mine')
+            .then(({ data }) => setFinalYearProjectAccess(data))
+            .catch(() => setFinalYearProjectAccess(null))
+        window.addEventListener('final-year-project-access-updated', refreshProjectAccess)
+        return () => window.removeEventListener('final-year-project-access-updated', refreshProjectAccess)
+    }, [user?.role])
+
+    const groups = projectOnly
+        ? [{ label: 'Final Year Project', items: [
+            { to: '/my-project', label: 'My Project' },
+            { to: '/final-year-project-journal', label: 'Project Journal & Study Time' },
+            { to: '/final-year-project-registration', label: 'Registration Status' },
+          ] }]
+        : registrationOnly
+            ? [{ label: 'Registration', items: [
+                { to: '/final-year-project-registration', label: 'Final Year Project Registration' },
+              ] }]
+            : baseGroups
+
     const locked = user?.role === 'STUDENT' && !!clearance && clearance.gateEnabled && !clearance.cleared
+        && !projectOnly && !registrationOnly && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
+    useEffect(() => {
+        if (user?.role !== 'STUDENT') return
+        if (registrationOnly && location.pathname !== '/final-year-project-registration') {
+            navigate('/final-year-project-registration', { replace: true })
+        } else if (projectOnly && !['/my-project','/final-year-project-journal','/final-year-project-registration'].includes(location.pathname)) {
+            navigate('/my-project', { replace: true })
+        }
+    }, [user?.role, registrationOnly, projectOnly, location.pathname, navigate])
+
     const sidebar = (onNavigate) => <Sidebar groups={groups} locked={locked} user={user} isLab={isLab} logout={logout} onNavigate={onNavigate} />
 
     return (

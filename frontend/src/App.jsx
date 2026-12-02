@@ -33,6 +33,10 @@ import ProjectCases from './pages/ProjectCases'
 import ProjectCase from './pages/ProjectCase'
 import ProjectAlerts from './pages/ProjectAlerts'
 import MyProject from './pages/MyProject'
+import FinalYearProjectRegistration from './pages/FinalYearProjectRegistration'
+import FinalYearProjectJournal from './pages/FinalYearProjectJournal'
+import FinalYearProjectSupervisionHours from './pages/FinalYearProjectSupervisionHours'
+import FinalYearProjectAccessReview from './pages/FinalYearProjectAccessReview'
 import ProjectSurveyForm from './pages/ProjectSurveyForm'
 import ProjectSurveyAdmin from './pages/ProjectSurveyAdmin'
 import ProjectCoordinatorDashboard from './pages/ProjectCoordinatorDashboard'
@@ -115,6 +119,10 @@ const protectedRoutes = [
     { path: 'project-cases/:id', element: <ProjectCase /> },
     { path: 'project-alerts', element: <ProjectAlerts /> },
     { path: 'my-project', element: <MyProject /> },
+    { path: 'final-year-project-registration', element: <FinalYearProjectRegistration /> },
+    { path: 'final-year-project-journal', element: <FinalYearProjectJournal /> },
+    { path: 'final-year-project-supervision', element: <FinalYearProjectSupervisionHours /> },
+    { path: 'final-year-project-access-review', element: <FinalYearProjectAccessReview /> },
     { path: 'project-survey', element: <ProjectSurveyForm /> },
     { path: 'project-survey-admin', element: <ProjectSurveyAdmin /> },
     { path: 'project-coordinator', element: <ProjectCoordinatorDashboard /> },

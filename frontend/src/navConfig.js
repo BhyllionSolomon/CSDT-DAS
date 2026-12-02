@@ -41,6 +41,7 @@ export const hodGroups = [
             { to: '/register-courses', label: 'Register in Person' },
             { to: '/registration-status', label: 'Registration Status' },
             { to: '/activation-codes', label: 'Activation Codes' },
+            { to: '/final-year-project-access-review', label: 'Final Year Project Registration Review' },
         ] },
     { label: 'Courses', items: [
             { to: '/curriculum', label: 'Curriculum by Level' },
@@ -58,9 +59,11 @@ export const hodGroups = [
         ] },
     { label: 'Level Advisers', items: [
             { to: '/advisers', label: 'Manage Advisers' },
+            { to: '/final-year-project-access-review', label: 'Final Year Project Registration Review' },
         ] },
     { label: 'Final-Year Projects', items: [
             { to: '/project-coordinator', label: 'Project Coordinator Dashboard / Messages' },
+            { to: '/final-year-project-supervision', label: 'Supervision Hours & Performance' },
             { to: '/final-year-projects', label: 'Assign Supervisors' },
             { to: '/supervisor-export', label: 'Allocation to Word' },
             { to: '/project-cases', label: 'All Project Cases' },
@@ -99,6 +102,7 @@ export const lecturerGroups = [
             { to: '/my-timetable', label: 'My Timetable Choices' },
             { to: '/timetable', label: 'Department Timetable' },
             { to: '/project-coordinator', label: 'Project Coordinator / Messages' },
+            { to: '/final-year-project-supervision', label: 'Supervision Hours & Performance' },
             { to: '/project-cases', label: 'My Project Students' },
             { to: '/project-alerts', label: 'Project Alerts' },
             { to: '/supervisor-export', label: 'Project Allocation (Word)' },
@@ -133,6 +137,7 @@ export const adviserGroups = [
             { to: '/carryover-monitor', label: 'Carry-Over Monitor' },
         ] },
     { label: 'Students', items: [
+            { to: '/final-year-project-access-review', label: 'Final Year Project Registration Review' },
             { to: '/register-courses', label: 'Register in Person' },
             { to: '/registration-status', label: 'Registration Status' },
             { to: '/lecturer-students', label: 'My Students' },
@@ -149,6 +154,7 @@ export const adviserGroups = [
             { to: '/my-timetable', label: 'My Timetable Choices' },
             { to: '/timetable', label: 'Department Timetable' },
             { to: '/project-coordinator', label: 'Project Coordinator / Messages' },
+            { to: '/final-year-project-supervision', label: 'Supervision Hours & Performance' },
             { to: '/project-cases', label: 'My Project Students' },
             { to: '/project-alerts', label: 'Project Alerts' },
             { to: '/supervisor-export', label: 'Project Allocation (Word)' },
@@ -178,6 +184,8 @@ export const studentGroups = [
             { to: '/my-adviser', label: 'My Level Adviser' },
             { to: '/my-project-supervisor', label: 'My Project Supervisor' },
             { to: '/my-project', label: 'My Project' },
+            { to: '/final-year-project-registration', label: 'Final Year Project Registration' },
+            { to: '/final-year-project-journal', label: 'Project Journal & Study Time' },
             { to: '/project-survey', label: 'Project Integrity Form' },
             { to: '/rate-lecturers', label: 'Rate My Lecturers' },
         ] },
