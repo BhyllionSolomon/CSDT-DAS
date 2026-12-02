@@ -179,7 +179,8 @@ public class FinalYearProjectAccessService {
 
         FinalYearProjectAccess a=accessRepo.findByStudentId(u.getStudent().getId()).orElse(null);
         if(a==null) return "FULL";
-        if(!"APPROVED".equals(a.getProjectStatus())) return "REGISTRATION_ONLY";
+        // FYP workspace access is not held back by the separate payment-review workflow.
+        if(!"APPROVED".equals(a.getProjectStatus())) return "PROJECT_ONLY";
         return "CLEARED".equals(a.getPaymentStatus()) ? "FULL" : "PROJECT_ONLY";
     }
 
