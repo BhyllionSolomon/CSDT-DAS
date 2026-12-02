@@ -13,6 +13,7 @@ function ActivationCodes() {
     const [levels, setLevels] = useState([])
     const [programmeId, setProgrammeId] = useState('')
     const [levelId, setLevelId] = useState('')
+    const [assignedGroups, setAssignedGroups] = useState([])
     const [status, setStatus] = useState(null)
     const [result, setResult] = useState(null)
     const [busy, setBusy] = useState(false)
@@ -22,10 +23,16 @@ function ActivationCodes() {
         api.get('/programmes').then((r) => setProgrammes(r.data)).catch((e) => setError(msg(e)))
         api.get('/levels').then((r) => setLevels(r.data)).catch((e) => setError(msg(e)))
         if (user?.role === 'LEVEL_ADVISER') {
-            setProgrammeId(user.programmeId ? String(user.programmeId) : '')
-            setLevelId(user.levelId ? String(user.levelId) : '')
+            api.get('/advisers/my-assignments').then(({ data }) => {
+                const groups = Array.isArray(data) ? data : []
+                setAssignedGroups(groups)
+                if (groups.length === 1) {
+                    setProgrammeId(String(groups[0].programmeId))
+                    setLevelId(String(groups[0].levelId))
+                }
+            }).catch((e) => setError(msg(e)))
         }
-    }, [user?.role, user?.programmeId, user?.levelId])
+    }, [user?.role])
 
     useEffect(() => {
         setStatus(null); setResult(null)
@@ -73,8 +80,21 @@ function ActivationCodes() {
                     {user?.role === 'LEVEL_ADVISER' ? (
                         <div>
                             <label className="block text-sm font-medium mb-1">Your assigned group</label>
-                            <p className="text-sm font-semibold">{user.programmeName || 'Programme not assigned'} · {user.levelName || 'Level not assigned'}</p>
-                            {(!user.programmeId || !user.levelId) && <p className="mt-1 text-xs text-red-600">Ask the H.O.D to assign your programme and level before issuing codes.</p>}
+                            {assignedGroups.length > 1 ? (
+                                <select value={programmeId && levelId ? `${programmeId}:${levelId}` : ''}
+                                        onChange={(e) => {
+                                            const [programme, level] = e.target.value.split(':')
+                                            setProgrammeId(programme || '')
+                                            setLevelId(level || '')
+                                        }} className={field}>
+                                    <option value="">Choose your assigned group…</option>
+                                    {assignedGroups.map((group) => <option key={`${group.programmeId}:${group.levelId}`} value={`${group.programmeId}:${group.levelId}`}>{group.programmeName} · {group.levelName}</option>)}
+                                </select>
+                            ) : assignedGroups.length === 1 ? (
+                                <p className="text-sm font-semibold">{assignedGroups[0].programmeName} · {assignedGroups[0].levelName}</p>
+                            ) : (
+                                <p className="text-xs text-red-600">No adviser group is assigned to your account. Ask the H.O.D to assign you first.</p>
+                            )}
                         </div>
                     ) : (
                         <>
