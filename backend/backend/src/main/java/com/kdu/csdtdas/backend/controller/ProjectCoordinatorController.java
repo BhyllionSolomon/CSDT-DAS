@@ -36,6 +36,11 @@ public class ProjectCoordinatorController {
         return service.saveCoordinatorRating(name(auth), supervisionId, request);
     }
 
+    @GetMapping("/messages/unread")
+    public java.util.List<ProjectCoordinatorService.MessageNotification> unreadMessages(Authentication auth) {
+        return service.unreadMessages(name(auth));
+    }
+
     @GetMapping("/messages")
     public ProjectCoordinatorService.ConversationView conversation(
             @RequestParam Long sessionId, @RequestParam(required = false) Long supervisorId,
