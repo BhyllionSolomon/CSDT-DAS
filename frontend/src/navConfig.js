@@ -229,19 +229,30 @@ export const technicalGroups = [
         ] },
 ]
 
-export function getGroupsForRole(role) {
-    switch (role) {
-        case 'HOD':
-        case 'ADMIN': return hodGroups
+export function getGroupsForRoles(roles = []) {
+    const assigned = [...new Set((Array.isArray(roles) ? roles : [roles]).filter(Boolean))]
+    if (assigned.includes('HOD') || assigned.includes('ADMIN')) return hodGroups
+    if (assigned.includes('STUDENT')) return studentGroups
+    const selected = assigned.flatMap((role) => {
+        switch (role) {
         case 'LECTURER':
         case 'ADJUNCT': return lecturerGroups
         case 'LEVEL_ADVISER': return adviserGroups
-        case 'STUDENT': return studentGroups
         case 'LAB_OFFICER': return labGroups
         case 'TECHNICAL_STAFF': return technicalGroups
         default: return []
-    }
+        }
+    })
+    const merged = new Map()
+    selected.flat().forEach((group) => {
+        if (!merged.has(group.label)) merged.set(group.label, { label: group.label, items: [] })
+        const target = merged.get(group.label)
+        group.items.forEach((item) => { if (!target.items.some(existing => existing.to === item.to)) target.items.push(item) })
+    })
+    return [...merged.values()]
 }
+
+export function getGroupsForRole(role) { return getGroupsForRoles([role]) }
 
 export const GROUP_ICONS = {
     'Notices': Bell, 'Department': LayoutDashboard, 'Reports': FileSpreadsheet,
