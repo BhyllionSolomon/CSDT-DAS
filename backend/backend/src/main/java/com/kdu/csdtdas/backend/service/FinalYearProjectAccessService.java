@@ -20,16 +20,17 @@ public class FinalYearProjectAccessService {
     private static final Set<String> TYPES = Set.of("application/pdf", "image/jpeg", "image/png");
     private final FinalYearProjectAccessRepository accessRepo;
     private final FinalYearProjectEvidenceRepository evidenceRepo;
+    private final StudentActivationCodeRepository activationCodeRepo;
     private final UserRepository userRepo;
     private final StudentRepository studentRepo;
     private final ProjectSupervisionRepository supervisionRepo;
     private final RegistrationClearanceService clearanceService;
 
     public FinalYearProjectAccessService(FinalYearProjectAccessRepository accessRepo,
-            FinalYearProjectEvidenceRepository evidenceRepo, UserRepository userRepo,
-            StudentRepository studentRepo, ProjectSupervisionRepository supervisionRepo,
+            FinalYearProjectEvidenceRepository evidenceRepo, StudentActivationCodeRepository activationCodeRepo,
+            UserRepository userRepo, StudentRepository studentRepo, ProjectSupervisionRepository supervisionRepo,
             RegistrationClearanceService clearanceService) {
-        this.accessRepo=accessRepo; this.evidenceRepo=evidenceRepo; this.userRepo=userRepo;
+        this.accessRepo=accessRepo; this.evidenceRepo=evidenceRepo; this.activationCodeRepo=activationCodeRepo; this.userRepo=userRepo;
         this.studentRepo=studentRepo; this.supervisionRepo=supervisionRepo; this.clearanceService=clearanceService;
     }
 
@@ -167,6 +168,12 @@ public class FinalYearProjectAccessService {
         // the separate payment/registration workflow; other departmental modules
         // become available only after the department completes the wider onboarding.
         if (hasCurrentAllocation(u.getStudent().getId())) return "PROJECT_ONLY";
+
+        // Students who registered with a Level Adviser activation code remain in
+        // the FYP workspace even if their supervisor allocation is still pending.
+        boolean activatedForFyp = activationCodeRepo.findByStudentId(u.getStudent().getId())
+                .map(code -> code.getUsedAt() != null).orElse(false);
+        if (activatedForFyp) return "PROJECT_ONLY";
 
         FinalYearProjectAccess a=accessRepo.findByStudentId(u.getStudent().getId()).orElse(null);
         if(a==null) return "FULL";
