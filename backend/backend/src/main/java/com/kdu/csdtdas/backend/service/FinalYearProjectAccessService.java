@@ -38,7 +38,9 @@ public class FinalYearProjectAccessService {
         User user=requiredUser(username);
         if(user.getStudent()==null) throw new IllegalArgumentException("This account is not linked to a student record.");
         FinalYearProjectAccess a=accessRepo.findByStudentId(user.getStudent().getId()).orElse(null);
-        return view(a);
+        Map<String,Object> result = new LinkedHashMap<>(view(a));
+        result.put("accessMode", accessMode(username));
+        return result;
     }
 
     public Map<String,Object> submit(String username, List<MultipartFile> files) {
