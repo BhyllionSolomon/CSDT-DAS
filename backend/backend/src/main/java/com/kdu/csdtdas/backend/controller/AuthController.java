@@ -39,7 +39,7 @@ public class AuthController {
     }
 
     /**
-     * Students (IDs starting with KDU) need the department's activation code and then an emailed code.
+     * Students (IDs starting with KDU) register with one Level Adviser activation code.
      * Staff accounts are created inactive and wait for the H.O.D.
      */
     @PostMapping("/signup")
