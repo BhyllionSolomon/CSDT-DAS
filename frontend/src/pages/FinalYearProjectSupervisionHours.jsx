@@ -21,6 +21,12 @@ export default function FinalYearProjectSupervisionHours() {
   catch(e){setError(e.response?.data?.message||'Could not submit supervision activity.')}
   finally{setBusy(null)}
  }
+ async function loadJournal(studentId){
+  setJournalBusy(studentId);setError('')
+  try{const {data}=await api.get('/final-year-project/supervision/students/'+studentId+'/journal');setJournals(old=>({...old,[studentId]:data}))}
+  catch(e){setError(e.response?.data?.message||'Could not load this student journal.')}
+  finally{setJournalBusy(null)}
+ }
  async function decide(id,approve){
   setBusy(id);setError('');setNotice('')
   try{await api.post('/final-year-project/supervision/activities/'+id+'/decision',{approve,note:notes[id]||''});setNotice('Verification decision saved.');await load()}
@@ -38,6 +44,12 @@ export default function FinalYearProjectSupervisionHours() {
    {(dashboard?.students||[]).map(row=><article key={row.studentId} className="border rounded-xl p-4 space-y-3">
     <div className="flex flex-wrap justify-between gap-3"><div><b>{row.studentName}</b><p className="text-xs text-slate-500">{row.matricNumber} · Supervisor: {row.supervisor}</p></div><div className="text-sm text-right"><b>{hours(row.verifiedMinutes)} / 135 h</b><p className="text-xs text-slate-500">{hours(row.pendingMinutes)} pending · {hours(row.deficitMinutes)} deficit</p><p className={row.belowMinimum?'text-xs font-semibold text-red-600':'text-xs font-semibold text-green-700'}>{row.belowMinimum?'Below minimum supervision requirement':'135-hour target met'}</p></div></div>
     <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-indigo-600" style={{width:row.completionPercent+'%'}}/></div>
+    <button type="button" disabled={journalBusy===row.studentId} onClick={()=>journals[row.studentId]?setJournals(old=>({...old,[row.studentId]:null})):loadJournal(row.studentId)} className="text-sm text-indigo-700 underline disabled:opacity-50">{journalBusy===row.studentId?'Loading journal…':journals[row.studentId]?'Hide student journal':'Review student journal'}</button>
+    {journals[row.studentId]&&<div className="rounded-lg bg-slate-50 p-3 space-y-3">
+      <p className="text-sm font-semibold">Student-reported project effort: {hours(journals[row.studentId].activeStudySeconds||0)}</p>
+      <div><p className="text-xs font-semibold text-slate-500 mb-1">Work sessions</p>{journals[row.studentId].sessions.map(s=><p key={s.id} className="text-sm border-b py-1">{s.task} · {s.category} · {hours(s.activeSeconds)} · {s.status}</p>)}{!journals[row.studentId].sessions.length&&<p className="text-sm text-slate-500">No work sessions recorded.</p>}</div>
+      <div><p className="text-xs font-semibold text-slate-500 mb-1">Learning journal entries</p>{journals[row.studentId].entries.map(entry=><div key={entry.id} className="border-b py-2 text-sm space-y-1"><div className="flex justify-between gap-2"><b>{entry.topic}</b><span className="text-xs text-slate-500">{new Date(entry.createdAt).toLocaleString()}</span></div><p className="whitespace-pre-wrap">{entry.whatStudied}</p>{entry.methodUsed&&<p><b>Method:</b> {entry.methodUsed}</p>}{entry.output&&<p><b>Output:</b> {entry.output}</p>}{entry.difficulty&&<p><b>Difficulty:</b> {entry.difficulty}</p>}{entry.nextStep&&<p><b>Next:</b> {entry.nextStep}</p>}</div>)}{!journals[row.studentId].entries.length&&<p className="text-sm text-slate-500">No journal entries recorded.</p>}</div>
+    </div>}
     {!isHod&&<div className="grid md:grid-cols-4 gap-2">
       <input type="date" value={forms[row.studentId]?.date||''} onChange={e=>update(row.studentId,'date',e.target.value)} className="border rounded-lg p-2 text-sm"/>
       <select value={forms[row.studentId]?.category||'Individual meeting'} onChange={e=>update(row.studentId,'category',e.target.value)} className="border rounded-lg p-2 text-sm"><option>Individual meeting</option><option>Technical guidance</option><option>Research review</option><option>Code / implementation review</option><option>Writing review</option><option>Presentation preparation</option></select>
