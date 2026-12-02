@@ -2,7 +2,6 @@ package com.kdu.csdtdas.backend.service;
 
 import com.kdu.csdtdas.backend.entity.*;
 import com.kdu.csdtdas.backend.repository.*;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -27,8 +26,7 @@ public class FinalYearProjectAccessService {
     public FinalYearProjectAccessService(FinalYearProjectAccessRepository accessRepo,
             FinalYearProjectEvidenceRepository evidenceRepo, UserRepository userRepo,
             StudentRepository studentRepo, ProjectSupervisionRepository supervisionRepo,
-            RegistrationClearanceService clearanceService,
-            @Value("${app.upload-dir:./uploads}") String uploadDir) {
+            RegistrationClearanceService clearanceService) {
         this.accessRepo=accessRepo; this.evidenceRepo=evidenceRepo; this.userRepo=userRepo;
         this.studentRepo=studentRepo; this.supervisionRepo=supervisionRepo; this.clearanceService=clearanceService;
     }
