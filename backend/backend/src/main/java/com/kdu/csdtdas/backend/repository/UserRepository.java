@@ -25,6 +25,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByUsername(String username);
 
+    // Older student sign-ups may have the User -> Student link but no reverse Student -> User link.
+    Optional<User> findFirstByStudent_Id(Long studentId);
+
     List<User> findByRoleIn(List<String> roles);
 
     @Override
