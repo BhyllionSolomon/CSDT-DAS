@@ -8,6 +8,7 @@ import org.apache.poi.xwpf.usermodel.*;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -62,7 +63,7 @@ public class CourseCatalogueImportController {
     @GetMapping
     @PreAuthorize("hasAnyRole('HOD','ADMIN')")
     public List<Map<String,Object>> history() {
-        return repository.findAllByOrderByCreatedAtDesc().stream().map(r -> Map.<String,Object>of(
+        return repository.findHistorySummaries().stream().map(r -> Map.<String,Object>of(
                 "id", r.getId(), "sourceFilename", r.getSourceFilename(), "academicSession", r.getAcademicSession(),
                 "semester", r.getSemester(), "status", r.getStatus(), "createdAt", r.getCreatedAt(),
                 "confirmedAt", r.getConfirmedAt() == null ? "" : r.getConfirmedAt())).toList();
@@ -71,16 +72,19 @@ public class CourseCatalogueImportController {
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('HOD','ADMIN')")
     public ResponseEntity<?> getPreview(@PathVariable Long id) throws IOException {
-        CourseCatalogueImport record = repository.findById(id).orElse(null);
+        CourseCatalogueImportRepository.PreviewView record = repository.findPreviewById(id).orElse(null);
         if (record == null) return ResponseEntity.notFound().build();
         List<Map<String,Object>> rows = mapper.readValue(record.getRowsJson(), new TypeReference<>() {});
-        return ResponseEntity.ok(previewPayload(record, rows, readSections(record)));
+        List<Map<String,Object>> sections = record.getSectionSummariesJson() == null || record.getSectionSummariesJson().isBlank()
+                ? List.of() : mapper.readValue(record.getSectionSummariesJson(), new TypeReference<>() {});
+        return ResponseEntity.ok(previewPayload(record, rows, sections));
     }
 
     @PutMapping("/{id}/confirm")
     @PreAuthorize("hasAnyRole('HOD','ADMIN')")
+    @Transactional
     public ResponseEntity<?> confirm(@PathVariable Long id, @RequestBody Map<String,Object> body) throws IOException {
-        CourseCatalogueImport record = repository.findById(id).orElse(null);
+        CourseCatalogueImportRepository.PreviewView record = repository.findPreviewById(id).orElse(null);
         if (record == null) return ResponseEntity.notFound().build();
         if ("CONFIRMED".equals(record.getStatus()))
             return ResponseEntity.badRequest().body(Map.of("message", "This import has already been confirmed."));
@@ -110,13 +114,15 @@ public class CourseCatalogueImportController {
                 return ResponseEntity.badRequest().body(Map.of("message", "Duplicate course code found within the same programme and level: " + code));
         }
 
-        record.setRowsJson(mapper.writeValueAsString(list));
+        String rowsJson = mapper.writeValueAsString(list);
         Object sections = body.get("sectionSummaries");
-        if (sections != null) record.setSectionSummariesJson(mapper.writeValueAsString(sections));
-        record.setStatus("CONFIRMED");
-        record.setConfirmedAt(LocalDateTime.now());
-        repository.save(record);
-        return ResponseEntity.ok(Map.of("id", record.getId(), "status", record.getStatus(), "confirmedRows", list.size()));
+        String sectionsJson = sections == null
+                ? record.getSectionSummariesJson()
+                : mapper.writeValueAsString(sections);
+        int updated = repository.confirmImport(id, rowsJson, sectionsJson, LocalDateTime.now());
+        if (updated == 0)
+            return ResponseEntity.badRequest().body(Map.of("message", "This import has already been confirmed."));
+        return ResponseEntity.ok(Map.of("id", record.getId(), "status", "CONFIRMED", "confirmedRows", list.size()));
     }
 
     @GetMapping("/catalogue")
@@ -126,7 +132,7 @@ public class CourseCatalogueImportController {
                                                @RequestParam(required = false) String academicSession,
                                                @RequestParam(required = false) String semester) throws IOException {
         List<Map<String,Object>> result = new ArrayList<>();
-        for (CourseCatalogueImport record : repository.findByStatusOrderByCreatedAtDesc("CONFIRMED")) {
+        for (CourseCatalogueImportRepository.CatalogueView record : repository.findCatalogueRowsByStatus("CONFIRMED")) {
             if (academicSession != null && !academicSession.equalsIgnoreCase(record.getAcademicSession())) continue;
             if (semester != null && !semester.equalsIgnoreCase(record.getSemester())) continue;
             List<Map<String,Object>> rows = mapper.readValue(record.getRowsJson(), new TypeReference<>() {});
@@ -144,6 +150,20 @@ public class CourseCatalogueImportController {
 
     private Map<String,Object> previewPayload(CourseCatalogueImport record, List<Map<String,Object>> rows,
                                                List<Map<String,Object>> sections) {
+        Map<String,Object> payload = new LinkedHashMap<>();
+        payload.put("id", record.getId());
+        payload.put("status", record.getStatus());
+        payload.put("sourceFilename", record.getSourceFilename());
+        payload.put("academicSession", record.getAcademicSession());
+        payload.put("semester", record.getSemester());
+        payload.put("rows", rows);
+        payload.put("sectionSummaries", sections);
+        payload.put("rowCount", rows.size());
+        return payload;
+    }
+
+    private Map<String,Object> previewPayload(CourseCatalogueImportRepository.PreviewView record,
+                                               List<Map<String,Object>> rows, List<Map<String,Object>> sections) {
         Map<String,Object> payload = new LinkedHashMap<>();
         payload.put("id", record.getId());
         payload.put("status", record.getStatus());
