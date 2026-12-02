@@ -68,7 +68,7 @@ public class User {
         createdAt = now;
         updatedAt = now;
         if (active == null) active = true;
-        if (role != null) roles.add(role.toUpperCase());
+        if (roles.isEmpty() && role != null) roles.add(role.toUpperCase());
     }
 
     @PreUpdate
@@ -89,9 +89,9 @@ public class User {
     public String getPhoneNumber() { return phoneNumber; }
     public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
     public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; if (role != null) roles.add(role.trim().toUpperCase()); }
-    public Set<String> getRoles() { Set<String> all = new LinkedHashSet<>(roles); if (role != null) all.add(role.toUpperCase()); return all; }
-    public void setRoles(Set<String> roles) { this.roles = new LinkedHashSet<>(); if (roles != null) roles.stream().filter(r -> r != null && !r.isBlank()).map(r -> r.trim().toUpperCase()).forEach(this.roles::add); if (role != null) this.roles.add(role.toUpperCase()); }
+    public void setRole(String role) { this.role = role; }
+    public Set<String> getRoles() { return roles.isEmpty() && role != null ? Set.of(role.toUpperCase()) : new LinkedHashSet<>(roles); }
+    public void setRoles(Set<String> roles) { this.roles = new LinkedHashSet<>(); if (roles != null) roles.stream().filter(r -> r != null && !r.isBlank()).map(r -> r.trim().toUpperCase()).forEach(this.roles::add); }
     public Programme getProgramme() { return programme; }
     public void setProgramme(Programme programme) { this.programme = programme; }
     public Level getLevel() { return level; }
