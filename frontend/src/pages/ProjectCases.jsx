@@ -15,7 +15,7 @@ const SEVERITY = {
 
 function ProjectCases() {
     const { user } = useAuth()
-    const canViewAll = ['HOD', 'ADMIN', 'PROJECT_COORDINATOR'].includes(String(user?.role || '').toUpperCase())
+    const canViewAll = Boolean(user?.departmentProjectOversight)
     const [all, setAll] = useState(false)
     const [sessions, setSessions] = useState([])
     const [sessionId, setSessionId] = useState('')
