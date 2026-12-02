@@ -13,6 +13,7 @@ public class CourseCatalogueImport {
     @Column(nullable = false, length = 20) private String semester;
     @Lob @Column(nullable = false) private byte[] sourceDocument;
     @Column(nullable = false, columnDefinition = "TEXT") private String rowsJson;
+    @Column(columnDefinition = "TEXT") private String sectionSummariesJson;
     @Column(nullable = false, length = 20) private String status = "PREVIEW";
     @Column(nullable = false) private LocalDateTime createdAt;
     private LocalDateTime confirmedAt;
@@ -30,6 +31,8 @@ public class CourseCatalogueImport {
     public void setSourceDocument(byte[] v) { sourceDocument = v; }
     public String getRowsJson() { return rowsJson; }
     public void setRowsJson(String v) { rowsJson = v; }
+    public String getSectionSummariesJson() { return sectionSummariesJson; }
+    public void setSectionSummariesJson(String v) { sectionSummariesJson = v; }
     public String getStatus() { return status; }
     public void setStatus(String v) { status = v; }
     public LocalDateTime getCreatedAt() { return createdAt; }
