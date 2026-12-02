@@ -61,7 +61,7 @@ function Conversation({ sessionId, supervisor, onClose, onError }) {
                 {conversation?.messages?.length === 0 && <p className="text-sm theme-text-muted text-center py-10">No messages yet. Start the conversation below.</p>}
                 {conversation?.messages?.map(m => <div key={m.id} className={m.mine ? 'flex justify-end' : 'flex justify-start'}>
                     <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${m.mine ? 'accent-gradient text-white' : ''}`} style={!m.mine ? { background: 'var(--surface-soft)' } : undefined}>
-                        <p className="text-[11px] opacity-70 mb-1">From: {m.sender} · To: {m.recipientId === supervisor.supervisorId ? supervisor.supervisor : 'Project Coordinator'} · {stamp(m.createdAt)}</p>
+                        <p className="text-[11px] opacity-70 mb-1">From: {m.sender} · To: {m.recipientId === supervisor.supervisorId ? supervisor.supervisor : 'You'} · {stamp(m.createdAt)}</p>
                         <p className="text-sm whitespace-pre-wrap break-words">{m.content}</p>
                         {m.mine && <p className="text-[10px] opacity-70 text-right mt-1">{m.readAt ? 'Read' : 'Sent'}</p>}
                     </div>
@@ -119,7 +119,7 @@ function SupervisorInbox({ sessionId, sessionName, onError, error }) {
             </div>)}
         </div>}
         <div className="card overflow-hidden">
-            <div className="p-4 border-b theme-border"><p className="font-semibold">{conversation?.coordinator || 'Project Coordinator'}</p><p className="text-xs theme-text-muted">Messages refresh automatically every 8 seconds.</p></div>
+            <div className="p-4 border-b theme-border"><p className="font-semibold">Project coordination conversation</p><p className="text-xs theme-text-muted">Your messages are addressed to the person shown in each message. Refreshes automatically every 8 seconds.</p></div>
             <div className="p-4 min-h-[280px] max-h-[55vh] overflow-y-auto space-y-3">
                 {!conversation && <p className="text-sm theme-text-muted">Loading messages…</p>}
                 {conversation?.messages?.length === 0 && <p className="text-sm theme-text-muted text-center py-12">No messages yet. You can start a conversation with the Project Coordinator.</p>}
