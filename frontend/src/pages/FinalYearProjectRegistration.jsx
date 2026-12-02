@@ -24,9 +24,7 @@ export default function FinalYearProjectRegistration() {
         files.forEach(file => body.append('evidence', file))
         setBusy(true)
         try {
-            const { data } = await api.post('/final-year-project/access/submit', body, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            })
+            const { data } = await api.post('/final-year-project/access/submit', body)
             setStatus(data); setMessage('Your evidence has been submitted for review. You will see your approval status here.')
             setFiles([])
         } catch (e) { setError(e.response?.data?.message || 'Submission failed. Please try again.') }
@@ -57,7 +55,7 @@ export default function FinalYearProjectRegistration() {
             {status?.projectStatus !== 'APPROVED' && status?.paymentStatus !== 'CLEARED' && (
                 <form onSubmit={submit} className="rounded-xl border p-5 space-y-4">
                     <h2 className="font-semibold">Upload evidence</h2>
-                    <p className="text-sm text-slate-600">Accepted formats: PDF, JPG and PNG. Maximum 10 MB per file, up to five files.</p>
+                    <p className="text-sm text-slate-600">Accepted formats: PDF, JPG and PNG. Maximum 10 MB per file, up to five files (30 MB total per submission).</p>
                     <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                         onChange={e => setFiles(Array.from(e.target.files || []).slice(0, 5))}
                         className="block w-full text-sm" />
