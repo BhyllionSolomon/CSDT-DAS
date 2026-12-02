@@ -84,9 +84,7 @@ public class ProjectStudentMessagingService {
     }
 
     private ThreadView thread(User viewer, ProjectSupervision p, User student) {
-        List<ProjectStudentMessage> rows = messages
-                .findByAcademicSessionIdAndSupervisorIdAndCoordinatorIdOrderByCreatedAtAsc(
-                        p.getAcademicSession().getId(), p.getSupervisor().getId(), student.getId());
+        List<ProjectStudentMessage> rows = messages.findBySupervision_IdOrderByCreatedAtAsc(p.getId());
         LocalDateTime now = LocalDateTime.now();
         for (ProjectStudentMessage m : rows) {
             if (m.getRecipient().getId().equals(viewer.getId()) && m.getReadAt() == null) m.setReadAt(now);
