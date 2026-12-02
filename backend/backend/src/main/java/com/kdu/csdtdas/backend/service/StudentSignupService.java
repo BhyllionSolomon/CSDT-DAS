@@ -416,7 +416,8 @@ public class StudentSignupService {
         for (Student student : allocated) {
             if (linked.contains(student.getId())) { accounts++; continue; }
             StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElse(null);
-            if (code != null && code.getUsedAt() == null && !regenerate) { had++; continue; }
+            if (code != null && code.getUsedAt() == null && !regenerate
+                    && actor.getUsername().equals(code.getIssuedBy())) { had++; continue; }
             String plain = newActivationCode();
             if (code == null) code = new StudentActivationCode();
             code.setStudent(student);
@@ -451,7 +452,8 @@ public class StudentSignupService {
         for (Student student : allocated) {
             if (linkedStudentIds().contains(student.getId())) { accounts++; continue; }
             StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElse(null);
-            if (code != null && code.getUsedAt() == null) unused++; else none++;
+            if (code != null && code.getUsedAt() == null && actor.getUsername().equals(code.getIssuedBy())) unused++;
+            else none++;
         }
         return new Status(allocated.size(), accounts, unused, none);
     }
