@@ -38,7 +38,9 @@ public class FinalYearProjectAccessService {
         User user=requiredUser(username);
         if(user.getStudent()==null) throw new IllegalArgumentException("This account is not linked to a student record.");
         FinalYearProjectAccess a=accessRepo.findByStudentId(user.getStudent().getId()).orElse(null);
-        return view(a);
+        Map<String,Object> result = new LinkedHashMap<>(view(a));
+        result.put("accessMode", accessMode(username));
+        return result;
     }
 
     public Map<String,Object> submit(String username, List<MultipartFile> files) {
@@ -159,8 +161,15 @@ public class FinalYearProjectAccessService {
     public String accessMode(String username) {
         User u=userRepo.findByUsername(username).orElse(null);
         if(u==null || u.getStudent()==null) return "FULL";
+
+        // A student with a current-session FYP supervisor allocation is currently an
+        // FYP participant. Keep the account inside the FYP workspace regardless of
+        // the separate payment/registration workflow; other departmental modules
+        // become available only after the department completes the wider onboarding.
+        if (hasCurrentAllocation(u.getStudent().getId())) return "PROJECT_ONLY";
+
         FinalYearProjectAccess a=accessRepo.findByStudentId(u.getStudent().getId()).orElse(null);
-        if(a==null) return "FULL"; // Existing accounts are not locked until explicitly enrolled in this workflow.
+        if(a==null) return "FULL";
         if(!"APPROVED".equals(a.getProjectStatus())) return "REGISTRATION_ONLY";
         return "CLEARED".equals(a.getPaymentStatus()) ? "FULL" : "PROJECT_ONLY";
     }

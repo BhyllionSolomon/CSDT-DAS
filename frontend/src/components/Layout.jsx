@@ -136,9 +136,8 @@ function Layout() {
 
     const baseGroups = getGroupsForRole(user?.role)
     const isLab = LAB_ROLES.includes(user?.role)
-    const projectApproved = finalYearProjectAccess?.projectStatus === 'APPROVED'
-    const projectOnly = user?.role === 'STUDENT' && projectApproved && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
-    const registrationOnly = user?.role === 'STUDENT' && finalYearProjectAccess?.enrolled === true && !projectApproved
+    const projectOnly = user?.role === 'STUDENT' && finalYearProjectAccess?.accessMode === 'PROJECT_ONLY'
+    const registrationOnly = user?.role === 'STUDENT' && finalYearProjectAccess?.accessMode === 'REGISTRATION_ONLY'
     const quick = projectOnly
         ? [['/my-project', 'Project', Home], ['/final-year-project-journal', 'Journal', FileSpreadsheet], ['/final-year-project-registration', 'Status', ClipboardCheck]]
         : registrationOnly
