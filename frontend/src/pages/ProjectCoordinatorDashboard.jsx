@@ -183,57 +183,40 @@ export default function ProjectCoordinatorDashboard() {
                 <Metric label="Students needing attention" value={data.studentsAtRisk} note={`${data.studentsWithoutMeetings} have no meeting recorded`} />
             </div>
 
-            <div className="grid lg:grid-cols-2 gap-4">
-                <div className="card p-4">
-                    <h3 className="font-semibold mb-3">Overall project progress</h3>
-                    <div className="flex items-center gap-5 flex-wrap">
-                        <Donut size={150} sub="stages" data={[
-                            { label: 'Approved', value: data.approvedStages },
-                            { label: 'Not yet approved', value: Math.max(0, data.possibleStages - data.approvedStages) },
-                        ]} />
-                        <div><p className="text-3xl font-bold">{data.progressPercent}%</p><p className="text-xs theme-text-muted">Approved stage records across all students</p></div>
-                    </div>
+            <section className="card p-4">
+                <h3 className="font-semibold">Project management analytics</h3>
+                <p className="text-xs theme-text-muted mt-1 mb-3">Open only the analysis you need. Percentages are calculated against the selected session's department-wide totals.</p>
+                <div className="space-y-2">
+                    <details className="border theme-border rounded-lg p-3">
+                        <summary className="font-semibold cursor-pointer">Interactive pie charts · department totals</summary>
+                        <div className="grid md:grid-cols-2 gap-5 pt-4">
+                            <div><h4 className="text-sm font-semibold mb-2">Meeting outcomes ({data.totalMeetings} total)</h4><Donut size={160} sub="meetings" data={[{label:'Attended',value:data.attendedMeetings},{label:'Missed',value:data.missedMeetings}]} /><p className="text-xs theme-text-muted mt-2">Hover over a segment to inspect its exact count.</p></div>
+                            <div><h4 className="text-sm font-semibold mb-2">Project-stage completion ({data.possibleStages} total)</h4><Donut size={160} sub="stage records" data={[{label:'Approved',value:data.approvedStages},{label:'Pending / not approved',value:Math.max(0,data.possibleStages-data.approvedStages)}]} /></div>
+                        </div>
+                    </details>
+                    <details className="border theme-border rounded-lg p-3">
+                        <summary className="font-semibold cursor-pointer">Interactive bar charts · lecturer comparison</summary>
+                        <div className="space-y-5 pt-4">
+                            <div><h4 className="text-sm font-semibold mb-2">Share of all recorded meetings</h4><HBars suffix="%" max={100} data={data.supervisors.map(s=>({label:s.supervisor,value:s.meetingSharePercent}))}/><p className="text-xs theme-text-muted mt-2">Each lecturer's percentage is their meetings divided by all meetings recorded in this session.</p></div>
+                            <div><h4 className="text-sm font-semibold mb-2">Supervisee meeting coverage</h4><HBars suffix="%" max={100} data={data.supervisors.map(s=>({label:s.supervisor,value:s.meetingCoveragePercent}))}/><p className="text-xs theme-text-muted mt-2">Percentage of the lecturer's assigned students with at least one recorded meeting. Zero means no assigned student has a meeting logged; 100 means every assigned student does.</p></div>
+                            <div><h4 className="text-sm font-semibold mb-2">Student attendance at recorded meetings</h4><HBars suffix="%" max={100} data={data.supervisors.filter(s=>s.meetings>0).map(s=>({label:s.supervisor,value:s.attendancePercent}))}/></div>
+                            <div><h4 className="text-sm font-semibold mb-2">Approved project-stage progress</h4><HBars suffix="%" max={100} data={data.supervisors.map(s=>({label:s.supervisor,value:s.progressPercent}))}/></div>
+                        </div>
+                    </details>
+                    <details className="border theme-border rounded-lg p-3">
+                        <summary className="font-semibold cursor-pointer">Lecturer performance register · totals and percentages</summary>
+                        <div className="overflow-x-auto pt-3"><table className="w-full text-sm text-left"><thead className="theme-text-muted text-xs uppercase"><tr><th className="p-2">Lecturer</th><th className="p-2">Students</th><th className="p-2">Meetings</th><th className="p-2">Share of total</th><th className="p-2">Coverage</th><th className="p-2">Attendance</th><th className="p-2">Progress</th></tr></thead><tbody className="divide-y theme-border">{data.supervisors.map(s=><tr key={s.supervisorId}><td className="p-2 font-medium">{s.supervisor}</td><td className="p-2">{s.students}</td><td className="p-2">{s.meetings}</td><td className="p-2">{s.meetingSharePercent}%</td><td className="p-2">{s.meetingCoveragePercent}%</td><td className="p-2">{s.meetings ? s.attendancePercent+'%' : '—'}</td><td className="p-2">{s.progressPercent}%</td></tr>)}</tbody></table></div>
+                    </details>
+                    <details className="border theme-border rounded-lg p-3">
+                        <summary className="font-semibold cursor-pointer">Zero activity and full coverage watchlist</summary>
+                        <div className="grid md:grid-cols-2 gap-4 pt-3"><div><h4 className="text-sm font-semibold mb-2">0% meeting coverage</h4>{data.supervisors.filter(s=>s.students>0 && s.meetingCoveragePercent===0).map(s=><p key={s.supervisorId} className="text-sm py-1">{s.supervisor} · 0 of {s.students} students met</p>)}{!data.supervisors.some(s=>s.students>0 && s.meetingCoveragePercent===0)&&<p className="text-sm theme-text-muted">No assigned lecturer is currently at 0%.</p>}</div><div><h4 className="text-sm font-semibold mb-2">100% meeting coverage</h4>{data.supervisors.filter(s=>s.students>0 && s.meetingCoveragePercent===100).map(s=><p key={s.supervisorId} className="text-sm py-1">{s.supervisor} · all {s.students} students met</p>)}{!data.supervisors.some(s=>s.students>0 && s.meetingCoveragePercent===100)&&<p className="text-sm theme-text-muted">No lecturer has reached 100% coverage yet.</p>}</div></div>
+                    </details>
+                    <details className="border theme-border rounded-lg p-3">
+                        <summary className="font-semibold cursor-pointer">Prompt attention to student needs · measurement status</summary>
+                        <p className="text-sm theme-text-muted pt-3">This measure is not yet reliably quantifiable: the current project records capture meetings and project stages, but do not record when a student first raises a request or when a supervisor responds. A response-time metric must not be guessed from meeting counts. The system needs a student support/request log with submitted time, first response time and resolution status before this chart can report a valid percentage.</p>
+                    </details>
                 </div>
-                <div className="card p-4">
-                    <h3 className="font-semibold mb-3">Supervision meeting attendance</h3>
-                    <Donut size={150} sub="meetings" data={[
-                        { label: 'Student attended', value: data.attendedMeetings },
-                        { label: 'Student missed', value: data.missedMeetings },
-                    ]} />
-                    <p className="text-xs theme-text-muted mt-2">A missed meeting is counted only when a supervisor records the appointment as missed.</p>
-                </div>
-            </div>
-
-            <div className="grid lg:grid-cols-2 gap-4">
-                <div className="card p-4">
-                    <h3 className="font-semibold mb-3">Average meetings per student by supervisor</h3>
-                    <HBars suffix=" / student" data={data.supervisors.filter(s => s.students > 0).map(s => ({ label: s.supervisor, value: s.meetingsPerStudent }))} />
-                </div>
-                <div className="card p-4">
-                    <h3 className="font-semibold mb-3">Approved project-stage progress by supervisor</h3>
-                    <HBars suffix="%" max={100} data={data.supervisors.filter(s => s.students > 0).map(s => ({ label: s.supervisor, value: s.progressPercent }))} />
-                </div>
-            </div>
-
-            <div className="grid lg:grid-cols-2 gap-4">
-                <div className="card p-4">
-                    <h3 className="font-semibold mb-3">Average supervisor-entered student rating</h3>
-                    <HBars max={5} suffix="/5" data={data.supervisors.filter(s => s.averageStudentRating != null).map(s => ({ label: s.supervisor, value: s.averageStudentRating }))} />
-                    <p className="text-xs theme-text-muted mt-2">Based on recorded diligence, communication, initiative and professional conduct ratings.</p>
-                </div>
-                <div className="card p-4">
-                    <h3 className="font-semibold mb-3">Highest coordinator-rated students</h3>
-                    {(data.students.filter(s => s.coordinatorRating != null).sort((a,b) => b.coordinatorRating - a.coordinatorRating).slice(0,5)).length === 0
-                        ? <p className="text-sm theme-text-muted">No independent coordinator ratings have been recorded yet.</p>
-                        : <ol className="space-y-2">{data.students.filter(s => s.coordinatorRating != null).sort((a,b) => b.coordinatorRating - a.coordinatorRating).slice(0,5).map((s,i) => <li key={s.supervisionId} className="flex justify-between gap-3 text-sm"><span>{i+1}. {s.student}<span className="block text-xs theme-text-muted">{s.supervisor}</span></span><b>{rating(s.coordinatorRating)}</b></li>)}</ol>}
-                </div>
-            </div>
-
-            <div className="card p-4">
-                <h3 className="font-semibold mb-3">Professional conduct rating by supervisor</h3>
-                <HBars max={5} suffix="/5" data={data.supervisors.filter(s => s.averageConduct != null).map(s => ({ label: s.supervisor, value: s.averageConduct }))} />
-                <p className="text-xs theme-text-muted mt-2">This rating records punctuality, respect, responsibility and professional behaviour as observed during supervision.</p>
-            </div>
+            </section>
 
             <div className="card overflow-hidden">
                 <div className="p-4 border-b theme-border">
