@@ -3,6 +3,7 @@ package com.kdu.csdtdas.backend.config;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.UserRepository;
 import com.kdu.csdtdas.backend.service.SecurityAuditService;
+import com.kdu.csdtdas.backend.service.FinalYearProjectAccessService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,10 +40,10 @@ public class AccessControlFilter extends OncePerRequestFilter {
             "^/api/(courses|academic-sessions|sessions|programmes|levels|departments|unit-limits)(/.*)?$");
     private static final Pattern STUDENT_FIXED_GET = Pattern.compile(
             "^/api/(advisers/mine|clearance/mine|registration-form/mine|materials/mine|online-classes/mine|feedback/mine|project-suite/mine|project-survey/state|materials/\\d+/download"
-                    + "|timetable/view|exams/my-timetable|lab/student/manuals|lab/student/manuals/payments/verify|lab/student/manuals/orders/\\d+/receipt|ca/submissions/\\d+/file)$");
+                    + "|timetable/view|exams/my-timetable|lab/student/manuals|lab/student/manuals/payments/verify|lab/student/manuals/orders/\\d+/receipt|ca/submissions/\\d+/file|final-year-project/access/mine)$");
     private static final Pattern STUDENT_FIXED_POST = Pattern.compile(
             "^/api/(clearance/submit|self-results/extract|feedback/submit|project-survey/submit|online-classes/\\d+/join"
-                    + "|ca/items/\\d+/submissions|lab/student/manuals/orders|lab/student/manuals/orders/\\d+/pay)$");
+                    + "|ca/items/\\d+/submissions|lab/student/manuals/orders|lab/student/manuals/orders/\\d+/pay|final-year-project/access/submit)$");
     private static final Pattern STUDENT_OWN_GET = Pattern.compile(
             "^/api/(?:course-registrations/student|students|results/student)/(\\d+)(?:/.*)?$");
     private static final Pattern STUDENT_ANALYTICS_GET = Pattern.compile("^/api/self-results/analytics/(\\d+)$");
@@ -51,10 +52,13 @@ public class AccessControlFilter extends OncePerRequestFilter {
 
     private final UserRepository userRepository;
     private final SecurityAuditService audit;
+    private final FinalYearProjectAccessService finalYearProjectAccess;
 
-    public AccessControlFilter(UserRepository userRepository, SecurityAuditService audit) {
+    public AccessControlFilter(UserRepository userRepository, SecurityAuditService audit,
+                               FinalYearProjectAccessService finalYearProjectAccess) {
         this.userRepository = userRepository;
         this.audit = audit;
+        this.finalYearProjectAccess = finalYearProjectAccess;
     }
 
     @Override
@@ -99,6 +103,11 @@ public class AccessControlFilter extends OncePerRequestFilter {
                 return;
             }
             String problem = checkUserBody(create, body, role);
+            String accessMode = finalYearProjectAccess.accessMode(auth.getName());
+            if (!"FULL".equals(accessMode) && !stagePathAllowed(accessMode, method, path)) {
+                problem = "your Final Year Project registration or payment clearance does not permit this area";
+            }
+
             if (problem != null) {
                 refuse(response, 403, "That change is not allowed here: " + problem + ".", user, role, ip, method, path, problem);
                 return;
@@ -155,6 +164,19 @@ public class AccessControlFilter extends OncePerRequestFilter {
         }
 
         return "a student may not use this endpoint";
+    }
+
+    private boolean stagePathAllowed(String mode, String method, String path) {
+        if (STUDENT_ACCOUNT.matcher(path).matches()) return true;
+        if (("GET".equals(method) && path.equals("/api/final-year-project/access/mine"))
+                || ("POST".equals(method) && path.equals("/api/final-year-project/access/submit"))) return true;
+        if (!"PROJECT_ONLY".equals(mode)) return false;
+        if ("GET".equals(method) && (path.equals("/api/project-suite/mine")
+                || path.equals("/api/academic-sessions/project-supervisor/mine")
+                || path.equals("/api/project-survey/state"))) return true;
+        if ("POST".equals(method) && path.equals("/api/project-survey/submit")) return true;
+        if (path.startsWith("/api/final-year-project/journal/")) return true;
+        return false;
     }
 
     private String sameStudent(String id, Long ownId) {
