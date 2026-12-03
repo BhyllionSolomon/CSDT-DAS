@@ -7,7 +7,7 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { getGroupsForRoles, GROUP_ICONS, LAB_ROLES } from '../navConfig'
 import { getMyClearance } from '../services/clearanceService'
-import { getUnreadCoordinatorMessages } from '../services/projectSuiteService'
+import { getUnreadCoordinatorMessages, getUnreadStudentProjectMessages } from '../services/projectSuiteService'
 import api from '../services/api'
 import Logo from './Logo'
 import ThemeSwitcher from './ThemeSwitcher'
@@ -194,24 +194,31 @@ function Layout() {
         let active = true
         const checkMessages = async () => {
             try {
-                const rows = await getUnreadCoordinatorMessages()
+                const [coordinatorRows, studentRows] = await Promise.all([
+                    getUnreadCoordinatorMessages().catch(() => []),
+                    getUnreadStudentProjectMessages().catch(() => []),
+                ])
                 if (!active) return
-                const unread = Array.isArray(rows) ? rows : []
+                const unread = [
+                    ...(Array.isArray(coordinatorRows) ? coordinatorRows.map(message => ({ ...message, kind: 'COORDINATOR' })) : []),
+                    ...(Array.isArray(studentRows) ? studentRows.map(message => ({ ...message, kind: 'STUDENT_PROJECT' })) : []),
+                ].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
                 setUnreadMessageCount(unread.length)
-                setMessageAlerts(unread.filter(message => !dismissedMessageIds.current.has(message.id)).slice(0, 5))
+                setMessageAlerts(unread.filter(message => !dismissedMessageIds.current.has(`${message.kind}-${message.id}`)).slice(0, 5))
                 if (initialMessageLoad.current) {
-                    unread.forEach(message => seenMessageIds.current.add(message.id))
+                    unread.forEach(message => seenMessageIds.current.add(`${message.kind}-${message.id}`))
                     initialMessageLoad.current = false
                     return
                 }
                 unread.forEach(message => {
-                    if (seenMessageIds.current.has(message.id)) return
-                    seenMessageIds.current.add(message.id)
+                    const messageKey = `${message.kind}-${message.id}`
+                    if (seenMessageIds.current.has(messageKey)) return
+                    seenMessageIds.current.add(messageKey)
                     playMessageBell()
                     if ('Notification' in window && Notification.permission === 'granted') {
                         new Notification(`New message from ${message.sender}`, {
                             body: message.content,
-                            tag: `csdtdas-message-${message.id}`
+                            tag: `csdtdas-message-${message.kind}-${message.id}`
                         })
                     }
                 })
@@ -220,7 +227,7 @@ function Layout() {
             }
         }
         checkMessages()
-        const timer = window.setInterval(checkMessages, 3000)
+        const timer = window.setInterval(checkMessages, 7000)
         return () => { active = false; window.clearInterval(timer) }
     }, [user?.id, user?.username])
 
@@ -300,36 +307,42 @@ function Layout() {
             )}
 
             <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 animate-in">
-                <div className="no-print fixed top-3 right-4 z-[65]">
+                <div className="no-print flex justify-end mb-3">
                     <button
                         type="button"
-                        onClick={() => navigate('/project-coordinator?view=messages')}
+                        onClick={() => navigate(user?.role === 'STUDENT' ? '/my-project?openMessages=1' : '/project-coordinator?view=messages')}
                         aria-label={unreadMessageCount ? `Inbox, ${unreadMessageCount} unread messages` : 'Open inbox'}
                         title="Open project message inbox"
-                        className="relative flex items-center gap-2 rounded-full border theme-border bg-white dark:bg-slate-900 px-3 py-2 shadow-lg hover:shadow-xl transition-shadow"
+                        className="relative inline-flex items-center gap-2 rounded-xl border px-3 py-2 shadow-sm hover:shadow-md"
+                        style={{ background: 'var(--surface)', color: 'var(--text)', borderColor: 'var(--border)' }}
                     >
-                        <Bell size={18} className={unreadMessageCount ? 'text-amber-600' : 'theme-text-muted'} />
-                        <Mail size={20} className="theme-text" />
-                        <span className="text-sm font-semibold">Inbox</span>
+                        <Bell size={19} style={{ color: unreadMessageCount ? '#dc2626' : 'var(--accent)' }} />
+                        <Mail size={20} style={{ color: 'var(--accent)' }} />
+                        <span className="text-sm font-semibold">Messages</span>
                         {unreadMessageCount > 0 && (
-                            <span className="absolute -top-2 -right-2 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white">
+                            <span className="min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center">
                                 {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
                             </span>
                         )}
                     </button>
                 </div>
                 {messageAlerts.length > 0 && (
-                    <section className="no-print fixed top-3 right-3 z-[70] w-[min(92vw,420px)] rounded-xl border border-amber-300 bg-amber-50 text-amber-950 shadow-2xl overflow-hidden" aria-live="polite">
-                        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-amber-200">
-                            <div><p className="font-bold text-sm">Unread project messages</p><p className="text-xs">{messageAlerts.length} message{messageAlerts.length === 1 ? '' : 's'} waiting for you</p></div>
-                            <button onClick={() => { messageAlerts.forEach(message => dismissedMessageIds.current.add(message.id)); setMessageAlerts([]) }} className="text-xs underline">Dismiss</button>
+                    <section className="no-print mb-5 rounded-xl border shadow-sm overflow-hidden" style={{ borderColor: 'var(--accent)', background: 'var(--surface)', color: 'var(--text)' }} aria-live="polite">
+                        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
+                            <div className="flex items-center gap-2"><Bell size={18} style={{ color: '#dc2626' }} /><div><p className="font-bold text-sm">You have unread messages</p><p className="text-xs" style={{ color: 'var(--text-muted)' }}>{unreadMessageCount} waiting for your attention</p></div></div>
+                            <button onClick={() => { messageAlerts.forEach(message => dismissedMessageIds.current.add(`${message.kind}-${message.id}`)); setMessageAlerts([]) }} className="text-xs underline">Dismiss</button>
                         </div>
-                        <div className="max-h-64 overflow-y-auto divide-y divide-amber-200">
+                        <div className="max-h-72 overflow-y-auto divide-y" style={{ borderColor: 'var(--border)' }}>
                             {messageAlerts.map(message => (
-                                <button key={message.id} onClick={() => navigate('/project-coordinator?view=messages')} className="w-full text-left px-4 py-3 hover:bg-amber-100">
+                                <button key={`${message.kind}-${message.id}`} onClick={() => {
+                                    if (message.kind === 'STUDENT_PROJECT') {
+                                        if (user?.role === 'STUDENT') navigate('/my-project?openMessages=1')
+                                        else navigate(`/my-project-students?openMessagesFor=${message.studentUserId}&sessionId=${message.sessionId}`)
+                                    } else navigate('/project-coordinator?view=messages')
+                                }} className="w-full text-left px-4 py-3 hover:opacity-80">
                                     <p className="text-xs font-semibold">From: {message.sender} <span className="font-normal">· To: {message.recipient}</span></p>
                                     <p className="text-sm mt-1 line-clamp-2">{message.content}</p>
-                                    <p className="text-[11px] mt-1 opacity-70">Project supervisor: {message.supervisor} · Open conversation to reply</p>
+                                    <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>{message.kind === 'STUDENT_PROJECT' ? 'Private student-supervisor conversation' : `Project supervisor: ${message.supervisor}`} · Tap to open and reply</p>
                                 </button>
                             ))}
                         </div>
