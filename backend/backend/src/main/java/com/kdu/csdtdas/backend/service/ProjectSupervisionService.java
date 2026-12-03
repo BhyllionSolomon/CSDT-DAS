@@ -539,6 +539,46 @@ public class ProjectSupervisionService {
         )).toList();
     }
 
+    /** Search eligible, active 400-level students who have no allocation in the selected session. */
+    public List<ProjectDTOs.UnassignedStudentRow> searchUnassignedStudents(String username, Long sessionId, String query) {
+        requireProjectManager(username);
+        AcademicSession academicSession = session(sessionId);
+        String needle = normaliseStudentLookup(query);
+        if (needle.isEmpty()) return List.of();
+        return eligibleStudents(academicSession.getId()).stream()
+                .filter(s -> normaliseStudentLookup(s.getFullName()).contains(needle)
+                        || normaliseStudentLookup(s.getMatricNumber()).contains(needle)
+                        || normaliseStudentLookup(s.getProgramme() == null ? "" : s.getProgramme().getName()).contains(needle))
+                .map(s -> new ProjectDTOs.UnassignedStudentRow(s.getId(), s.getMatricNumber(), s.getFullName(),
+                        s.getProgramme() == null ? "" : s.getProgramme().getName(), academicSession.getName(),
+                        s.getLevel() == null ? null : s.getLevel().getLevelNumber()))
+                .toList();
+    }
+
+    /** Assign one unassigned student directly from the coordinator's search results. */
+    public ProjectDTOs.Message assignUnassignedStudent(String username, Long sessionId, Long studentId, Long supervisorId) {
+        requireProjectManager(username);
+        if (sessionId == null || studentId == null || supervisorId == null) throw bad("Select a student and supervisor.");
+        AcademicSession academicSession = session(sessionId);
+        Student student = eligibleStudents(academicSession.getId()).stream()
+                .filter(s -> s.getId().equals(studentId)).findFirst()
+                .orElseThrow(() -> bad("This student is not an unassigned active 400-level student in the selected session. Refresh the search."));
+        Sup selected = supervisors(academicSession.getId()).stream()
+                .filter(s -> s.user.getId().equals(supervisorId)).findFirst()
+                .orElseThrow(() -> bad("The selected lecturer is not eligible to supervise."));
+        if (selected.total >= maxLoad(selected.profile)) throw bad(selected.user.getFullName() + " has reached the configured supervision limit.");
+        Ranked ranked = rank(student, academicSession.getId());
+        if ("FIRST".equals(ranked.cls()) && !selected.profile.isFirstClassEligible())
+            throw bad("This student is First Class. The selected lecturer is not marked as First Class-eligible.");
+        ProjectSupervision assignment = new ProjectSupervision();
+        assignment.setStudent(student); assignment.setSupervisor(selected.user); assignment.setAcademicSession(academicSession);
+        assignment.setClassification(ranked.cls()); assignment.setCgpa(ranked.cgpa()); assignment.setStatus("PUBLISHED");
+        assignment.setAssignedAt(LocalDateTime.now()); assignment.setAssignedBy(username);
+        try { repository.saveAndFlush(assignment); }
+        catch (DataIntegrityViolationException e) { throw bad("This student has just been assigned by another user. Refresh the search."); }
+        return new ProjectDTOs.Message(student.getFullName() + " has been assigned to " + selected.user.getFullName() + ".");
+    }
+
     /**
      * Search official supervision allocations across all academic sessions.
      * A student's existing allocation must remain discoverable even when it
