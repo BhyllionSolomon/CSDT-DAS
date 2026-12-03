@@ -11,6 +11,7 @@ const notices = { label: 'Notices', items: [{ to: '/notices', label: 'Notice Boa
 export const hodGroups = [
     notices,
     { label: 'Department', items: [
+            { to: '/manage-programmes', label: 'Manage Programmes' },
             { to: '/programme-overview', label: 'Programme Overview' },
             { to: '/sessions', label: 'Academic Sessions' },
             { to: '/start-session', label: 'Start New Session' },
