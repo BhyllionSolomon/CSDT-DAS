@@ -56,10 +56,10 @@ public class SupervisionExportService {
     public Preview preview(String username, Long sessionId) {
         requireAllowed(username);
         AcademicSession session = session(sessionId);
-        User viewer = userRepository.findByUsername(username)
+        userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("User not found."));
-        boolean includeCgpa = canViewCgpa(viewer);
-        List<Row> rows = rows(session, includeCgpa);
+        // Published allocation previews must never disclose academic results.
+        List<Row> rows = rows(session, false);
         return new Preview(session.getName(), rows.size(), rows);
     }
 
@@ -224,12 +224,6 @@ public class SupervisionExportService {
         AcademicSession current = clearanceService.currentSession();
         if (current == null) throw new IllegalArgumentException("No academic session has been set up yet.");
         return current;
-    }
-
-    /** Allocation export is separately authorised from CGPA disclosure. */
-    private boolean canViewCgpa(User user) {
-        String role = String.valueOf(user.getRole()).toUpperCase();
-        return role.equals("HOD") || role.equals("LEVEL_ADVISER");
     }
 
     private void requireAllowed(String username) {
