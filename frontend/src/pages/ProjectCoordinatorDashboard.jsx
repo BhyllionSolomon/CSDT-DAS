@@ -76,68 +76,80 @@ function Conversation({ sessionId, supervisor, onClose, onError }) {
     </div>
 }
 
-function SupervisorInbox({ sessionId, sessionName, onError, error }) {
+function SupervisorInbox({ onError, error }) {
+    const [messages, setMessages] = useState([])
+    const [selected, setSelected] = useState(null)
     const [conversation, setConversation] = useState(null)
     const [draft, setDraft] = useState('')
     const [busy, setBusy] = useState(false)
-    const [unread, setUnread] = useState([])
+    const [query, setQuery] = useState('')
+    const [filter, setFilter] = useState('all')
 
     useEffect(() => {
         let active = true
-        const loadUnread = () => getUnreadCoordinatorMessages().then(rows => { if (active) setUnread(rows || []) }).catch(() => {})
-        loadUnread()
-        const unreadPoll = window.setInterval(loadUnread, 10000)
-        const load = () => getCoordinatorConversation(sessionId, null)
-            .then(result => { if (active) setConversation(result) })
-            .catch(e => { if (active) onError(errorOf(e)) })
+        const load = () => getCoordinatorInbox().then(rows => { if (active) setMessages(rows || []) }).catch(e => { if (active) onError(errorOf(e)) })
+        load()
+        const poll = window.setInterval(load, 10000)
+        return () => { active = false; window.clearInterval(poll) }
+    }, [])
+
+    useEffect(() => {
+        if (!selected) return
+        let active = true
+        const load = () => getCoordinatorConversation(selected.sessionId, selected.supervisorId).then(result => { if (active) setConversation(result) }).catch(e => { if (active) onError(errorOf(e)) })
+        setConversation(null)
         load()
         const poll = window.setInterval(load, 8000)
-        return () => { active = false; window.clearInterval(poll); window.clearInterval(unreadPoll) }
-    }, [sessionId])
+        return () => { active = false; window.clearInterval(poll) }
+    }, [selected?.sessionId, selected?.supervisorId])
 
     async function send(e) {
         e.preventDefault()
-        if (!draft.trim()) return
+        if (!selected || !draft.trim()) return
         setBusy(true)
         try {
-            const result = await sendCoordinatorMessage({ sessionId, content: draft.trim() })
-            setConversation(result); setDraft('')
+            const result = await sendCoordinatorMessage({ sessionId: selected.sessionId, supervisorId: selected.supervisorId, content: draft.trim() })
+            setConversation(result)
+            setDraft('')
+            const rows = await getCoordinatorInbox()
+            setMessages(rows || [])
         } catch (e) { onError(errorOf(e)) }
         finally { setBusy(false) }
     }
 
-    return <div className="max-w-3xl">
-        <h2 className="text-2xl font-bold mb-1">Project Coordinator Messages</h2>
-        <p className="theme-text-muted text-sm mb-5">Your conversation with the Project Coordinator · {sessionName}</p>
-        {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
-        {unread.length > 0 && <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
-            <p className="font-semibold">You have {unread.length} project message{unread.length === 1 ? '' : 's'} unread or awaiting your reply.</p>
-            {unread.slice(0, 5).map(m => <div key={m.id} className="mt-2 border-t border-amber-200 pt-2 text-sm">
-                <p><strong>From: {m.sender}</strong> · To: {m.recipient} · {stamp(m.createdAt)}</p>
-                <p>{m.content}</p>
-                <p className="text-xs mt-1">This conversation is waiting for your reply.</p>
-            </div>)}
-        </div>}
-        <div className="card overflow-hidden">
-            <div className="p-4 border-b theme-border"><p className="font-semibold">Project coordination conversation</p><p className="text-xs theme-text-muted">Your messages are addressed to the person shown in each message. Refreshes automatically every 8 seconds.</p></div>
-            <div className="p-4 min-h-[280px] max-h-[55vh] overflow-y-auto space-y-3">
-                {!conversation && <p className="text-sm theme-text-muted">Loading messages…</p>}
-                {conversation?.messages?.length === 0 && <p className="text-sm theme-text-muted text-center py-12">No messages yet. You can start a conversation with the Project Coordinator.</p>}
-                {conversation?.messages?.map(m => <div key={m.id} className={m.mine ? 'flex justify-end' : 'flex justify-start'}>
-                    <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${m.mine ? 'accent-gradient text-white' : ''}`} style={!m.mine ? { background: 'var(--surface-soft)' } : undefined}>
-                        <p className="text-[11px] opacity-70 mb-1">From: {m.sender} · To: {m.recipientId === null ? 'Project Coordinator' : (m.mine ? 'Project Coordinator' : 'You')} · {stamp(m.createdAt)}</p><p className="text-sm whitespace-pre-wrap">{m.content}</p>
-                        {m.mine && <p className="text-[10px] opacity-70 text-right mt-1">{m.readAt ? 'Read' : 'Sent'}</p>}
-                    </div>
-                </div>)}
-            </div>
-            <form onSubmit={send} className="p-3 border-t theme-border flex gap-2">
-                <textarea value={draft} onChange={e => setDraft(e.target.value)} rows={2} maxLength={2000} placeholder="Reply to the Project Coordinator…" className={`${field} flex-1`} />
-                <button disabled={busy || !draft.trim()} className="accent-gradient text-white rounded-lg px-4 text-sm font-semibold disabled:opacity-50">{busy ? 'Sending…' : 'Send'}</button>
-            </form>
+    const visible = messages.filter(m =>
+        (filter === 'all' || (filter === 'unread' ? m.unread : !m.unread)) &&
+        (!query.trim() || (m.sender + ' ' + m.content + ' ' + m.sessionName + ' ' + m.supervisor).toLowerCase().includes(query.trim().toLowerCase()))
+    )
+
+    return <div className="max-w-6xl space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><h2 className="text-2xl font-bold mb-1">Inbox</h2><p className="theme-text-muted text-sm">Messages addressed to you, showing who sent each message.</p></div>
+            <span className="text-sm theme-text-muted">{messages.length} received message{messages.length === 1 ? '' : 's'}</span>
         </div>
+        {error && <div className="px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
+        <section className="card overflow-hidden">
+            <div className="p-3 sm:p-4 border-b theme-border flex flex-col sm:flex-row gap-3">
+                <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search sender or message…" className={field + ' flex-1 min-w-0'} />
+                <select value={filter} onChange={e => setFilter(e.target.value)} className={field} aria-label="Filter inbox messages"><option value="all">All messages</option><option value="unread">Unread</option><option value="read">Read</option></select>
+            </div>
+            {visible.length === 0 ? <div className="p-8 text-center"><p className="font-semibold">No messages found</p><p className="text-sm theme-text-muted mt-1">{messages.length ? 'Try another search or filter.' : 'Messages sent directly to you will appear here.'}</p></div> :
+            <div className="divide-y theme-border">{visible.map(m => <button key={m.id} type="button" onClick={() => { setSelected(m); setDraft(''); onError('') }} className={'w-full text-left p-4 hover:bg-black/5 dark:hover:bg-white/5 transition-colors ' + (selected?.id === m.id ? 'bg-black/5 dark:bg-white/5' : '')}>
+                <div className="flex items-start justify-between gap-3"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><strong className="text-sm">{m.sender}</strong>{m.unread && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-blue-100 text-blue-800">Unread</span>}</div>
+                <p className="text-sm mt-1 line-clamp-2">{m.content}</p><p className="text-xs theme-text-muted mt-2">{m.sessionName} · Project supervisor: {m.supervisor}</p></div><time className="text-xs theme-text-muted whitespace-nowrap">{stamp(m.createdAt)}</time></div>
+            </button>)}</div>}
+        </section>
+        {selected && <section className="card overflow-hidden">
+            <div className="p-4 border-b theme-border flex items-start justify-between gap-3"><div><h3 className="font-semibold">Conversation with {selected.sender}</h3><p className="text-xs theme-text-muted mt-1">{selected.sessionName} · Project supervisor: {selected.supervisor}</p></div><button type="button" onClick={() => { setSelected(null); setConversation(null) }} className="border theme-border rounded-lg px-3 py-1.5 text-sm">Close</button></div>
+            <div className="p-4 min-h-[220px] max-h-[55vh] overflow-y-auto space-y-3">
+                {!conversation && <p className="text-sm theme-text-muted">Loading conversation…</p>}
+                {conversation?.messages?.map(m => <div key={m.id} className={m.mine ? 'flex justify-end' : 'flex justify-start'}><div className={'max-w-[88%] rounded-2xl px-3 py-2 ' + (m.mine ? 'accent-gradient text-white' : '')} style={!m.mine ? { background: 'var(--surface-soft)' } : undefined}><p className="text-[11px] opacity-70 mb-1">From: {m.sender} · {stamp(m.createdAt)}</p><p className="text-sm whitespace-pre-wrap break-words">{m.content}</p>{m.mine && <p className="text-[10px] opacity-70 text-right mt-1">{m.readAt ? 'Read' : 'Sent'}</p>}</div></div>)}
+                {conversation?.messages?.length === 0 && <p className="text-sm theme-text-muted text-center py-8">No conversation messages are available.</p>}
+            </div>
+            <form onSubmit={send} className="p-3 border-t theme-border flex flex-col sm:flex-row gap-2"><textarea value={draft} onChange={e => setDraft(e.target.value)} rows={2} maxLength={2000} placeholder={'Reply to ' + selected.sender + '…'} className={field + ' flex-1 resize-y'} /><button disabled={busy || !draft.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{busy ? 'Sending…' : 'Send reply'}</button></form>
+        </section>}
     </div>
 }
-
 export default function ProjectCoordinatorDashboard() {
     const [searchParams] = useSearchParams()
     const messagesView = searchParams.get('view') === 'messages'
@@ -188,7 +200,7 @@ export default function ProjectCoordinatorDashboard() {
     ), [data, query])
 
     if (loading) return <p className="theme-text-muted">Loading project supervision workspace…</p>
-    if (access === false || (!departmentWide && messagesView)) return sessionId ? <SupervisorInbox sessionId={Number(sessionId)} sessionName={sessions.find(s => String(s.id) === sessionId)?.name || ''} onError={setError} error={error} /> : <p className="theme-text-muted">Select an academic session to open your messages.</p>
+    if (messagesView || access === false) return <SupervisorInbox onError={setError} error={error} />
 
     if (messagesView) return <div className="max-w-5xl space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
