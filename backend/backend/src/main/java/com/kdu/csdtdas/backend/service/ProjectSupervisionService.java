@@ -540,20 +540,17 @@ public class ProjectSupervisionService {
     }
 
     /**
-     * Search the same published, current-session supervision rows used by
-     * /projects/my-students. This ensures Admin searches the actual supervisor
-     * roster rather than independently rebuilding matches from the student
-     * directory (which can return unrelated students with similar first names).
+     * Search official supervision allocations across all academic sessions.
+     * A student's existing allocation must remain discoverable even when it
+     * belongs to a previous session; reassignment updates that allocation and
+     * does not recreate or delete the student's official record.
      */
     public List<ProjectDTOs.AssignmentRow> searchAssignments(String username, String query) {
         requireProjectManager(username);
         String needle = normaliseStudentLookup(query);
         if (needle.isEmpty()) return List.of();
 
-        AcademicSession current = clearanceService.currentSession();
-        if (current == null) return List.of();
-
-        return repository.findForSession(current.getId()).stream()
+        return repository.findAllWithDetails().stream()
                 .filter(p -> normaliseStudentLookup(p.getStudent().getFullName()).contains(needle)
                         || normaliseStudentLookup(p.getStudent().getMatricNumber()).contains(needle))
                 .map(p -> new ProjectDTOs.AssignmentRow(
