@@ -178,7 +178,11 @@ public class RegistrationRulesService {
             if (carry.containsKey(id)) {
                 base += unitOf(carry.get(id));
             } else if (offered.containsKey(id)) {
-                base += unitOf(offered.get(id));
+                Course current = offered.get(id);
+                if (!Boolean.TRUE.equals(current.getActive())) {
+                    throw bad(current.getCode() + " is inactive. Ask the H.O.D. to activate it before registration.");
+                }
+                base += unitOf(current);
             } else if (backlog.containsKey(id)) {
                 if (extra <= 0) {
                     throw bad(backlog.get(id).getCode() + " is a lower-level course. Ask your Level Adviser to approve extra units first.");
