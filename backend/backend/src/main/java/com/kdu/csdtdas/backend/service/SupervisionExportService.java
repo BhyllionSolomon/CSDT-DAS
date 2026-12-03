@@ -56,14 +56,17 @@ public class SupervisionExportService {
     public Preview preview(String username, Long sessionId) {
         requireAllowed(username);
         AcademicSession session = session(sessionId);
-        List<Row> rows = rows(session);
+        User viewer = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found."));
+        boolean includeCgpa = canViewCgpa(viewer);
+        List<Row> rows = rows(session, includeCgpa);
         return new Preview(session.getName(), rows.size(), rows);
     }
 
     public byte[] word(String username, Long sessionId) throws IOException {
         requireAllowed(username);
         AcademicSession session = session(sessionId);
-        return docx(session.getName(), rows(session));
+        return docx(session.getName(), rows(session, false));
     }
 
     public String fileName(Long sessionId) {
@@ -72,7 +75,7 @@ public class SupervisionExportService {
 
     // ---------------------------------------------------------------- data
 
-    private List<Row> rows(AcademicSession session) {
+    private List<Row> rows(AcademicSession session, boolean includeCgpa) {
         return repository.findForSession(session.getId()).stream()
                 .filter(p -> "PUBLISHED".equalsIgnoreCase(p.getStatus()))
                 .sorted(Comparator
@@ -86,7 +89,7 @@ public class SupervisionExportService {
                             : prefix + " " + p.getSupervisor().getFullName();
                     return new Row(supervisor, p.getStudent().getFullName(), p.getStudent().getMatricNumber(),
                             "Computing Science and Digital Technology",
-                            profile == null ? 9999 : profile.getDisplayOrder(), p.getCgpa());
+                            profile == null ? 9999 : profile.getDisplayOrder(), includeCgpa ? p.getCgpa() : null);
                 }).toList();
     }
 
@@ -223,7 +226,12 @@ public class SupervisionExportService {
         return current;
     }
 
-    /** The H.O.D, admin, Project Coordinator and Assistant Project Coordinator. */
+    /** Allocation export is separately authorised from CGPA disclosure. */
+    private boolean canViewCgpa(User user) {
+        String role = String.valueOf(user.getRole()).toUpperCase();
+        return role.equals("HOD") || role.equals("LEVEL_ADVISER") || role.equals("ADMIN");
+    }
+
     private void requireAllowed(String username) {
         User user = userRepository.findByUsername(username).orElseThrow(() -> new IllegalArgumentException("User not found."));
         String role = String.valueOf(user.getRole()).toUpperCase();
