@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import api from '../services/api'
 import ProjectStudentChat from '../components/ProjectStudentChat'
+import ProjectGroupChat from '../components/ProjectGroupChat'
 import { getCases, errorOf, OUTCOME_LABEL, OUTCOME_TONE } from '../services/projectSuiteService'
 import { Donut } from '../components/ProjectCharts'
 import { getAllSessions } from '../services/sessionService'
@@ -24,6 +25,7 @@ function ProjectCases() {
     const [query, setQuery] = useState('')
     const [error, setError] = useState(null)
     const [selectedStudent, setSelectedStudent] = useState(null)
+    const [showGroupDiscussion, setShowGroupDiscussion] = useState(false)
     const [activation, setActivation] = useState({})
     const [activationTarget, setActivationTarget] = useState(null)
 
@@ -119,6 +121,15 @@ function ProjectCases() {
 
             {cases && cases.length > 0 && (
                 <>
+                    {!all && sessionId !== 'ALL' && (
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border theme-border p-4">
+                            <div>
+                                <p className="font-semibold">Supervisor group discussion</p>
+                                <p className="text-xs theme-text-muted">A shared discussion for you and only the students assigned to you in this academic session.</p>
+                            </div>
+                            <button type="button" onClick={() => setShowGroupDiscussion(true)} className="rounded-lg accent-gradient px-4 py-2 text-sm font-semibold text-white">Open Group Discussion · {cases.length} students</button>
+                        </div>
+                    )}
                     <div className="card p-4 mb-6">
                         <p className="font-semibold mb-3">Where your students stand</p>
                         <Donut sub="students" data={[
@@ -168,6 +179,7 @@ function ProjectCases() {
                     </div>
                 </>
             )}
+            {showGroupDiscussion && <ProjectGroupChat sessionId={Number(sessionId)} onClose={() => setShowGroupDiscussion(false)} />}
             {selectedStudent && <ProjectStudentChat sessionId={selectedStudent.allocationSessionId || Number(sessionId)} studentUserId={selectedStudent.studentUserId} onClose={() => setSelectedStudent(null)} />}
             {activationTarget && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="activation-modal-title">
