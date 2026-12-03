@@ -188,7 +188,7 @@ export default function ProjectCoordinatorDashboard() {
     ), [data, query])
 
     if (loading) return <p className="theme-text-muted">Loading project supervision workspace…</p>
-    if (access === false) return sessionId ? <SupervisorInbox sessionId={Number(sessionId)} sessionName={sessions.find(s => String(s.id) === sessionId)?.name || ''} onError={setError} error={error} /> : <p className="theme-text-muted">Select an academic session to open your messages.</p>
+    if (access === false || (!departmentWide && messagesView)) return sessionId ? <SupervisorInbox sessionId={Number(sessionId)} sessionName={sessions.find(s => String(s.id) === sessionId)?.name || ''} onError={setError} error={error} /> : <p className="theme-text-muted">Select an academic session to open your messages.</p>
 
     if (messagesView) return <div className="max-w-5xl space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -343,7 +343,7 @@ export default function ProjectCoordinatorDashboard() {
                                 <td className="p-3">{s.conduct == null ? 'Not rated' : `${s.conduct}/5`}</td>
                                 <td className="p-3">{rating(s.coordinatorRating)}</td>
                                 <td className="p-3"><span className={`text-xs rounded-full px-2 py-1 ${s.severity === 'ON_TRACK' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>{s.severity.replaceAll('_', ' ')}</span></td>
-                                <td className="p-3 whitespace-nowrap"><Link to={`/project-cases/${s.supervisionId}?tab=assessment`} className="font-semibold text-xs underline" style={{ color: 'var(--accent)' }}>Review / rate</Link>{(s.noMeetingRecorded || s.missed > 0) && <button onClick={() => setSelectedSupervisor(data.supervisors.find(x => x.supervisorId === s.supervisorId) || { supervisorId: s.supervisorId, supervisor: s.supervisor })} className="block mt-1 text-xs font-semibold underline" style={{ color: 'var(--accent)' }}>Follow up with supervisor</button>}</td>
+                                <td className="p-3 whitespace-nowrap"><Link to={`/project-cases/${s.supervisionId}?tab=assessment`} className="font-semibold text-xs underline" style={{ color: 'var(--accent)' }}>Review / rate</Link>{departmentWide && (s.noMeetingRecorded || s.missed > 0) && <button onClick={() => setSelectedSupervisor(data.supervisors.find(x => x.supervisorId === s.supervisorId) || { supervisorId: s.supervisorId, supervisor: s.supervisor })} className="block mt-1 text-xs font-semibold underline" style={{ color: 'var(--accent)' }}>Follow up with supervisor</button>}</td>
                             </tr>)}
                             {students.length === 0 && <tr><td colSpan="11" className="p-5 text-sm theme-text-muted">No student matches this search.</td></tr>}
                         </tbody>
