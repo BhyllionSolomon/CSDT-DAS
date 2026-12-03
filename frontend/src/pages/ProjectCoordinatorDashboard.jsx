@@ -4,7 +4,7 @@ import { getAllSessions } from '../services/sessionService'
 import { currentSessionOf } from '../utils/registrationHelpers'
 import {
     getCoordinatorAccess, getCoordinatorDashboard, getCoordinatorConversation,
-    sendCoordinatorMessage, getUnreadCoordinatorMessages, errorOf,
+    sendCoordinatorMessage, getCoordinatorInbox, getUnreadCoordinatorMessages, errorOf,
 } from '../services/projectSuiteService'
 import { Donut, HBars, TrendLine } from '../components/ProjectCharts'
 
