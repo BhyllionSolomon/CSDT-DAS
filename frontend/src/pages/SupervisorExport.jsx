@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Download } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { getStaff } from '../services/projectService'
 import { getAllSessions } from '../services/sessionService'
 import { currentSessionOf } from '../utils/registrationHelpers'
 import { getAllocationPreview, downloadAllocationWord } from '../services/deployService'
@@ -10,16 +9,12 @@ const msg = (err) => err.response?.data?.message || err.message
 
 function SupervisorExport() {
     const { user } = useAuth()
-    const [canViewCgpa, setCanViewCgpa] = useState(['ADMIN', 'HOD'].includes(String(user?.role || '').toUpperCase()))
+    const canViewCgpa = ['ADMIN', 'HOD', 'LEVEL_ADVISER'].includes(String(user?.role || '').toUpperCase())
     const [sessions, setSessions] = useState([])
     const [sessionId, setSessionId] = useState('')
     const [data, setData] = useState(null)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState(null)
-
-    useEffect(() => {
-        if (!canViewCgpa) getStaff().then(rows => setCanViewCgpa((rows || []).some(r => r.username === user?.username && (r.coordinator || r.assistantCoordinator)))).catch(() => {})
-    }, [user?.username])
 
     useEffect(() => {
         getAllSessions().then((s) => {
