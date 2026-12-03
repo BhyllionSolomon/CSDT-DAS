@@ -1,4 +1,4 @@
-const CACHE = 'csdt-shell-v1'
+const CACHE = 'csdt-shell-v2'
 const SHELL = ['/offline.html', '/icon-192.png']
 
 self.addEventListener('install', (event) => {
@@ -14,8 +14,11 @@ self.addEventListener('activate', (event) => {
     )
 })
 
-// Pages always come from the network, so nobody sees an old version or old results.
+// Always request the latest application document; use the offline page only when disconnected.
 self.addEventListener('fetch', (event) => {
     if (event.request.mode !== 'navigate') return
-    event.respondWith(fetch(event.request).catch(() => caches.match('/offline.html')))
+    event.respondWith(
+        fetch(new Request(event.request, { cache: 'no-store' }))
+            .catch(() => caches.match('/offline.html'))
+    )
 })
