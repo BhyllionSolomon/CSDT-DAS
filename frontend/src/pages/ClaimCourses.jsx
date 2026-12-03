@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getAllSessions } from '../services/sessionService'
 import { getMyOptions, claimCourse, releaseMyClaim } from '../services/allocationService'
+import { useDialog } from '../context/DialogContext'
 
 const msg = (err) => err.response?.data?.message || err.message
 
