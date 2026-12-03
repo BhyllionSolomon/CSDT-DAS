@@ -19,6 +19,7 @@ import com.kdu.csdtdas.backend.repository.CaSubmissionRepository;
 import com.kdu.csdtdas.backend.repository.CourseAllocationRepository;
 import com.kdu.csdtdas.backend.repository.CourseRegistrationRepository;
 import com.kdu.csdtdas.backend.repository.CourseRepository;
+import com.kdu.csdtdas.backend.repository.StudentRepository;
 import com.kdu.csdtdas.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -58,6 +59,7 @@ public class ContinuousAssessmentService {
     private final CourseRegistrationRepository registrationRepository;
     private final TeachingAccessService accessService;
     private final UserRepository userRepository;
+    private final StudentRepository studentRepository;
 
     public ContinuousAssessmentService(
             CaItemRepository itemRepository,
@@ -69,7 +71,8 @@ public class ContinuousAssessmentService {
             CourseAllocationRepository allocationRepository,
             CourseRegistrationRepository registrationRepository,
             TeachingAccessService accessService,
-            UserRepository userRepository
+            UserRepository userRepository,
+            StudentRepository studentRepository
     ) {
         this.itemRepository = itemRepository;
         this.scoreRepository = scoreRepository;
@@ -81,6 +84,7 @@ public class ContinuousAssessmentService {
         this.registrationRepository = registrationRepository;
         this.accessService = accessService;
         this.userRepository = userRepository;
+        this.studentRepository = studentRepository;
     }
 
     // ------------------------------------------------------------------ staff
@@ -169,8 +173,8 @@ public class ContinuousAssessmentService {
         item.setTitle(title);
         item.setMaxMark(max);
         item.setInstructions(cleanInstructions(req.instructions()));
-        if (req.dueAt() == null) throw bad("Set a submission deadline date and time.");
-        item.setDueAt(validateDue(req.dueAt()));
+        if (req.dueAt() != null) item.setDueAt(validateDue(req.dueAt()));
+        else if ("ASSIGNMENT".equals(category)) throw bad("Set a submission deadline date and time.");
         item.setCreatedBy(user.getUsername());
         CaItem saved = itemRepository.save(item);
 
@@ -266,7 +270,12 @@ public class ContinuousAssessmentService {
         Set<Long> seen = new HashSet<>();
         for (CaDTOs.ScoreEntry e : entries) {
             Student student = onRoster.get(e.studentId());
-            if (student == null) throw bad("A student in this list is not registered for the course.");
+            if (student == null) throw bad("This student is not in the course cohort.");
+            boolean registered = registrationRepository.findByCourseIdAndAcademicSessionIdAndSemester(
+                    courseId, item.getAcademicSession().getId(), item.getSemester()).stream()
+                    .anyMatch(r -> r.getStudent().getId().equals(student.getId()) && "REGISTERED".equalsIgnoreCase(r.getStatus()));
+            if (!registered && !"PRESENTATION".equalsIgnoreCase(item.getCategory()))
+                throw bad("Students must register for the course before receiving marks for this assessment type.");
             if (!seen.add(student.getId())) throw bad("A student appears twice in this list.");
 
             CaScore existing = current.get(student.getId());
@@ -507,9 +516,25 @@ public class ContinuousAssessmentService {
     }
 
     private List<Student> roster(Long courseId, Long sessionId, String sem) {
-        return registrationRepository.findByCourseIdAndAcademicSessionIdAndSemester(courseId, sessionId, sem).stream()
+        Map<Long, Student> students = new LinkedHashMap<>();
+
+        // Keep every officially registered student on the course roster.
+        registrationRepository.findByCourseIdAndAcademicSessionIdAndSemester(courseId, sessionId, sem).stream()
                 .filter(r -> "REGISTERED".equalsIgnoreCase(r.getStatus()))
                 .map(CourseRegistration::getStudent)
+                .forEach(s -> students.putIfAbsent(s.getId(), s));
+
+        // Also include active students in the course's level/programmes so lecturers
+        // can grade in-class presentations before students complete course registration.
+        Course course = courseRepository.findById(courseId).orElse(null);
+        if (course != null && course.getProgrammes() != null && !course.getProgrammes().isEmpty()) {
+            List<Long> programmeIds = course.getProgrammes().stream().map(p -> p.getId()).toList();
+            studentRepository.findActiveCourseCohort(
+                    course.getDepartment().getId(), course.getLevel().getId(), sessionId, programmeIds
+            ).forEach(s -> students.putIfAbsent(s.getId(), s));
+        }
+
+        return students.values().stream()
                 .sorted(Comparator.comparing(Student::getMatricNumber))
                 .toList();
     }
