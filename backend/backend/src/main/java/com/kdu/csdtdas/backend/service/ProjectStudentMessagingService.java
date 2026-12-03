@@ -39,7 +39,7 @@ public class ProjectStudentMessagingService {
         return messages.findByRecipient_IdAndReadAtIsNullOrderByCreatedAtDesc(actor.getId()).stream()
                 .limit(20)
                 .map(m -> new MessageNotification(m.getId(), m.getAcademicSession().getId(),
-                        m.getSender().getId(), m.getSupervision().getStudent().getId(),
+                        m.getSender().getId(), (m.getSender().getStudent() != null ? m.getSender().getId() : m.getRecipient().getId()),
                         m.getSender().getFullName(), actor.getFullName(), m.getContent(),
                         m.getCreatedAt() == null ? null : m.getCreatedAt().toString()))
                 .toList();
