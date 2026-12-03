@@ -540,35 +540,31 @@ public class ProjectSupervisionService {
     }
 
     /**
-     * Direct student lookup for the Admin reassignment search. Resolve the student
-     * from the official student table first, then retrieve that student's existing
-     * supervision rows. This does not depend on the bulk allocation listing.
+     * Search the same published, current-session supervision rows used by
+     * /projects/my-students. This ensures Admin searches the actual supervisor
+     * roster rather than independently rebuilding matches from the student
+     * directory (which can return unrelated students with similar first names).
      */
     public List<ProjectDTOs.AssignmentRow> searchAssignments(String username, String query) {
         requireProjectManager(username);
         String needle = normaliseStudentLookup(query);
         if (needle.isEmpty()) return List.of();
 
-        List<Student> matches = studentRepository.findAll().stream()
-                .filter(student -> normaliseStudentLookup(student.getFullName()).contains(needle)
-                        || normaliseStudentLookup(student.getMatricNumber()).contains(needle))
-                .limit(50)
-                .toList();
+        AcademicSession current = clearanceService.currentSession();
+        if (current == null) return List.of();
 
-        List<ProjectDTOs.AssignmentRow> rows = new ArrayList<>();
-        for (Student student : matches) {
-            for (ProjectSupervision p : repository.findForStudent(student.getId())) {
-                rows.add(new ProjectDTOs.AssignmentRow(
+        return repository.findForSession(current.getId()).stream()
+                .filter(p -> normaliseStudentLookup(p.getStudent().getFullName()).contains(needle)
+                        || normaliseStudentLookup(p.getStudent().getMatricNumber()).contains(needle))
+                .map(p -> new ProjectDTOs.AssignmentRow(
                         p.getId(), p.getStudent().getId(), p.getStudent().getMatricNumber(),
                         p.getStudent().getFullName(),
                         p.getStudent().getProgramme() != null ? p.getStudent().getProgramme().getName() : "",
                         p.getClassification(), p.getCgpa(), p.getSupervisor().getId(),
                         p.getSupervisor().getFullName(), profileFor(p.getSupervisor()).getDesignation(),
                         p.getStatus(), p.getAcademicSession().getName(), p.getAssignedAt()
-                ));
-            }
-        }
-        return rows;
+                ))
+                .toList();
     }
 
     private String normaliseStudentLookup(String value) {
