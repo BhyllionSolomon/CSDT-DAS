@@ -139,6 +139,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/allocations/offer").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers("/api/allocations/add-lecturer").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/allocations/*/link/*").hasAnyRole("HOD", "ADMIN")
+                        // A lecturer may release only their own claim; the service verifies ownership.
+                        .requestMatchers(HttpMethod.DELETE, "/api/allocations/my-claim/**").hasAnyRole("LECTURER", "ADJUNCT", "LEVEL_ADVISER")
+                        // Removing or editing allocation records remains HOD/Admin-only.
                         .requestMatchers(HttpMethod.DELETE, "/api/allocations/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/allocations/claim").hasAnyRole("LECTURER", "ADJUNCT", "LEVEL_ADVISER")
 
