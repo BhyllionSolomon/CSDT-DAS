@@ -238,7 +238,7 @@ function ContinuousAssessment() {
 
                 <div className="card overflow-hidden mb-5">
                     <div className="theme-sidebar text-white px-4 py-3 flex justify-between items-center flex-wrap gap-2 text-sm">
-                        <b>{sheet.students.length} enrolled students</b>
+                        <b>{sheet.students.length} students in this course cohort</b>
                         <div className="flex gap-3 items-center"><button onClick={exportCsv} className="flex items-center gap-1 underline"><Download size={14}/> Export CA scores</button><button onClick={finaliseCa} disabled={busy || sheet.items.length === 0} className="bg-white text-slate-900 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50">Aggregate final CA /30</button></div>
                     </div>
                     <div className="overflow-x-auto">
