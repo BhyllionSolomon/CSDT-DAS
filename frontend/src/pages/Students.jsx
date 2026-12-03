@@ -60,7 +60,7 @@ function Students() {
                 if (requestedProgrammeId && requestedLevelCode) {
                     const selectedProgramme = activeProgrammes.find((item) => String(item.id) === String(requestedProgrammeId))
                     const selectedLevel = activeLevels.find((item) =>
-                        String(item.code || item.levelNumber || item.name).replace(/\\D/g, '') === requestedLevelCode
+                        String(item.code || item.levelNumber || item.name).replace(/\D/g, '') === requestedLevelCode
                     )
                     if (selectedProgramme && selectedLevel) {
                         setForm((current) => ({
