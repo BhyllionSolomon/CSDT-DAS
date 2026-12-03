@@ -11,6 +11,11 @@ public class ProjectStudentMessagingController {
 
     public ProjectStudentMessagingController(ProjectStudentMessagingService service) { this.service = service; }
 
+    @GetMapping("/unread")
+    public java.util.List<ProjectStudentMessagingService.MessageNotification> unread(Authentication auth) {
+        return service.unreadMessages(name(auth));
+    }
+
     @GetMapping("/mine")
     public ProjectStudentMessagingService.ThreadView mine(@RequestParam Long sessionId, Authentication auth) {
         return service.studentThread(name(auth), sessionId);
