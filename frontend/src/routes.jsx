@@ -51,6 +51,7 @@ import MyRegistration from './pages/MyRegistration'
 import RegistrationApprovals from './pages/RegistrationApprovals'
 import RegistrationStatus from './pages/RegistrationStatus'
 import ProgrammeOverview from './pages/ProgrammeOverview'
+import ManageProgrammes from './pages/ManageProgrammes'
 import CourseAllocations from './pages/CourseAllocations'
 import BulkUploadAllocation from './pages/BulkUploadAllocation'
 import ClaimCourses from './pages/ClaimCourses'
@@ -124,6 +125,7 @@ export const protectedRoutes = [
     { path: 'registration-approvals', element: <RegistrationApprovals /> },
     { path: 'registration-status', element: <RegistrationStatus /> },
     { path: 'programme-overview', element: <ProgrammeOverview /> },
+    { path: 'manage-programmes', element: <ManageProgrammes /> },
     { path: 'course-allocations', element: <CourseAllocations /> },
     { path: 'bulk-upload-allocation', element: <BulkUploadAllocation /> },
     { path: 'claim-courses', element: <ClaimCourses /> },
