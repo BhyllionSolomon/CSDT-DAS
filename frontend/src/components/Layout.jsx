@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
     Settings, LogOut, ChevronRight, Lock, ExternalLink, Menu, X, Home, CalendarDays, UserCheck, LineChart,
-    ClipboardCheck, FlaskConical, Wallet, MessageSquare, FileSpreadsheet,
+    ClipboardCheck, FlaskConical, Wallet, MessageSquare, FileSpreadsheet, Mail, Bell,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { getGroupsForRoles, GROUP_ICONS, LAB_ROLES } from '../navConfig'
@@ -130,6 +130,8 @@ function Layout() {
     const [finalYearProjectAccess, setFinalYearProjectAccess] = useState(null)
     const [drawer, setDrawer] = useState(false)
     const [messageAlerts, setMessageAlerts] = useState([])
+    const [unreadMessageCount, setUnreadMessageCount] = useState(0)
+    const audioReady = useRef(false)
     const seenMessageIds = useRef(new Set())
     const dismissedMessageIds = useRef(new Set())
     const initialMessageLoad = useRef(true)
@@ -149,6 +151,43 @@ function Layout() {
 
     useEffect(() => { setDrawer(false) }, [location.pathname])
 
+    // Browsers only permit notification audio after the user has interacted with the page.
+    useEffect(() => {
+        const enableAudio = () => { audioReady.current = true }
+        window.addEventListener('pointerdown', enableAudio, { once: true })
+        window.addEventListener('keydown', enableAudio, { once: true })
+        return () => {
+            window.removeEventListener('pointerdown', enableAudio)
+            window.removeEventListener('keydown', enableAudio)
+        }
+    }, [])
+
+    const playMessageBell = () => {
+        if (!audioReady.current) return
+        try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext
+            if (!AudioContextClass) return
+            const context = new AudioContextClass()
+            const now = context.currentTime
+            ;[0, 0.22].forEach((offset, index) => {
+                const oscillator = context.createOscillator()
+                const gain = context.createGain()
+                oscillator.type = 'sine'
+                oscillator.frequency.setValueAtTime(index === 0 ? 880 : 1175, now + offset)
+                gain.gain.setValueAtTime(0.0001, now + offset)
+                gain.gain.exponentialRampToValueAtTime(0.16, now + offset + 0.015)
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.18)
+                oscillator.connect(gain)
+                gain.connect(context.destination)
+                oscillator.start(now + offset)
+                oscillator.stop(now + offset + 0.19)
+            })
+            window.setTimeout(() => context.close().catch(() => {}), 700)
+        } catch {
+            // Audio is optional; inbox alerts must continue to work without it.
+        }
+    }
+
     // Account-wide project message alerts: visible on every page while signed in.
     useEffect(() => {
         if (!user) return
@@ -158,6 +197,7 @@ function Layout() {
                 const rows = await getUnreadCoordinatorMessages()
                 if (!active) return
                 const unread = Array.isArray(rows) ? rows : []
+                setUnreadMessageCount(unread.length)
                 setMessageAlerts(unread.filter(message => !dismissedMessageIds.current.has(message.id)).slice(0, 5))
                 if (initialMessageLoad.current) {
                     unread.forEach(message => seenMessageIds.current.add(message.id))
@@ -167,6 +207,7 @@ function Layout() {
                 unread.forEach(message => {
                     if (seenMessageIds.current.has(message.id)) return
                     seenMessageIds.current.add(message.id)
+                    playMessageBell()
                     if ('Notification' in window && Notification.permission === 'granted') {
                         new Notification(`New message from ${message.sender}`, {
                             body: message.content,
@@ -259,6 +300,24 @@ function Layout() {
             )}
 
             <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 animate-in">
+                <div className="no-print fixed top-3 right-4 z-[65]">
+                    <button
+                        type="button"
+                        onClick={() => navigate('/project-coordinator')}
+                        aria-label={unreadMessageCount ? `Inbox, ${unreadMessageCount} unread messages` : 'Open inbox'}
+                        title="Open project message inbox"
+                        className="relative flex items-center gap-2 rounded-full border theme-border bg-white dark:bg-slate-900 px-3 py-2 shadow-lg hover:shadow-xl transition-shadow"
+                    >
+                        <Bell size={18} className={unreadMessageCount ? 'text-amber-600' : 'theme-text-muted'} />
+                        <Mail size={20} className="theme-text" />
+                        <span className="text-sm font-semibold">Inbox</span>
+                        {unreadMessageCount > 0 && (
+                            <span className="absolute -top-2 -right-2 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white">
+                                {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
+                            </span>
+                        )}
+                    </button>
+                </div>
                 {messageAlerts.length > 0 && (
                     <section className="no-print fixed top-3 right-3 z-[70] w-[min(92vw,420px)] rounded-xl border border-amber-300 bg-amber-50 text-amber-950 shadow-2xl overflow-hidden" aria-live="polite">
                         <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-amber-200">
