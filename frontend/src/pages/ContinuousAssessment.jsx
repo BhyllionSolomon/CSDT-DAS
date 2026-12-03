@@ -67,6 +67,27 @@ function ContinuousAssessment() {
         }, 'Scores saved and CA totals recalculated.')
     }
 
+    async function createClassPresentation() {
+        if (!courseId || !sel) return
+        const criteria = [
+            'Understanding of the course',
+            'Ability to speak clearly',
+            'Keeping to time',
+            'Ability to illustrate',
+            'Evidence of personal development',
+        ]
+        act(async () => {
+            for (const criterion of criteria) {
+                await createCaItem({
+                    courseId: Number(courseId), sessionId: Number(sel.sessionId), semester: sel.semester,
+                    category: 'PRESENTATION', title: `Class Presentation — ${criterion}`,
+                    maxMark: 2, instructions: `Score this presentation criterion out of 2. Five criteria make 10 marks in total.`,
+                    dueAt: null,
+                }).then(item => updateCaItem(item.id, { released: true }))
+            }
+        }, 'Class Presentation rubric created: five criteria, 2 marks each (10 marks total).')
+    }
+
     function addItem(e) {
         e.preventDefault()
         act(async () => {
@@ -177,6 +198,16 @@ function ContinuousAssessment() {
 
             {sheet && <>
                 <div className="card p-4 mb-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                        <div><b>Class Presentation</b><p className="text-xs theme-text-muted">Create a five-criterion presentation assessment for this course. Each criterion is marked out of 2 (10 marks total).</p></div>
+                        <button type="button" onClick={createClassPresentation} disabled={busy || sheet.items.some(i => i.title?.startsWith('Class Presentation —'))}
+                            className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">
+                            {sheet.items.some(i => i.title?.startsWith('Class Presentation —')) ? 'Presentation rubric already created' : 'Create Class Presentation (10 marks)'}
+                        </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs theme-text-muted mb-4">
+                        {['Understanding of the course','Ability to speak clearly','Keeping to time','Ability to illustrate','Evidence of personal development'].map((label, index) => <div key={label} className="rounded-lg border theme-border p-2">{index + 1}. {label} <b className="float-right">/2</b></div>)}
+                    </div>
                     <div className="flex justify-between gap-2 flex-wrap mb-2 text-sm">
                         <b>{sheet.allocated} raw marks allocated across activities</b>
                         <span className="theme-text-muted">All activities are converted proportionally to a final CA score out of 30.</span>
