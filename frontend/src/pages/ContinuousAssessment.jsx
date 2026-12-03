@@ -84,17 +84,17 @@ function ContinuousAssessment() {
                 await createCaItem({
                     courseId: Number(courseId), sessionId: Number(sel.sessionId), semester: sel.semester,
                     category: 'PRESENTATION', title: `Class Presentation — ${criterion}`,
-                    maxMark: 2, instructions: `Score this presentation criterion out of 2. Five criteria make 10 marks in total.`,
+                    maxMark: 2, instructions: `Lecturer's in-class grading criterion. Score out of 2. Five criteria make 10 marks in total.`,
                     dueAt: null,
-                }).then(item => updateCaItem(item.id, { released: true }))
+                })
             }
-        }, 'Class Presentation rubric created: five criteria, 2 marks each (10 marks total).')
+        }, 'Presentation marking sheet prepared. You can now grade students directly in class.')
     }
 
     const presentationItems = sheet?.items.filter(i => i.category === 'PRESENTATION' && i.title?.startsWith('Class Presentation —')) || []
     const presentationStudents = (sheet?.students || []).filter(s => {
         const q = presentationSearch.trim().toLowerCase()
-        return !q || s.fullName.toLowerCase().includes(q) || s.matricNumber.toLowerCase().includes(q)
+        return !q || (s.fullName || '').toLowerCase().includes(q) || (s.matricNumber || '').toLowerCase().includes(q)
     })
     const activePresentationStudent = sheet?.students.find(s => String(s.studentId) === String(activePresentationStudentId))
 
@@ -237,10 +237,10 @@ function ContinuousAssessment() {
             {sheet && <>
                 <div className="card p-4 mb-5">
                     <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                        <div><b>Class Presentation</b><p className="text-xs theme-text-muted">Create a five-criterion presentation assessment for this course. Each criterion is marked out of 2 (10 marks total).</p></div>
+                        <div><b>Class Presentation</b><p className="text-xs theme-text-muted">Prepare the lecturer's five-criterion marking sheet. This does not post an activity or request anything from students.</p></div>
                         <button type="button" onClick={createClassPresentation} disabled={busy || sheet.items.some(i => i.title?.startsWith('Class Presentation —'))}
                             className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">
-                            {sheet.items.some(i => i.title?.startsWith('Class Presentation —')) ? 'Presentation rubric already created' : 'Create Class Presentation (10 marks)'}
+                            {sheet.items.some(i => i.title?.startsWith('Class Presentation —')) ? 'Presentation rubric already created' : 'Prepare marking sheet (10 marks)'}
                         </button>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs theme-text-muted mb-4">
@@ -291,7 +291,7 @@ function ContinuousAssessment() {
                                             </button>
                                         </div>
                                     </>
-                                ) : <p className="text-sm text-amber-700">Create the Class Presentation rubric first. It must contain all five criteria.</p>}
+                                ) : <p className="text-sm text-amber-700">The five-criterion marking sheet is not ready. Use “Prepare marking sheet” above first.</p>}
                             </div>
                         )}
                     </div>
