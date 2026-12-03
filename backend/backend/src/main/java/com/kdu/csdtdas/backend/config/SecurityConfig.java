@@ -127,7 +127,7 @@ public class SecurityConfig {
                                 "/api/final-year-project/access/*/approve-project", "/api/final-year-project/access/*/reject-project",
                                 "/api/final-year-project/access/*/clear-payment").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
 
-                        // H.O.D only
+                        // Project supervision group: service verifies allocated supervisor/student membership.\n                        .requestMatchers("/api/project-suite/group/**").hasAnyRole("HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER", "STUDENT")\n\n                        // H.O.D only
                         // Account-to-student linking is restricted to HOD, Admin and Level Adviser.
                         .requestMatchers(HttpMethod.GET, "/api/users/unlinked-students", "/api/users/unlinked-student-records").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
                         .requestMatchers(HttpMethod.PUT, "/api/users/*/link-student/*").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
