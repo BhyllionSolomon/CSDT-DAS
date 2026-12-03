@@ -111,11 +111,11 @@ function SupervisorInbox({ sessionId, sessionName, onError, error }) {
         <p className="theme-text-muted text-sm mb-5">Your conversation with the Project Coordinator · {sessionName}</p>
         {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
         {unread.length > 0 && <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
-            <p className="font-semibold">You have {unread.length} unread project message{unread.length === 1 ? '' : 's'}.</p>
+            <p className="font-semibold">You have {unread.length} project message{unread.length === 1 ? '' : 's'} unread or awaiting your reply.</p>
             {unread.slice(0, 5).map(m => <div key={m.id} className="mt-2 border-t border-amber-200 pt-2 text-sm">
                 <p><strong>From: {m.sender}</strong> · To: {m.recipient} · {stamp(m.createdAt)}</p>
                 <p>{m.content}</p>
-                <p className="text-xs mt-1">Open this conversation below to read and reply.</p>
+                <p className="text-xs mt-1">This conversation is waiting for your reply.</p>
             </div>)}
         </div>}
         <div className="card overflow-hidden">
