@@ -132,6 +132,7 @@ function Layout() {
     const [messageAlerts, setMessageAlerts] = useState([])
     const [unreadMessageCount, setUnreadMessageCount] = useState(0)
     const audioReady = useRef(false)
+    const audioContext = useRef(null)
     const seenMessageIds = useRef(new Set())
     const dismissedMessageIds = useRef(new Set())
     const initialMessageLoad = useRef(true)
@@ -153,21 +154,30 @@ function Layout() {
 
     // Browsers only permit notification audio after the user has interacted with the page.
     useEffect(() => {
-        const enableAudio = () => { audioReady.current = true }
+        const enableAudio = () => {
+            audioReady.current = true
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext
+                if (AudioContextClass && !audioContext.current) audioContext.current = new AudioContextClass()
+                audioContext.current?.resume().catch(() => {})
+            } catch {
+                // Some mobile browsers do not expose Web Audio.
+            }
+        }
         window.addEventListener('pointerdown', enableAudio, { once: true })
         window.addEventListener('keydown', enableAudio, { once: true })
         return () => {
             window.removeEventListener('pointerdown', enableAudio)
             window.removeEventListener('keydown', enableAudio)
+            audioContext.current?.close().catch(() => {})
+            audioContext.current = null
         }
     }, [])
 
     const playMessageBell = () => {
-        if (!audioReady.current) return
+        const context = audioContext.current
+        if (!audioReady.current || !context) return
         try {
-            const AudioContextClass = window.AudioContext || window.webkitAudioContext
-            if (!AudioContextClass) return
-            const context = new AudioContextClass()
             const now = context.currentTime
             ;[0, 0.22].forEach((offset, index) => {
                 const oscillator = context.createOscillator()
@@ -182,7 +192,6 @@ function Layout() {
                 oscillator.start(now + offset)
                 oscillator.stop(now + offset + 0.19)
             })
-            window.setTimeout(() => context.close().catch(() => {}), 700)
         } catch {
             // Audio is optional; inbox alerts must continue to work without it.
         }
