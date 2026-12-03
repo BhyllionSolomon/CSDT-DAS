@@ -37,7 +37,7 @@ public class ProjectCoordinatorService {
         this.assessments = assessments; this.presentations = presentations; this.messages = messages; this.coordinatorRatings = coordinatorRatings;
     }
 
-    public record AccessView(boolean allowed) {}
+    public record AccessView(boolean allowed, boolean departmentWide) {}
     public record StudentMetric(Long supervisionId, Long studentId, String student, String matric,
             String programme, Long supervisorId, String supervisor, int approvedStages, int stagesTotal,
             int progressPercent, int meetings, int attended, int missed, boolean noMeetingRecorded,
@@ -68,21 +68,32 @@ public class ProjectCoordinatorService {
     @Transactional(readOnly = true)
     public AccessView access(String username) {
         User actor = user(username);
-        return new AccessView(isHod(actor) || isCoordinator(actor));
+        boolean departmentWide = isDepartmentAnalyticsViewer(actor);
+        boolean personal = profiles.findByUserId(actor.getId())
+                .map(StaffProfile::isSupervisionEligible).orElse(false);
+        return new AccessView(departmentWide || personal, departmentWide);
     }
 
     @Transactional(readOnly = true)
     public DashboardView dashboard(String username, Long sessionId) {
         User actor = user(username);
-        requireCoordinator(actor);
+        boolean departmentWide = isDepartmentAnalyticsViewer(actor);
+        boolean personal = profiles.findByUserId(actor.getId())
+                .map(StaffProfile::isSupervisionEligible).orElse(false);
+        if (!departmentWide && !personal) {
+            throw bad("You are not authorised to view project supervision analytics.");
+        }
         AcademicSession session = sessions.findById(sessionId)
                 .orElseThrow(() -> bad("Academic session not found."));
         List<ProjectSupervision> assigned = supervisions.findForSession(session.getId());
+        if (!departmentWide) {
+            assigned = assigned.stream()
+                    .filter(p -> p.getSupervisor().getId().equals(actor.getId())).toList();
+        }
 
-        Map<Long, List<ProjectSupervision>> bySupervisor = assigned.stream()
-                .collect(Collectors.groupingBy(p -> p.getSupervisor().getId(), LinkedHashMap::new, Collectors.toList()));
         Map<Long, StaffProfile> supervisorProfiles = profiles.findAll().stream()
                 .filter(StaffProfile::isSupervisionEligible)
+                .filter(p -> departmentWide || p.getUser().getId().equals(actor.getId()))
                 .collect(Collectors.toMap(p -> p.getUser().getId(), p -> p, (a,b) -> a));
         Map<Long, User> supervisorUsers = new HashMap<>();
         supervisorProfiles.values().forEach(p -> supervisorUsers.put(p.getUser().getId(), p.getUser()));
@@ -344,6 +355,10 @@ public class ProjectCoordinatorService {
     private boolean isCoordinator(User u) {
         return profiles.findByUserId(u.getId()).map(p -> p.isProjectCoordinator() || p.isAssistantCoordinator()).orElse(false);
     }
+    private boolean isDepartmentAnalyticsViewer(User u) {
+        return "HOD".equalsIgnoreCase(String.valueOf(u.getRole())) || isCoordinator(u);
+    }
+
     private void requireCoordinator(User u) {
         if (!isHod(u) && !isCoordinator(u)) throw bad("Only the H.O.D or a Project Coordinator can access this dashboard.");
     }
