@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ShieldCheck, MessageCircle } from 'lucide-react'
 import ProjectStudentChat from '../components/ProjectStudentChat'
 import { getMyProject, errorOf, STATUS_LABEL, STATUS_COLOR, OUTCOME_LABEL, OUTCOME_TONE, dateTime, day } from '../services/projectSuiteService'
@@ -8,7 +8,7 @@ import { Donut, Columns, Ring } from '../components/ProjectCharts'
 function MyProject() {
     const [data, setData] = useState(null)
     const [error, setError] = useState(null)
-    const [showMessages, setShowMessages] = useState(false)
+    const [showMessages, setShowMessages] = useState(searchParams.get('openMessages') === '1')
 
     useEffect(() => { getMyProject().then(setData).catch((e) => setError(errorOf(e))) }, [])
 
