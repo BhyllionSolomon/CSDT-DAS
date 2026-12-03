@@ -128,7 +128,7 @@ public class SecurityConfig {
                                 "/api/final-year-project/access/*/clear-payment").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
 
                         // Project supervision group: service verifies allocated supervisor/student membership.
-                        .requestMatchers("/api/project-suite/group/**").hasAnyRole("HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER", "STUDENT")
+                        .requestMatchers("/api/project-suite/group", "/api/project-suite/group/**").hasAnyRole("HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER", "STUDENT")
 
                         // H.O.D only
                         // Account-to-student linking is restricted to HOD, Admin and Level Adviser.
