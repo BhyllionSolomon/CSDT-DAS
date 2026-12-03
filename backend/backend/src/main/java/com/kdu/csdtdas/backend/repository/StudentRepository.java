@@ -12,6 +12,24 @@ import java.util.Optional;
 @Repository
 public interface StudentRepository extends JpaRepository<Student, Long> {
 
+
+    @Query("""
+        SELECT s
+        FROM Student s
+        WHERE UPPER(s.status) = 'ACTIVE'
+          AND s.department.id = :departmentId
+          AND s.level.id = :levelId
+          AND s.academicSession.id = :sessionId
+          AND s.programme.id IN :programmeIds
+        ORDER BY s.matricNumber
+    """)
+    List<Student> findActiveCourseCohort(
+            @Param("departmentId") Long departmentId,
+            @Param("levelId") Long levelId,
+            @Param("sessionId") Long sessionId,
+            @Param("programmeIds") List<Long> programmeIds
+    );
+
     Optional<Student> findByMatricNumber(String matricNumber);
 
     Optional<Student> findByUserUsername(String username);
