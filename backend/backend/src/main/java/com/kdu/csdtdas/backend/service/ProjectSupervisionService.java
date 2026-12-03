@@ -664,7 +664,7 @@ public class ProjectSupervisionService {
                 .map(p -> new ProjectDTOs.MyStudent(
                         p.getStudent().getId(), p.getStudent().getMatricNumber(), p.getStudent().getFullName(),
                         p.getStudent().getProgramme() != null ? p.getStudent().getProgramme().getName() : "",
-                        p.getAcademicSession().getName(), p.getAssignedAt()
+                        p.getAcademicSession().getId(), p.getAcademicSession().getName(), p.getAssignedAt()
                 ))
                 .toList();
     }
