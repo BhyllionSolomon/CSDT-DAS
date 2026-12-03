@@ -338,7 +338,7 @@ function Layout() {
                 {messageAlerts.length > 0 && (
                     <section className="no-print mb-5 rounded-xl border shadow-sm overflow-hidden" style={{ borderColor: 'var(--accent)', background: 'var(--surface)', color: 'var(--text)' }} aria-live="polite">
                         <div className="flex items-center justify-between gap-3 px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
-                            <div className="flex items-center gap-2"><Bell size={18} style={{ color: '#dc2626' }} /><div><p className="font-bold text-sm">You have unread messages</p><p className="text-xs" style={{ color: 'var(--text-muted)' }}>{unreadMessageCount} waiting for your attention</p></div></div>
+                            <div className="flex items-center gap-2"><Bell size={18} style={{ color: '#dc2626' }} /><div><p className="font-bold text-sm">Messages needing your attention</p><p className="text-xs" style={{ color: 'var(--text-muted)' }}>{unreadMessageCount} message{unreadMessageCount === 1 ? '' : 's'} unread or awaiting your reply</p></div></div>
                             <button onClick={() => { messageAlerts.forEach(message => dismissedMessageIds.current.add(`${message.kind}-${message.id}`)); setMessageAlerts([]) }} className="text-xs underline">Dismiss</button>
                         </div>
                         <div className="max-h-72 overflow-y-auto divide-y" style={{ borderColor: 'var(--border)' }}>
@@ -351,7 +351,7 @@ function Layout() {
                                 }} className="w-full text-left px-4 py-3 hover:opacity-80">
                                     <p className="text-xs font-semibold">From: {message.sender} <span className="font-normal">· To: {message.recipient}</span></p>
                                     <p className="text-sm mt-1 line-clamp-2">{message.content}</p>
-                                    <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>{message.kind === 'STUDENT_PROJECT' ? 'Private student-supervisor conversation' : `Project supervisor: ${message.supervisor}`} · Tap to open and reply</p>
+                                    <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>{message.kind === 'STUDENT_PROJECT' ? 'Private student-supervisor conversation' : `Project supervisor: ${message.supervisor}`} · {message.unread ? 'Unread' : 'Awaiting your reply'} · Tap to open and reply</p>
                                 </button>
                             ))}
                         </div>
