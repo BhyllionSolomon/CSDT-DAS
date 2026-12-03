@@ -7,6 +7,7 @@ export default function FinalYearProjectSupervisionHours() {
  const {user}=useAuth()
  const [dashboard,setDashboard]=useState(null),[pending,setPending]=useState([])
  const [forms,setForms]=useState({}),[notes,setNotes]=useState({})
+ const [journals,setJournals]=useState({}),[journalBusy,setJournalBusy]=useState(null)
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(null)
  const isHod=['HOD','ADMIN'].includes(user?.role)
  async function load(){
