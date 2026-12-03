@@ -13,6 +13,7 @@ export const API_URL = String(
 
 const api = axios.create({
     baseURL: API_URL || '/api',
+    timeout: 12000, // Fail stalled connections so the wake-up retry can continue.
     headers: { 'Content-Type': 'application/json' },
 })
 
