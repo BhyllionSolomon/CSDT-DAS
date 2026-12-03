@@ -60,6 +60,7 @@ public class ProjectCoordinatorService {
     public record MessageRequest(Long sessionId, Long supervisorId, String content) {}
     public record MessageNotification(Long id, Long sessionId, Long supervisorId, String supervisor,
             String sender, String recipient, String content, String createdAt, boolean unread) {}
+    public record InboxMessage(Long id, Long sessionId, String sessionName, Long supervisorId, String supervisor, Long senderId, String sender, Long recipientId, String recipient, String content, String createdAt, boolean unread) {}
     public record MessageDto(Long id, Long senderId, String sender, Long recipientId,
             String content, String createdAt, String readAt, boolean mine) {}
     public record ConversationView(Long sessionId, Long supervisorId, String supervisor,
@@ -250,6 +251,21 @@ public class ProjectCoordinatorService {
         if (value == null) return null;
         if (value < 1 || value > 5) throw bad("Student ratings must be between 1 and 5.");
         return value;
+    }
+
+    @Transactional(readOnly = true)
+    public List<InboxMessage> inboxMessages(String username) {
+        User actor = user(username);
+        return messages.findByRecipient_IdOrderByCreatedAtDesc(actor.getId()).stream()
+                .limit(100)
+                .map(m -> new InboxMessage(m.getId(), m.getAcademicSession().getId(),
+                        m.getAcademicSession().getName(), m.getSupervisor().getId(),
+                        m.getSupervisor().getFullName(), m.getSender().getId(),
+                        m.getSender().getFullName(), m.getRecipient().getId(),
+                        m.getRecipient().getFullName(), m.getContent(),
+                        m.getCreatedAt() == null ? null : m.getCreatedAt().toString(),
+                        m.getReadAt() == null))
+                .toList();
     }
 
     @Transactional(readOnly = true)
