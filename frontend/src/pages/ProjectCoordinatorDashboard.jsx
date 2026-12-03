@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getAllSessions } from '../services/sessionService'
 import { currentSessionOf } from '../utils/registrationHelpers'
 import {
@@ -139,6 +139,8 @@ function SupervisorInbox({ sessionId, sessionName, onError, error }) {
 }
 
 export default function ProjectCoordinatorDashboard() {
+    const [searchParams] = useSearchParams()
+    const messagesView = searchParams.get('view') === 'messages'
     const [sessions, setSessions] = useState([])
     const [sessionId, setSessionId] = useState('')
     const [access, setAccess] = useState(null)
@@ -183,6 +185,40 @@ export default function ProjectCoordinatorDashboard() {
 
     if (loading) return <p className="theme-text-muted">Loading project supervision workspace…</p>
     if (access === false) return sessionId ? <SupervisorInbox sessionId={Number(sessionId)} sessionName={sessions.find(s => String(s.id) === sessionId)?.name || ''} onError={setError} error={error} /> : <p className="theme-text-muted">Select an academic session to open your messages.</p>
+
+    if (messagesView) return <div className="max-w-5xl space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h2 className="text-2xl font-bold mb-1">Project Messages</h2>
+                <p className="theme-text-muted text-sm">Open a supervisor conversation, read messages and send a reply.</p>
+            </div>
+            <div className="flex items-center gap-2">
+                <label className="text-sm">Academic session
+                    <select value={sessionId} onChange={e => setSessionId(e.target.value)} className={`${field} block mt-1 min-w-44`}>
+                        {sessions.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </select>
+                </label>
+                <Link to="/project-coordinator" className="mt-5 border theme-border rounded-lg px-3 py-2 text-sm">Back to dashboard</Link>
+            </div>
+        </div>
+        {error && <div className="px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
+        {!data && <p className="theme-text-muted">Loading supervisor conversations…</p>}
+        {data && <section className="card overflow-hidden">
+            <div className="p-4 border-b theme-border">
+                <h3 className="font-semibold">Supervisors</h3>
+                <p className="text-xs theme-text-muted mt-1">Select a supervisor to open the conversation.</p>
+            </div>
+            <div className="divide-y theme-border">
+                {(data.supervisors || []).map(s => <button key={s.supervisorId} onClick={() => { setError(''); setSelectedSupervisor(s) }}
+                    className="w-full text-left p-4 hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-between gap-3">
+                    <span><strong className="block">{s.supervisor}</strong><span className="text-xs theme-text-muted">{s.students} assigned project students</span></span>
+                    <span className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>Open messages →</span>
+                </button>)}
+                {data.supervisors?.length === 0 && <p className="p-5 text-sm theme-text-muted">No supervisors are available for this session.</p>}
+            </div>
+        </section>}
+        {selectedSupervisor && <Conversation sessionId={Number(sessionId)} supervisor={selectedSupervisor} onClose={() => setSelectedSupervisor(null)} onError={setError} />}
+    </div>
 
     return <div className="max-w-7xl space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
