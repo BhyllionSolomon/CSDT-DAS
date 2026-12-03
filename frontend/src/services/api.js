@@ -62,7 +62,7 @@ api.interceptors.request.use((config) => {
 // misleading internet-connection error. Never automatically replay other writes.
 const RETRYABLE_LOGIN = (config) =>
     (config.method || 'get').toLowerCase() === 'post' &&
-    String(config.url || '').replace(/^\\//, '') === 'auth/login'
+    ['auth/login', '/auth/login'].includes(String(config.url || '').split('?')[0])
 
 api.interceptors.response.use(
     (response) => response,
