@@ -16,7 +16,7 @@ import java.util.Set;
 @Transactional
 public class HomeSlideService {
 
-    private static final int MAX_SLIDES = 8;
+    private static final int MAX_SLIDES = 15;
     private static final int MAX_IMAGE_BYTES = 3 * 1024 * 1024;
     private static final Set<String> STAFF = Set.of("HOD", "ADMIN");
 
