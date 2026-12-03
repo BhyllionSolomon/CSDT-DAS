@@ -19,6 +19,7 @@ export const getStudentProjectThread = (sessionId, studentUserId) => data(api.ge
 export const sendStudentProjectMessage = (body) => data(api.post('/project-suite/student-messages', body))
 export const getCoordinatorAccess = () => data(api.get('/project-suite/coordinator-access'))
 export const getCoordinatorDashboard = (sessionId) => data(api.get('/project-suite/coordinator-dashboard', { params: { sessionId } }))
+export const getCoordinatorInbox = () => data(api.get('/project-suite/messages/inbox'))
 export const getUnreadCoordinatorMessages = () => data(api.get('/project-suite/messages/unread'))
 export const getUnreadStudentProjectMessages = () => data(api.get('/project-suite/student-messages/unread'))
 export const getCoordinatorConversation = (sessionId, supervisorId) => data(api.get('/project-suite/messages', { params: { sessionId, ...(supervisorId ? { supervisorId } : {}) } }))
