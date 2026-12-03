@@ -21,6 +21,12 @@ export async function getAllAssignments() {
 export async function searchAssignments(query) {
     return (await api.get('/projects/assignments/search', { params: { q: query } })).data
 }
+export async function searchUnassignedStudents(sessionId, query) {
+    return (await api.get('/projects/unassigned-students', { params: { sessionId, q: query } })).data
+}
+export async function assignUnassignedStudent(sessionId, studentId, supervisorId) {
+    return (await api.post('/projects/unassigned-students/assign', { sessionId, studentId, supervisorId })).data
+}
 export async function reassignAssignment(id, supervisorId) {
     await api.put(`/projects/assignments/${id}/reassign`, { supervisorId })
 }
