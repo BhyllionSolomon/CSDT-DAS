@@ -41,16 +41,20 @@ public class ProjectGroupMessagingService {
         if(text.length()>2000) throw bad("Messages must not exceed 2,000 characters.");
         if(text.isBlank() && (file==null || file.isEmpty())) throw bad("Write a message or attach a Word document.");
         ProjectGroupMessage m=new ProjectGroupMessage(); m.setSupervision(p); m.setSender(actor); m.setContent(text);
+        byte[] attachmentBytes=null;
         if(file!=null && !file.isEmpty()) {
             String name=file.getOriginalFilename()==null?"":file.getOriginalFilename();
             String lower=name.toLowerCase(Locale.ROOT);
             if(!(lower.endsWith(".doc")||lower.endsWith(".docx"))) throw bad("Only Word documents (.doc or .docx) are allowed.");
             if(file.getSize()>5L*1024*1024) throw bad("The Word document must not exceed 5 MB.");
-            byte[] attachmentBytes; try { attachmentBytes=file.getBytes(); } catch(IOException e){throw bad("The attachment could not be read.");}
-            m.setAttachmentName(name.replaceAll("[\\\\/\\r\\n]","_"));
+            try { attachmentBytes=file.getBytes(); } catch(IOException e){throw bad("The attachment could not be read.");}
+            m.setAttachmentName(name.replaceAll("[\\\\/\\r\
+]","_"));
             m.setAttachmentType(lower.endsWith(".docx")?"application/vnd.openxmlformats-officedocument.wordprocessingml.document":"application/msword");
         }
-        messages.save(m);\n        if(file!=null && !file.isEmpty()) attachments.save(new ProjectGroupMessageAttachment(m, attachmentBytes));\n        return group(username,sessionId);
+        messages.save(m);
+        if(file!=null && !file.isEmpty()) attachments.save(new ProjectGroupMessageAttachment(m, attachmentBytes));
+        return group(username,sessionId);
     }
     @Transactional(readOnly=true)
     public Attachment attachment(String username, Long messageId) {
