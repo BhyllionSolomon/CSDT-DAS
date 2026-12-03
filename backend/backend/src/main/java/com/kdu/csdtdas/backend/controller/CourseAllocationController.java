@@ -58,6 +58,12 @@ public class CourseAllocationController {
         );
     }
 
+    @DeleteMapping("/my-claim/{id}")
+    public ResponseEntity<Void> releaseMyClaim(@PathVariable Long id, Authentication authentication) {
+        allocationService.releaseMyClaim(username(authentication), id);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/offer")
     public AllocationDTOs.Entry offer(@RequestBody AllocationDTOs.Offer body) {
         return allocationService.offer(body.courseId(), body.academicSessionId(), body.semester());
