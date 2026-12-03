@@ -7,9 +7,11 @@ import { getMyProject, errorOf, STATUS_LABEL, STATUS_COLOR, OUTCOME_LABEL, OUTCO
 import { Donut, Columns, Ring } from '../components/ProjectCharts'
 
 function MyProject() {
-    const [searchParams] = useSearchParams()\n    const [data, setData] = useState(null)
+    const [searchParams] = useSearchParams()
+    const [data, setData] = useState(null)
     const [error, setError] = useState(null)
-    const [showMessages, setShowMessages] = useState(searchParams.get('openMessages') === '1')\n    const [showGroup, setShowGroup] = useState(false)
+    const [showMessages, setShowMessages] = useState(searchParams.get('openMessages') === '1')
+    const [showGroup, setShowGroup] = useState(false)
 
     useEffect(() => { getMyProject().then(setData).catch((e) => setError(errorOf(e))) }, [])
 
@@ -105,7 +107,8 @@ function MyProject() {
                 </div>
             )}
 
-            {showGroup && <ProjectGroupChat sessionId={data.sessionId} onClose={() => setShowGroup(false)} />}\n            {showMessages && <ProjectStudentChat sessionId={data.sessionId} mine onClose={() => setShowMessages(false)} />}
+            {showGroup && <ProjectGroupChat sessionId={data.sessionId} onClose={() => setShowGroup(false)} />}
+            {showMessages && <ProjectStudentChat sessionId={data.sessionId} mine onClose={() => setShowMessages(false)} />}
 
             <div className="card p-4 flex items-start gap-3">
                 <ShieldCheck size={20} className="shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
