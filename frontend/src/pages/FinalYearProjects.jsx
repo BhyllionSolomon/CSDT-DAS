@@ -226,12 +226,17 @@ export default function FinalYearProjects() {
                                     <th className="p-2 text-left">Matric number</th>
                                     <th className="p-2 text-left">Currently assigned to</th>
                                     <th className="p-2 text-left">Reassign to</th>
-                                    <th className="p-2 text-left">Action</th>
                                 </tr></thead>
                                 <tbody className="divide-y theme-border">
                                     {matchingAssignments.map(row => (
                                         <tr key={row.id}>
-                                            <td className="p-2 font-medium">{row.fullName}</td>
+                                            <td className="p-2 font-medium">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span>{row.fullName}</span>
+                                                    <button onClick={() => reassign(row)} disabled={busy}
+                                                        className="accent-gradient text-white rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Reassign</button>
+                                                </div>
+                                            </td>
                                             <td className="p-2 whitespace-nowrap">{row.matricNumber}</td>
                                             <td className="p-2">{row.supervisorName}<div className="text-xs theme-text-muted">{row.academicSessionName}</div></td>
                                             <td className="p-2">
@@ -240,10 +245,6 @@ export default function FinalYearProjects() {
                                                     className="border theme-border rounded-lg px-2 py-2 min-w-44">
                                                     {supervisors.map(s => <option key={s.userId} value={s.userId}>{s.fullName}</option>)}
                                                 </select>
-                                            </td>
-                                            <td className="p-2">
-                                                <button onClick={() => reassign(row)} disabled={busy}
-                                                    className="accent-gradient text-white rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-40">Reassign</button>
                                             </td>
                                         </tr>
                                     ))}
