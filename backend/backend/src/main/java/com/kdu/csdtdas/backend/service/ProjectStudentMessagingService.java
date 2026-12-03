@@ -29,20 +29,30 @@ public class ProjectStudentMessagingService {
     public record SendRequest(Long sessionId, Long studentUserId, String content) {}
     public record MessageDto(Long id, Long senderId, String sender, Long recipientId, String content,
             String createdAt, String readAt, boolean mine) {}
-    public record MessageNotification(Long id, Long sessionId, Long senderId, Long studentUserId, String sender, String recipient, String content, String createdAt) {}
+    public record MessageNotification(Long id, Long sessionId, Long senderId, Long studentUserId, String sender, String recipient, String content, String createdAt, boolean unread) {}
     public record ThreadView(Long sessionId, Long studentUserId, String student, Long supervisorId,
             String supervisor, List<MessageDto> messages) {}
 
     @Transactional(readOnly = true)
     public List<MessageNotification> unreadMessages(String username) {
         User actor = user(username);
-        return messages.findByRecipient_IdAndReadAtIsNullOrderByCreatedAtDesc(actor.getId()).stream()
-                .limit(20)
-                .map(m -> new MessageNotification(m.getId(), m.getAcademicSession().getId(),
-                        m.getSender().getId(), (m.getSender().getStudent() != null ? m.getSender().getId() : m.getRecipient().getId()),
-                        m.getSender().getFullName(), actor.getFullName(), m.getContent(),
-                        m.getCreatedAt() == null ? null : m.getCreatedAt().toString()))
-                .toList();
+        List<MessageNotification> pending = new java.util.ArrayList<>();
+        java.util.Set<Long> checkedThreads = new java.util.HashSet<>();
+        for (ProjectStudentMessage message : messages.findByRecipient_IdOrderByCreatedAtDesc(actor.getId())) {
+            Long supervisionId = message.getSupervision().getId();
+            if (!checkedThreads.add(supervisionId)) continue;
+            ProjectStudentMessage latest = messages.findFirstBySupervision_IdOrderByCreatedAtDesc(supervisionId);
+            if (latest == null || latest.getSender().getId().equals(actor.getId())) continue;
+            Long studentUserId = message.getSender().getStudent() != null
+                    ? message.getSender().getId() : message.getRecipient().getId();
+            pending.add(new MessageNotification(message.getId(), message.getAcademicSession().getId(),
+                    message.getSender().getId(), studentUserId, message.getSender().getFullName(),
+                    actor.getFullName(), message.getContent(),
+                    message.getCreatedAt() == null ? null : message.getCreatedAt().toString(),
+                    message.getReadAt() == null));
+            if (pending.size() == 20) break;
+        }
+        return pending;
     }
 
     public ThreadView studentThread(String username, Long sessionId) {
