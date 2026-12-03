@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getAllStudents, createStudent } from '../services/studentService'
 import { getAllSessions } from '../services/sessionService'
 import { getAllProgrammes } from '../services/programmeService'
@@ -19,6 +19,7 @@ const EMPTY_FORM = {
 
 function Students() {
     const { user } = useAuth()
+    const [searchParams] = useSearchParams()
     const canAddStudents = ['HOD', 'ADMIN'].includes(user?.role)
     const [students, setStudents] = useState([])
     const [departments, setDepartments] = useState([])
@@ -45,10 +46,32 @@ function Students() {
                 api.get('/levels').then((r) => r.data),
                 getAllSessions(),
             ]).then(([d, p, l, s]) => {
-                setDepartments(d.filter((item) => item.active !== false))
-                setProgrammes(p.filter((item) => item.active !== false))
-                setLevels(l.filter((item) => item.active !== false))
-                setSessions(s.filter((item) => item.active !== false))
+                const activeDepartments = d.filter((item) => item.active !== false)
+                const activeProgrammes = p.filter((item) => item.active !== false)
+                const activeLevels = l.filter((item) => item.active !== false)
+                const activeSessions = s.filter((item) => item.active !== false)
+                setDepartments(activeDepartments)
+                setProgrammes(activeProgrammes)
+                setLevels(activeLevels)
+                setSessions(activeSessions)
+
+                const requestedProgrammeId = searchParams.get('programmeId')
+                const requestedLevelCode = searchParams.get('levelCode')
+                if (requestedProgrammeId && requestedLevelCode) {
+                    const selectedProgramme = activeProgrammes.find((item) => String(item.id) === String(requestedProgrammeId))
+                    const selectedLevel = activeLevels.find((item) =>
+                        String(item.code || item.levelNumber || item.name).replace(/\\D/g, '') === requestedLevelCode
+                    )
+                    if (selectedProgramme && selectedLevel) {
+                        setForm((current) => ({
+                            ...current,
+                            departmentId: String(selectedProgramme.departmentId),
+                            programmeId: String(selectedProgramme.id),
+                            levelId: String(selectedLevel.id),
+                        }))
+                        setShowForm(true)
+                    }
+                }
             }).catch((err) => {
                 setError(err.response?.data?.message || 'Could not load the student registration options. Please refresh and try again.')
             })
