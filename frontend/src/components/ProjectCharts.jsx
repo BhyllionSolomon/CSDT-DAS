@@ -1,38 +1,73 @@
+import { useRef, useState } from 'react'
+
 export const PALETTE = ['#3b82f6', '#16a34a', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4']
 
 // A ring chart with a legend.
 export function Donut({ data, size = 140, thickness = 22, center, sub }) {
+    const [rotation, setRotation] = useState(0)
+    const [active, setActive] = useState(null)
+    const drag = useRef(null)
     const total = data.reduce((t, d) => t + d.value, 0)
     const r = (size - thickness) / 2
     const c = 2 * Math.PI * r
     let offset = 0
 
+    function beginRotate(event) {
+        drag.current = { x: event.clientX, rotation }
+        event.currentTarget.setPointerCapture?.(event.pointerId)
+    }
+    function rotate(event) {
+        if (!drag.current) return
+        const delta = event.clientX - drag.current.x
+        setRotation(drag.current.rotation + delta * 0.8)
+    }
+    function stopRotate() { drag.current = null }
+
     return (
         <div className="flex items-center gap-4 flex-wrap">
-            <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0">
+            <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}
+                className="shrink-0 cursor-grab active:cursor-grabbing select-none"
+                style={{ touchAction: 'none' }} role="img" aria-label="Interactive project analytics doughnut chart"
+                onPointerDown={beginRotate} onPointerMove={rotate} onPointerUp={stopRotate}
+                onPointerCancel={stopRotate} onLostPointerCapture={stopRotate}>
                 <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-soft)" strokeWidth={thickness} />
-                {total > 0 && data.map((d, i) => {
-                    const len = (d.value / total) * c
-                    const el = (
-                        <circle key={i} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={d.color || PALETTE[i % PALETTE.length]} strokeWidth={thickness}
-                                strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-offset} transform={`rotate(-90 ${size / 2} ${size / 2})`}>
-                            <title>{`${d.label}: ${d.value} (${total ? Math.round(d.value / total * 100) : 0}%)`}</title>
-                        </circle>
-                    )
-                    offset += len
-                    return el
-                })}
+                <g transform={`rotate(${rotation} ${size / 2} ${size / 2})`}>
+                    {total > 0 && data.map((d, i) => {
+                        const len = (d.value / total) * c
+                        const el = (
+                            <circle key={i} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={d.color || PALETTE[i % PALETTE.length]}
+                                strokeWidth={active === i ? thickness + 7 : thickness}
+                                strokeOpacity={active === null || active === i ? 1 : 0.28}
+                                strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-offset}
+                                transform={`rotate(-90 ${size / 2} ${size / 2})`}>
+                                <title>{`${d.label}: ${d.value} (${total ? Math.round(d.value / total * 100) : 0}%)`}</title>
+                            </circle>
+                        )
+                        offset += len
+                        return el
+                    })}
+                </g>
                 <text x="50%" y={sub ? '47%' : '52%'} textAnchor="middle" fontSize="22" fontWeight="700" fill="currentColor">{center ?? total}</text>
                 {sub && <text x="50%" y="63%" textAnchor="middle" fontSize="10" fill="currentColor" opacity="0.6">{sub}</text>}
             </svg>
-            <ul className="text-sm space-y-1">
-                {data.map((d, i) => (
-                    <li key={i} className="flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-sm inline-block" style={{ backgroundColor: d.color || PALETTE[i % PALETTE.length] }} />
-                        <span>{d.label}</span><b className="ml-1">{d.value} · {total ? Math.round(d.value / total * 100) : 0}%</b>
-                    </li>
-                ))}
-            </ul>
+            <div className="min-w-0">
+                <ul className="text-sm space-y-1">
+                    {data.map((d, i) => (
+                        <li key={i}>
+                            <button type="button" onClick={() => setActive(active === i ? null : i)}
+                                aria-pressed={active === i}
+                                className="flex items-center gap-2 text-left rounded px-1 py-0.5 hover:bg-black/5 dark:hover:bg-white/5">
+                                <span className="w-3 h-3 rounded-sm inline-block shrink-0" style={{ backgroundColor: d.color || PALETTE[i % PALETTE.length], opacity: active === null || active === i ? 1 : 0.35 }} />
+                                <span>{d.label}</span><b className="ml-1">{d.value} · {total ? Math.round(d.value / total * 100) : 0}%</b>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+                <div className="flex flex-wrap gap-3 mt-2 text-xs">
+                    <span className="theme-text-muted">Drag chart to rotate · Select a legend item to highlight</span>
+                    <button type="button" className="underline font-semibold" onClick={() => { setRotation(0); setActive(null) }}>Reset view</button>
+                </div>
+            </div>
         </div>
     )
 }
