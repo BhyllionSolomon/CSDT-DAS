@@ -40,3 +40,12 @@ export const OUTCOME_TONE = {
 export const dateTime = (v) => (v ? new Date(v).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '')
 export const day = (v) => (v ? new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 export const errorOf = (err) => err.response?.data?.message || err.message
+export const getProjectGroup = (sessionId) => data(api.get('/project-suite/group', { params: { sessionId } }))
+export const sendProjectGroupMessage = (sessionId, content, file) => {
+    const body = new FormData()
+    body.append('sessionId', sessionId)
+    if (content) body.append('content', content)
+    if (file) body.append('file', file)
+    return data(api.post('/project-suite/group', body, { headers: { 'Content-Type': 'multipart/form-data' } }))
+}
+export const downloadProjectGroupAttachment = (messageId) => api.get(`/project-suite/group/messages/${messageId}/attachment`, { responseType: 'blob' })
