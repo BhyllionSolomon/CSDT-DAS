@@ -16,8 +16,10 @@ public class ProjectGroupMessagingService {
     private final UserRepository users;
     private final ProjectSupervisionRepository supervisions;
     private final ProjectGroupMessageRepository messages;
-    public ProjectGroupMessagingService(UserRepository users, ProjectSupervisionRepository supervisions, ProjectGroupMessageRepository messages) {
-        this.users=users; this.supervisions=supervisions; this.messages=messages;
+    private final ProjectGroupMessageAttachmentRepository attachments;
+    public ProjectGroupMessagingService(UserRepository users, ProjectSupervisionRepository supervisions, ProjectGroupMessageRepository messages,
+            ProjectGroupMessageAttachmentRepository attachments) {
+        this.users=users; this.supervisions=supervisions; this.messages=messages; this.attachments=attachments;
     }
     public record MessageDto(Long id, Long senderId, String sender, String content, String createdAt, String attachmentName, String attachmentType, boolean mine) {}
     public record GroupView(Long sessionId, String session, String supervisor, List<String> members, List<MessageDto> messages) {}
@@ -44,18 +46,19 @@ public class ProjectGroupMessagingService {
             String lower=name.toLowerCase(Locale.ROOT);
             if(!(lower.endsWith(".doc")||lower.endsWith(".docx"))) throw bad("Only Word documents (.doc or .docx) are allowed.");
             if(file.getSize()>5L*1024*1024) throw bad("The Word document must not exceed 5 MB.");
-            try { m.setAttachmentData(file.getBytes()); } catch(IOException e){throw bad("The attachment could not be read.");}
+            byte[] attachmentBytes; try { attachmentBytes=file.getBytes(); } catch(IOException e){throw bad("The attachment could not be read.");}
             m.setAttachmentName(name.replaceAll("[\\\\/\\r\\n]","_"));
             m.setAttachmentType(lower.endsWith(".docx")?"application/vnd.openxmlformats-officedocument.wordprocessingml.document":"application/msword");
         }
-        messages.save(m); return group(username,sessionId);
+        messages.save(m);\n        if(file!=null && !file.isEmpty()) attachments.save(new ProjectGroupMessageAttachment(m, attachmentBytes));\n        return group(username,sessionId);
     }
     @Transactional(readOnly=true)
     public Attachment attachment(String username, Long messageId) {
         User actor=user(username); ProjectGroupMessage m=messages.findById(messageId).orElseThrow(()->bad("Attachment not found."));
         resolve(actor,m.getSupervision().getAcademicSession().getId());
-        if(m.getAttachmentData()==null) throw bad("This message has no attachment.");
-        return new Attachment(m.getAttachmentName(),m.getAttachmentType(),m.getAttachmentData());
+        byte[] data=attachments.findByMessage_Id(messageId).map(ProjectGroupMessageAttachment::getData)
+            .orElseThrow(()->bad("This message has no attachment."));
+        return new Attachment(m.getAttachmentName(),m.getAttachmentType(),data);
     }
     private ProjectSupervision resolve(User actor, Long sessionId) {
         if(sessionId==null) throw bad("Select an academic session.");
