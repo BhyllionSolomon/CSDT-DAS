@@ -48,7 +48,7 @@ public class ProjectGroupMessagingService {
             if(!(lower.endsWith(".doc")||lower.endsWith(".docx"))) throw bad("Only Word documents (.doc or .docx) are allowed.");
             if(file.getSize()>5L*1024*1024) throw bad("The Word document must not exceed 5 MB.");
             try { attachmentBytes=file.getBytes(); } catch(IOException e){throw bad("The attachment could not be read.");}
-            m.setAttachmentName(name.replaceAll("[\\\\/\\r\
+            m.setAttachmentName(name.replaceAll("[\\\\/\\r\\n]","_"));
 ]","_"));
             m.setAttachmentType(lower.endsWith(".docx")?"application/vnd.openxmlformats-officedocument.wordprocessingml.document":"application/msword");
         }
