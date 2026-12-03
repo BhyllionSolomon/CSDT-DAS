@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { ThemeProvider } from './context/ThemeContext'
 import { AuthProvider } from './context/AuthContext'
+import { DialogProvider } from './context/DialogContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Layout from './components/Layout'
 import Home from './pages/Home'
@@ -183,6 +184,7 @@ function App() {
     return (
         <ThemeProvider>
             <AuthProvider>
+                <DialogProvider>
                 <BrowserRouter>
                     <Routes>
                         <Route path="/login" element={<Home />} />
@@ -202,6 +204,7 @@ function App() {
                         </Route>
                     </Routes>
                 </BrowserRouter>
+                </DialogProvider>
             </AuthProvider>
         </ThemeProvider>
     )
