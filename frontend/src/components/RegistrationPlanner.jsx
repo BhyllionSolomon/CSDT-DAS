@@ -187,6 +187,20 @@ function RegistrationPlanner({ studentId, sessionId, semester, staff, onRegister
                 </Section>
             )}
 
+            <div className="card p-4 mb-4">
+                <p className="font-semibold text-sm mb-3">Semester registration summary</p>
+                <div className="grid grid-cols-2 gap-3">
+                    <div>
+                        <p className="text-2xl font-bold tabular-nums">{ids.length}</p>
+                        <p className="text-xs theme-text-muted">Total courses selected</p>
+                    </div>
+                    <div>
+                        <p className="text-2xl font-bold tabular-nums">{base + extra}</p>
+                        <p className="text-xs theme-text-muted">Total credit units selected</p>
+                    </div>
+                </div>
+            </div>
+
             <div className="flex items-center gap-4 flex-wrap">
                 <button onClick={register} disabled={busy || !canRegister}
                         className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-medium btn-press disabled:opacity-50">
