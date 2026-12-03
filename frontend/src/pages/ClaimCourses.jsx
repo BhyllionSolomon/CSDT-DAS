@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getAllSessions } from '../services/sessionService'
-import { getMyOptions, claimCourse } from '../services/allocationService'
+import { getMyOptions, claimCourse, releaseMyClaim } from '../services/allocationService'
 
 const msg = (err) => err.response?.data?.message || err.message
 
@@ -113,11 +113,22 @@ function ClaimCourses() {
                     <ul className="divide-y theme-border">
                         {options.mine.map((e) => (
                             <Row key={e.id} e={e} action={
-                                <div className="flex gap-3 text-sm font-medium" style={{ color: 'var(--accent)' }}>
-                                    <Link to="/teaching">Teaching</Link>
-                                    <Link to={`/exam-scoresheet?courseId=${e.courseId}&sessionId=${e.academicSessionId}&semester=${e.semester}`}>
+                                <div className="flex flex-wrap items-center gap-3 text-sm font-medium">
+                                    <Link to="/teaching" style={{ color: 'var(--accent)' }}>Teaching</Link>
+                                    <Link to={`/exam-scoresheet?courseId=${e.courseId}&sessionId=${e.academicSessionId}&semester=${e.semester}`} style={{ color: 'var(--accent)' }}>
                                         Record results
                                     </Link>
+                                    <button disabled={busy} onClick={async () => {
+                                        if (!window.confirm(`Release ${e.courseCode} from your course list? The course and its results will remain in the system, and the course will become available for another lecturer to claim.`)) return
+                                        setError(null); setMessage(null); setBusy(true)
+                                        try {
+                                            await releaseMyClaim(e.id)
+                                            setMessage(`${e.courseCode} has been released. It remains open for another lecturer.`)
+                                            await load()
+                                        } catch (err) { setError(msg(err)) } finally { setBusy(false) }
+                                    }} className="text-red-600 border border-red-200 rounded-lg px-3 py-1.5 disabled:opacity-50">
+                                        Release course
+                                    </button>
                                 </div>
                             } />
                         ))}
