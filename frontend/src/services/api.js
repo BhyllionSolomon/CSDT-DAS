@@ -48,6 +48,12 @@ function tidy(url, data) {
 api.interceptors.request.use((config) => {
     const token = sessionStorage.getItem('csdtdas_token')
     if (token) config.headers.Authorization = `Bearer ${token}`
+
+    // Dynamic application records must never be served from a stale browser/proxy cache.
+    if ((config.method || 'get').toLowerCase() === 'get') {
+        config.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+        config.headers.Pragma = 'no-cache'
+    }
     return config
 })
 
