@@ -229,7 +229,7 @@ public class SupervisionExportService {
     /** Allocation export is separately authorised from CGPA disclosure. */
     private boolean canViewCgpa(User user) {
         String role = String.valueOf(user.getRole()).toUpperCase();
-        return role.equals("HOD") || role.equals("LEVEL_ADVISER") || role.equals("ADMIN");
+        return role.equals("HOD") || role.equals("LEVEL_ADVISER");
     }
 
     private void requireAllowed(String username) {
