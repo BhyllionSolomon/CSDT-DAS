@@ -19,11 +19,12 @@ function Row({ c, checked, disabled, onChange, tag }) {
     return (
         <li className="px-4 py-2">
             <label className="flex items-center gap-3 text-sm">
-                <input type="checkbox" checked={checked} disabled={disabled} onChange={onChange} />
+                <input type="checkbox" checked={checked} disabled={disabled || c.active === false} onChange={onChange} />
                 <span className="font-medium w-24">{c.code}</span>
                 <span className="flex-1">{c.title}</span>
                 <span className="theme-text-muted">{c.unit} unit(s) · {c.status || 'C'} · {c.level}</span>
                 {tag && <span className="text-xs text-green-700 font-medium">{tag}</span>}
+                {c.active === false && <span className="text-xs text-amber-700 font-medium">Inactive — not selectable</span>}
             </label>
         </li>
     )
@@ -117,7 +118,7 @@ function RegistrationPlanner({ studentId, sessionId, semester, staff, onRegister
                 ) : (
                     <ul className="divide-y theme-border">
                         {opt.offered.map((c) => (
-                            <Row key={c.id} c={c} checked={done.has(c.id) || !!picked[c.id]} disabled={done.has(c.id)}
+                            <Row key={c.id} c={c} checked={done.has(c.id) || !!picked[c.id]} disabled={done.has(c.id) || c.active === false}
                                  onChange={(e) => setPicked({ ...picked, [c.id]: e.target.checked })} tag={done.has(c.id) ? 'Registered' : ''} />
                         ))}
                     </ul>
