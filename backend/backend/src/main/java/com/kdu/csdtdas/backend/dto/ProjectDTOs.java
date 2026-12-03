@@ -60,7 +60,7 @@ public final class ProjectDTOs {
 
     public record MyStudent(
             Long studentId, String matricNumber, String fullName, String programme,
-            String sessionName, LocalDateTime assignedAt
+            Long sessionId, String sessionName, LocalDateTime assignedAt
     ) {}
 
     public record DraftItemRow(
