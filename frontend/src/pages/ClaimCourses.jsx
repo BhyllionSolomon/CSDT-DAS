@@ -15,6 +15,7 @@ function Section({ title, bar, children }) {
 }
 
 function ClaimCourses() {
+    const { confirm } = useDialog()
     const [sessions, setSessions] = useState([])
     const [sessionId, setSessionId] = useState('')
     const [semester, setSemester] = useState('FIRST')
@@ -119,7 +120,7 @@ function ClaimCourses() {
                                         Record results
                                     </Link>
                                     <button disabled={busy} onClick={async () => {
-                                        if (!window.confirm(`Release ${e.courseCode} from your course list? The course and its results will remain in the system, and the course will become available for another lecturer to claim.`)) return
+                                        if (!(await confirm(`Release ${e.courseCode} from your course list? The course and its results will remain in the system, and the course will become available for another lecturer to claim.`, { title: 'Release course', confirmText: 'Release course', danger: true }))) return
                                         setError(null); setMessage(null); setBusy(true)
                                         try {
                                             await releaseMyClaim(e.id)
