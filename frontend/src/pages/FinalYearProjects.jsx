@@ -4,7 +4,7 @@ import { getAllSessions } from '../services/sessionService'
 import { currentSessionOf } from '../utils/registrationHelpers'
 import { DESIGNATIONS, designationLabel } from '../utils/projects'
 import {
-    getStaff, saveStaff, getAssignments, getAllAssignments, searchAssignments, getLatestDraft, createDraft, moveDraftItem, publishDraft, reassignAssignment,
+    getStaff, saveStaff, getAssignments, getAllAssignments, searchAssignments, searchUnassignedStudents, assignUnassignedStudent, getLatestDraft, createDraft, moveDraftItem, publishDraft, reassignAssignment,
 } from '../services/projectService'
 
 const msg = (err) => err.response?.data?.message || err.message
@@ -23,6 +23,9 @@ export default function FinalYearProjects() {
     const [searchedAssignments, setSearchedAssignments] = useState([])
     const [assignmentSupervisor, setAssignmentSupervisor] = useState({})
     const [assignmentSearch, setAssignmentSearch] = useState('')
+    const [unassignedLookup, setUnassignedLookup] = useState('')
+    const [unassignedMatches, setUnassignedMatches] = useState([])
+    const [unassignedSupervisor, setUnassignedSupervisor] = useState({})
     const [boardReassignItemId, setBoardReassignItemId] = useState(null)
     const [boardSupervisorId, setBoardSupervisorId] = useState('')
     const [draft, setDraft] = useState(null)
@@ -81,6 +84,18 @@ export default function FinalYearProjects() {
         return () => { cancelled = true; clearTimeout(timer) }
     }, [assignmentSearch])
 
+    useEffect(() => {
+        const query = unassignedLookup.trim()
+        if (!query || !sessionId) { setUnassignedMatches([]); return }
+        let cancelled = false
+        const timer = setTimeout(() => {
+            searchUnassignedStudents(sessionId, query)
+                .then(rows => { if (!cancelled) setUnassignedMatches(Array.isArray(rows) ? rows : []) })
+                .catch(e => { if (!cancelled) setError(msg(e)) })
+        }, 250)
+        return () => { cancelled = true; clearTimeout(timer) }
+    }, [unassignedLookup, sessionId])
+
     async function run(fn, successText) {
         setBusy(true); setError(''); setMessage('')
         try {
@@ -109,6 +124,17 @@ export default function FinalYearProjects() {
             assistantCoordinator: r.assistantCoordinator, maxLoad: Number(r.maxLoad || 5),
         }))), 'Supervisor settings saved.')
         if (result) setStaff(result)
+    }
+
+    async function assignFoundStudent(student) {
+        const supervisorId = Number(unassignedSupervisor[student.studentId] || 0)
+        if (!supervisorId) { setError('Select a supervisor first.'); return }
+        const result = await run(() => assignUnassignedStudent(Number(sessionId), student.studentId, supervisorId), student.fullName + ' assigned successfully.')
+        if (result) {
+            setUnassignedMatches(rows => rows.filter(row => row.studentId !== student.studentId))
+            setUnassignedSupervisor(prev => { const next = { ...prev }; delete next[student.studentId]; return next })
+            await refresh()
+        }
     }
 
     async function reassign(row) {
@@ -255,6 +281,27 @@ export default function FinalYearProjects() {
                     ) : (
                         <p className="text-sm theme-text-muted">Start typing to find a student. No long allocation list is displayed.</p>
                     )}
+                </section>
+            )}
+
+            {(isHod || canManageHierarchy) && (
+                <section className="card p-4 space-y-3">
+                    <div><h3 className="font-semibold text-lg">Find and assign an unassigned student</h3>
+                        <p className="text-xs theme-text-muted">Search active 400-level students in the selected academic session, including students not yet included in an allocation draft. Assign directly from the result.</p></div>
+                    <input type="search" value={unassignedLookup} onChange={e => setUnassignedLookup(e.target.value)}
+                        placeholder="Enter student name or matric number…"
+                        className="w-full sm:max-w-xl border theme-border rounded-lg px-3 py-2.5 text-sm" />
+                    {unassignedLookup.trim() && <div className="overflow-x-auto"><table className="w-full text-sm">
+                        <thead className="theme-text-muted text-xs uppercase"><tr><th className="p-2 text-left">Student</th><th className="p-2 text-left">Matric number</th><th className="p-2 text-left">Programme</th><th className="p-2 text-left">Session / Level</th><th className="p-2 text-left">Assign supervisor</th><th className="p-2"></th></tr></thead>
+                        <tbody className="divide-y theme-border">{unassignedMatches.map(student => <tr key={student.studentId}>
+                            <td className="p-2 font-medium">{student.fullName}<div className="text-xs text-amber-700">Unassigned</div></td>
+                            <td className="p-2 whitespace-nowrap">{student.matricNumber}</td><td className="p-2">{student.programme}</td>
+                            <td className="p-2">{student.sessionName}<div className="text-xs theme-text-muted">Level {student.levelNumber}</div></td>
+                            <td className="p-2"><select value={unassignedSupervisor[student.studentId] || ''} onChange={e => setUnassignedSupervisor(prev => ({ ...prev, [student.studentId]: e.target.value }))} className="border theme-border rounded-lg px-2 py-2 min-w-44">
+                                <option value="">Select supervisor</option>{supervisors.map(s => <option key={s.userId} value={s.userId}>{s.fullName}</option>)}
+                            </select></td><td className="p-2"><button onClick={() => assignFoundStudent(student)} disabled={busy} className="accent-gradient text-white rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-40">Assign</button></td>
+                        </tr>)}{unassignedMatches.length === 0 && <tr><td colSpan="6" className="p-3 theme-text-muted">No unassigned eligible student matches this search in the selected session.</td></tr>}</tbody>
+                    </table></div>}
                 </section>
             )}
 
