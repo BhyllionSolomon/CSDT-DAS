@@ -6,6 +6,8 @@ import ProjectStudentChat from '../components/ProjectStudentChat'
 const msg = (err) => err.response?.data?.message || err.message
 
 function MyProjectStudents() {
+    const [searchParams] = useSearchParams()
+    const [chatTarget, setChatTarget] = useState(null)
     const [rows, setRows] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
@@ -54,7 +56,6 @@ function MyProjectStudents() {
                     </table>
                 </div>
             )}
-        </div>
             {chatTarget && <ProjectStudentChat sessionId={chatTarget.sessionId} studentUserId={chatTarget.studentUserId} onClose={() => setChatTarget(null)} />}
         </div>
     )
