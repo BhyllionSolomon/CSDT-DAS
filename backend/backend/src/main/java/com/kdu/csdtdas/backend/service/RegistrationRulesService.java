@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 @Transactional
 public class RegistrationRulesService {
 
-    public record CourseOption(Long id, String code, String title, int unit, String status, String level) {}
+    public record CourseOption(Long id, String code, String title, int unit, String status, String level, boolean active) {}
 
     public record Options(
             Long studentId, String fullName, String programme, String level,
@@ -122,7 +122,7 @@ public class RegistrationRulesService {
                 plan.directEntry() == null ? null : plan.directEntry().getEntryLevelNumber(),
                 plan.carry().stream().map(this::option).toList(),
                 (invoiceActivated ? courseRepository.findAll().stream()
-                        .filter(c -> Boolean.TRUE.equals(c.getActive()) && sem.equalsIgnoreCase(c.getSemester()))
+                        .filter(c -> sem.equalsIgnoreCase(c.getSemester()))
                         .filter(c -> c.getProgrammes().stream().anyMatch(p -> p.getId().equals(s.getProgramme().getId())))
                         .toList() : plan.offered()).stream().map(this::option).toList(),
                 plan.backlog().stream().map(this::option).toList(),
@@ -219,7 +219,7 @@ public class RegistrationRulesService {
 
         Long programmeId = s.getProgramme().getId();
         List<Course> all = courseRepository.findAll().stream()
-                .filter(c -> Boolean.TRUE.equals(c.getActive()) && sem.equalsIgnoreCase(c.getSemester()))
+                .filter(c -> sem.equalsIgnoreCase(c.getSemester()))
                 .filter(c -> c.getProgrammes().stream().anyMatch(p -> p.getId().equals(programmeId)))
                 .toList();
 
@@ -282,7 +282,7 @@ public class RegistrationRulesService {
     }
 
     private CourseOption option(Course c) {
-        return new CourseOption(c.getId(), c.getCode(), c.getTitle(), unitOf(c), c.getStatus(), c.getLevel().getName());
+        return new CourseOption(c.getId(), c.getCode(), c.getTitle(), unitOf(c), c.getStatus(), c.getLevel().getName(), Boolean.TRUE.equals(c.getActive()));
     }
 
     private int unitOf(Course c) {
