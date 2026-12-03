@@ -366,7 +366,11 @@ public class ProjectCoordinatorService {
         return profiles.findByUserId(u.getId()).map(p -> p.isProjectCoordinator() || p.isAssistantCoordinator()).orElse(false);
     }
     private boolean isDepartmentAnalyticsViewer(User u) {
-        return "HOD".equalsIgnoreCase(String.valueOf(u.getRole())) || isCoordinator(u);
+        // Department-wide analytics are restricted to the H.O.D, Admin and the
+        // designated Project Coordinator. Assistant coordinators retain only
+        // their own supervision analytics unless separately designated.
+        return isHod(u) || profiles.findByUserId(u.getId())
+                .map(StaffProfile::isProjectCoordinator).orElse(false);
     }
 
     private void requireCoordinator(User u) {
