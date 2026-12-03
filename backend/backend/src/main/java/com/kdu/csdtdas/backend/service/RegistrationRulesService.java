@@ -121,10 +121,7 @@ public class RegistrationRulesService {
                 plan.directEntry() != null,
                 plan.directEntry() == null ? null : plan.directEntry().getEntryLevelNumber(),
                 plan.carry().stream().map(this::option).toList(),
-                (invoiceActivated ? courseRepository.findAll().stream()
-                        .filter(c -> sem.equalsIgnoreCase(c.getSemester()))
-                        .filter(c -> c.getProgrammes().stream().anyMatch(p -> p.getId().equals(s.getProgramme().getId())))
-                        .toList() : plan.offered()).stream().map(this::option).toList(),
+                (invoiceActivated ? catalogueCourses(s, sem) : plan.offered()).stream().map(this::option).toList(),
                 plan.backlog().stream().map(this::option).toList(),
                 List.copyOf(registeredIds(s.getId(), sessionId, sem)),
                 invoiceActivated, notice
@@ -221,11 +218,7 @@ public class RegistrationRulesService {
                 .toList();
         Set<Long> carryIds = carry.stream().map(Course::getId).collect(Collectors.toSet());
 
-        Long programmeId = s.getProgramme().getId();
-        List<Course> all = courseRepository.findAll().stream()
-                .filter(c -> sem.equalsIgnoreCase(c.getSemester()))
-                .filter(c -> c.getProgrammes().stream().anyMatch(p -> p.getId().equals(programmeId)))
-                .toList();
+        List<Course> all = catalogueCourses(s, sem);
 
         List<Course> offered = all.stream()
                 .filter(c -> c.getLevel().getId().equals(s.getLevel().getId()) && !carryIds.contains(c.getId()))
@@ -243,6 +236,21 @@ public class RegistrationRulesService {
         }
 
         return new Plan(carry, offered, backlog, direct);
+    }
+
+
+    /**
+     * Read the official catalogue for this student's exact programme, department,
+     * level and semester. Both ordinary and invoice-activated registration use
+     * this same catalogue source so their course lists cannot diverge.
+     */
+    private List<Course> catalogueCourses(Student student, String semester) {
+        return courseRepository.findCatalogueForProgrammeLevelSemester(
+                student.getProgramme().getId(),
+                student.getDepartment().getId(),
+                student.getLevel().getId(),
+                semester
+        );
     }
 
     private Set<String> passedCodes(Long studentId) {
