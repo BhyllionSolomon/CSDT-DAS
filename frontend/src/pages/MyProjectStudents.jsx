@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { getMyStudents } from '../services/projectService'
+import ProjectStudentChat from '../components/ProjectStudentChat'
 
 const msg = (err) => err.response?.data?.message || err.message
 
@@ -7,6 +9,12 @@ function MyProjectStudents() {
     const [rows, setRows] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
+
+    useEffect(() => {
+        const studentUserId = Number(searchParams.get('openMessagesFor'))
+        const sessionId = Number(searchParams.get('sessionId'))
+        if (studentUserId && sessionId) setChatTarget({ studentUserId, sessionId })
+    }, [searchParams])
 
     useEffect(() => {
         getMyStudents().then(setRows).catch((e) => setError(msg(e))).finally(() => setLoading(false))
@@ -46,6 +54,8 @@ function MyProjectStudents() {
                     </table>
                 </div>
             )}
+        </div>
+            {chatTarget && <ProjectStudentChat sessionId={chatTarget.sessionId} studentUserId={chatTarget.studentUserId} onClose={() => setChatTarget(null)} />}
         </div>
     )
 }
