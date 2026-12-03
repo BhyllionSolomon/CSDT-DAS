@@ -155,7 +155,9 @@ export default function ProjectCoordinatorDashboard() {
         Promise.all([getAllSessions(), getCoordinatorAccess()])
             .then(([rows, allowed]) => {
                 setSessions(rows || [])
-                setAccess(allowed?.allowed === true)
+                setAccess(allowed?.allowed === true
+                    ? { allowed: true, departmentWide: allowed.departmentWide === true }
+                    : false)
                 const current = currentSessionOf(rows || [])
                 if (current) setSessionId(String(current.id))
                 else if (rows?.length) setSessionId(String(rows[0].id))
@@ -174,10 +176,12 @@ export default function ProjectCoordinatorDashboard() {
     }, [sessionId])
 
     useEffect(() => {
-        if (!sessionId || access !== true) return
+        if (!sessionId || access?.allowed !== true) return
         setData(null); setError('')
         getCoordinatorDashboard(Number(sessionId)).then(setData).catch(e => setError(errorOf(e)))
     }, [sessionId, access])
+
+    const departmentWide = access?.departmentWide === true
 
     const students = useMemo(() => (data?.students || []).filter(s =>
         !query.trim() || `${s.student} ${s.matric} ${s.supervisor} ${s.programme}`.toLowerCase().includes(query.trim().toLowerCase())
@@ -223,7 +227,7 @@ export default function ProjectCoordinatorDashboard() {
     return <div className="max-w-7xl space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
             <div><h2 className="text-2xl font-bold mb-1">Final-Year Project Coordinator Dashboard</h2>
-                <p className="theme-text-muted text-sm">Department-wide supervision monitoring, student progress, supervisor activity and follow-up.</p></div>
+                <p className="theme-text-muted text-sm">{departmentWide ? 'Department-wide supervision monitoring, student progress and follow-up.' : 'Your private supervision analytics, student progress and follow-up.'}</p></div>
             <label className="text-sm">Academic session
                 <select value={sessionId} onChange={e => setSessionId(e.target.value)} className={`${field} block mt-1 min-w-44`}>
                     {sessions.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -250,17 +254,17 @@ export default function ProjectCoordinatorDashboard() {
 
             <section className="card p-4">
                 <h3 className="font-semibold">Project management analytics</h3>
-                <p className="text-xs theme-text-muted mt-1 mb-3">Open only the analysis you need. Percentages are calculated against the selected session's department-wide totals.</p>
+                <p className="text-xs theme-text-muted mt-1 mb-3">Open only the analysis you need. {departmentWide ? "Percentages are calculated against the selected session's department-wide totals." : "These figures cover only the project students assigned to your supervision."}</p>
                 <div className="space-y-2">
                     <details className="border theme-border rounded-lg p-3">
-                        <summary className="font-semibold cursor-pointer">Interactive pie charts · department totals</summary>
+                        <summary className="font-semibold cursor-pointer">Interactive pie charts · {departmentWide ? 'department totals' : 'your supervision totals'}</summary>
                         <div className="grid md:grid-cols-2 gap-5 pt-4">
                             <div><h4 className="text-sm font-semibold mb-2">Meeting outcomes ({data.totalMeetings} total)</h4><Donut size={160} sub="meetings" data={[{label:'Attended',value:data.attendedMeetings},{label:'Missed',value:data.missedMeetings}]} /><p className="text-xs theme-text-muted mt-2">Hover over a segment to inspect its exact count.</p></div>
                             <div><h4 className="text-sm font-semibold mb-2">Project-stage completion ({data.possibleStages} total)</h4><Donut size={160} sub="stage records" data={[{label:'Approved',value:data.approvedStages},{label:'Pending / not approved',value:Math.max(0,data.possibleStages-data.approvedStages)}]} /></div>
-                            <div className="md:col-span-2"><h4 className="text-sm font-semibold mb-2">Each lecturer's share of all recorded meetings</h4><Donut size={190} sub="all lecturers" data={data.supervisors.filter(s=>s.meetings>0).map(s=>({label:s.supervisor,value:s.meetings}))}/><p className="text-xs theme-text-muted mt-2">The percentage beside each lecturer is their contribution to the department's total recorded meetings. Hover over each segment for the count and percentage.</p></div>
+                            {departmentWide && <div className="md:col-span-2"><h4 className="text-sm font-semibold mb-2">Each lecturer's share of all recorded meetings</h4><Donut size={190} sub="all lecturers" data={data.supervisors.filter(s=>s.meetings>0).map(s=>({label:s.supervisor,value:s.meetings}))}/><p className="text-xs theme-text-muted mt-2">The percentage beside each lecturer is their contribution to the department's total recorded meetings. Hover over each segment for the count and percentage.</p></div>}
                         </div>
                     </details>
-                    <details className="border theme-border rounded-lg p-3">
+                    {departmentWide && <details className="border theme-border rounded-lg p-3">
                         <summary className="font-semibold cursor-pointer">Interactive bar charts · lecturer comparison</summary>
                         <div className="space-y-5 pt-4">
                             <div><h4 className="text-sm font-semibold mb-2">Share of all recorded meetings</h4><HBars suffix="%" max={100} data={data.supervisors.map(s=>({label:s.supervisor,value:s.meetingSharePercent}))}/><p className="text-xs theme-text-muted mt-2">Each lecturer's percentage is their meetings divided by all meetings recorded in this session.</p></div>
@@ -268,19 +272,19 @@ export default function ProjectCoordinatorDashboard() {
                             <div><h4 className="text-sm font-semibold mb-2">Student attendance at recorded meetings</h4><HBars suffix="%" max={100} data={data.supervisors.filter(s=>s.meetings>0).map(s=>({label:s.supervisor,value:s.attendancePercent}))}/></div>
                             <div><h4 className="text-sm font-semibold mb-2">Approved project-stage progress</h4><HBars suffix="%" max={100} data={data.supervisors.map(s=>({label:s.supervisor,value:s.progressPercent}))}/></div>
                         </div>
-                    </details>
+                    </details>}
                     <details className="border theme-border rounded-lg p-3">
                         <summary className="font-semibold cursor-pointer">Interactive activity trend graph · month by month</summary>
                         <div className="pt-4"><TrendLine data={data.activityTrend || []} series={[{key:'meetings',label:'Meetings recorded',color:'#3b82f6'},{key:'attended',label:'Attended',color:'#16a34a'},{key:'missed',label:'Missed',color:'#ef4444'}]}/><p className="text-xs theme-text-muted mt-2">The trend uses the recorded meeting dates in the selected academic session. Hover over graph points to inspect monthly totals.</p></div>
                     </details>
-                    <details className="border theme-border rounded-lg p-3">
+                    {departmentWide && <details className="border theme-border rounded-lg p-3">
                         <summary className="font-semibold cursor-pointer">Lecturer performance register · totals and percentages</summary>
                         <div className="overflow-x-auto pt-3"><table className="w-full text-sm text-left"><thead className="theme-text-muted text-xs uppercase"><tr><th className="p-2">Lecturer</th><th className="p-2">Students</th><th className="p-2">Meetings</th><th className="p-2">Share of total</th><th className="p-2">Coverage</th><th className="p-2">Attendance</th><th className="p-2">Progress</th></tr></thead><tbody className="divide-y theme-border">{data.supervisors.map(s=><tr key={s.supervisorId}><td className="p-2 font-medium">{s.supervisor}</td><td className="p-2">{s.students}</td><td className="p-2">{s.meetings}</td><td className="p-2">{s.meetingSharePercent}%</td><td className="p-2">{s.meetingCoveragePercent}%</td><td className="p-2">{s.meetings ? s.attendancePercent+'%' : '—'}</td><td className="p-2">{s.progressPercent}%</td></tr>)}</tbody></table></div>
-                    </details>
-                    <details className="border theme-border rounded-lg p-3">
+                    </details>}
+                    {departmentWide && <details className="border theme-border rounded-lg p-3">
                         <summary className="font-semibold cursor-pointer">Zero activity and full coverage watchlist</summary>
                         <div className="grid md:grid-cols-2 gap-4 pt-3"><div><h4 className="text-sm font-semibold mb-2">0% meeting coverage</h4>{data.supervisors.filter(s=>s.students>0 && s.meetingCoveragePercent===0).map(s=><p key={s.supervisorId} className="text-sm py-1">{s.supervisor} · 0 of {s.students} students met</p>)}{!data.supervisors.some(s=>s.students>0 && s.meetingCoveragePercent===0)&&<p className="text-sm theme-text-muted">No assigned lecturer is currently at 0%.</p>}</div><div><h4 className="text-sm font-semibold mb-2">100% meeting coverage</h4>{data.supervisors.filter(s=>s.students>0 && s.meetingCoveragePercent===100).map(s=><p key={s.supervisorId} className="text-sm py-1">{s.supervisor} · all {s.students} students met</p>)}{!data.supervisors.some(s=>s.students>0 && s.meetingCoveragePercent===100)&&<p className="text-sm theme-text-muted">No lecturer has reached 100% coverage yet.</p>}</div></div>
-                    </details>
+                    </details>}
                     <details className="border theme-border rounded-lg p-3">
                         <summary className="font-semibold cursor-pointer">Prompt attention to student needs · measurement status</summary>
                         <p className="text-sm theme-text-muted pt-3">This measure is not yet reliably quantifiable: the current project records capture meetings and project stages, but do not record when a student first raises a request or when a supervisor responds. A response-time metric must not be guessed from meeting counts. The system needs a student support/request log with submitted time, first response time and resolution status before this chart can report a valid percentage.</p>
@@ -289,10 +293,10 @@ export default function ProjectCoordinatorDashboard() {
             </section>
 
             <details className="card overflow-hidden">
-                <summary className="p-4 cursor-pointer font-semibold">Supervisor performance comparison · Show / hide</summary>
+                <summary className="p-4 cursor-pointer font-semibold">{departmentWide ? 'Supervisor performance overview · Show / hide' : 'My supervision report · Show / hide'}</summary>
                 <div className="p-4 border-t theme-border">
-                    <h3 className="font-semibold">Supervisor performance comparison</h3>
-                    <p className="text-xs theme-text-muted mt-1">Compare recorded meetings, project progress, missed appointments and student engagement ratings. These are evidence-based indicators, not an automatic judgement of teaching quality.</p>
+                    <h3 className="font-semibold">{departmentWide ? 'Supervisor performance overview' : 'My supervision report'}</h3>
+                    <p className="text-xs theme-text-muted mt-1">{departmentWide ? 'Review recorded meetings, project progress, missed appointments and student engagement ratings. These are evidence-based indicators, not an automatic judgement of teaching quality.' : 'Review your recorded meetings, project progress, missed appointments and student engagement ratings for this session.'}</p>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
@@ -316,11 +320,11 @@ export default function ProjectCoordinatorDashboard() {
             </details>
 
             <details className="card overflow-hidden">
-                <summary className="p-4 cursor-pointer font-semibold">Student activity and individual performance · Show / hide</summary>
+                <summary className="p-4 cursor-pointer font-semibold">{departmentWide ? 'Student activity and individual performance · Show / hide' : 'My project students · Show / hide'}</summary>
                 <div className="p-4 border-t theme-border flex flex-wrap items-center justify-between gap-3">
-                    <div><h3 className="font-semibold">Student activity and individual performance</h3>
+                    <div><h3 className="font-semibold">{departmentWide ? 'Student activity and individual performance' : 'My project students and their progress'}</h3>
                         <p className="text-xs theme-text-muted mt-1">Open a student's record to inspect meetings and progress or rate diligence, communication, initiative and professional conduct. Use Follow up to ask a supervisor to update a missing meeting or no-show record.</p></div>
-                    <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search student, matric or supervisor" className={field + ' w-full sm:w-72'} />
+                    <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search student or matric number" className={field + ' w-full sm:w-72'} />
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
