@@ -29,8 +29,21 @@ public class ProjectStudentMessagingService {
     public record SendRequest(Long sessionId, Long studentUserId, String content) {}
     public record MessageDto(Long id, Long senderId, String sender, Long recipientId, String content,
             String createdAt, String readAt, boolean mine) {}
+    public record MessageNotification(Long id, Long sessionId, Long senderId, Long studentUserId, String sender, String recipient, String content, String createdAt) {}
     public record ThreadView(Long sessionId, Long studentUserId, String student, Long supervisorId,
             String supervisor, List<MessageDto> messages) {}
+
+    @Transactional(readOnly = true)
+    public List<MessageNotification> unreadMessages(String username) {
+        User actor = user(username);
+        return messages.findByRecipient_IdAndReadAtIsNullOrderByCreatedAtDesc(actor.getId()).stream()
+                .limit(20)
+                .map(m -> new MessageNotification(m.getId(), m.getAcademicSession().getId(),
+                        m.getSender().getId(), m.getSupervision().getStudent().getId(),
+                        m.getSender().getFullName(), actor.getFullName(), m.getContent(),
+                        m.getCreatedAt() == null ? null : m.getCreatedAt().toString()))
+                .toList();
+    }
 
     public ThreadView studentThread(String username, Long sessionId) {
         User actor = user(username);
