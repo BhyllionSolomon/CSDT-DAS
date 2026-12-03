@@ -59,7 +59,7 @@ public class ProjectCoordinatorService {
     public record CoordinatorRatingView(Integer diligence, Integer communication, Integer initiative, Integer conduct, Double average, String comment, String updatedAt) {}
     public record MessageRequest(Long sessionId, Long supervisorId, String content) {}
     public record MessageNotification(Long id, Long sessionId, Long supervisorId, String supervisor,
-            String sender, String recipient, String content, String createdAt) {}
+            String sender, String recipient, String content, String createdAt, boolean unread) {}
     public record MessageDto(Long id, Long senderId, String sender, Long recipientId,
             String content, String createdAt, String readAt, boolean mine) {}
     public record ConversationView(Long sessionId, Long supervisorId, String supervisor,
@@ -255,13 +255,23 @@ public class ProjectCoordinatorService {
     @Transactional(readOnly = true)
     public List<MessageNotification> unreadMessages(String username) {
         User actor = user(username);
-        return messages.findByRecipient_IdAndReadAtIsNullOrderByCreatedAtDesc(actor.getId()).stream()
-                .limit(20)
-                .map(m -> new MessageNotification(m.getId(), m.getAcademicSession().getId(),
-                        m.getSupervisor().getId(), m.getSupervisor().getFullName(),
-                        m.getSender().getFullName(), actor.getFullName(), m.getContent(),
-                        m.getCreatedAt() == null ? null : m.getCreatedAt().toString()))
-                .toList();
+        List<MessageNotification> pending = new ArrayList<>();
+        Set<String> checkedThreads = new HashSet<>();
+        for (ProjectCoordinatorMessage message : messages.findByRecipient_IdOrderByCreatedAtDesc(actor.getId())) {
+            Long sessionId = message.getAcademicSession().getId();
+            Long supervisorId = message.getSupervisor().getId();
+            if (!checkedThreads.add(sessionId + ":" + supervisorId)) continue;
+            ProjectCoordinatorMessage latest = messages.findFirstByAcademicSessionIdAndSupervisorIdOrderByIdDesc(
+                    sessionId, supervisorId);
+            if (latest == null || latest.getSender().getId().equals(actor.getId())) continue;
+            pending.add(new MessageNotification(message.getId(), sessionId, supervisorId,
+                    message.getSupervisor().getFullName(), message.getSender().getFullName(),
+                    actor.getFullName(), message.getContent(),
+                    message.getCreatedAt() == null ? null : message.getCreatedAt().toString(),
+                    message.getReadAt() == null));
+            if (pending.size() == 20) break;
+        }
+        return pending;
     }
 
     public ConversationView conversation(String username, Long sessionId, Long supervisorId) {
