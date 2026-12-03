@@ -48,6 +48,11 @@ public final class ProjectDTOs {
             String status, String sessionName, LocalDateTime assignedAt
     ) {}
 
+    public record UnassignedStudentRow(
+            Long studentId, String matricNumber, String fullName, String programme,
+            String sessionName, Integer levelNumber
+    ) {}
+
     public record MyAssignment(
             boolean assigned, String supervisorName, String designation, String status,
             String sessionName, LocalDateTime assignedAt, String supervisorEmail, String supervisorPhone
