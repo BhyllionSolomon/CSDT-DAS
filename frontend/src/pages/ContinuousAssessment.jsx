@@ -79,8 +79,10 @@ function ContinuousAssessment() {
             'Ability to illustrate',
             'Evidence of personal development',
         ]
+        const existingTitles = new Set(presentationItems.map(item => item.title))
+        const missingCriteria = criteria.filter(criterion => !existingTitles.has(`Class Presentation — ${criterion}`))
         act(async () => {
-            for (const criterion of criteria) {
+            for (const criterion of missingCriteria) {
                 await createCaItem({
                     courseId: Number(courseId), sessionId: Number(sel.sessionId), semester: sel.semester,
                     category: 'PRESENTATION', title: `Class Presentation — ${criterion}`,
@@ -88,7 +90,7 @@ function ContinuousAssessment() {
                     dueAt: null,
                 })
             }
-        }, 'Presentation marking sheet prepared. You can now grade students directly in class.')
+        }, 'Presentation marking sheet is complete. You can now grade students directly in class.')
     }
 
     const presentationItems = sheet?.items.filter(i => i.category === 'PRESENTATION' && i.title?.startsWith('Class Presentation —')) || []
@@ -238,9 +240,9 @@ function ContinuousAssessment() {
                 <div className="card p-4 mb-5">
                     <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                         <div><b>Class Presentation</b><p className="text-xs theme-text-muted">Prepare the lecturer's five-criterion marking sheet. This does not post an activity or request anything from students.</p></div>
-                        <button type="button" onClick={createClassPresentation} disabled={busy || sheet.items.some(i => i.title?.startsWith('Class Presentation —'))}
+                        <button type="button" onClick={createClassPresentation} disabled={busy || presentationItems.length === 5}
                             className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">
-                            {sheet.items.some(i => i.title?.startsWith('Class Presentation —')) ? 'Presentation rubric already created' : 'Prepare marking sheet (10 marks)'}
+                            {presentationItems.length === 5 ? 'Marking sheet ready' : presentationItems.length > 0 ? 'Complete marking sheet' : 'Prepare marking sheet (10 marks)'}
                         </button>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs theme-text-muted mb-4">
