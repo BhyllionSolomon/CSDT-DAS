@@ -212,6 +212,22 @@ public class CourseAllocationService {
         return AllocationDTOs.Entry.from(allocationRepository.save(row));
     }
 
+    /** Releases only the signed-in lecturer's claim and preserves the open course slot. */
+    public void releaseMyClaim(String username, Long allocationId) {
+        User user = getUser(username);
+        CourseAllocation row = allocationRepository.findByIdWithDetails(allocationId)
+                .orElseThrow(() -> new IllegalArgumentException("Course allocation not found."));
+        if (row.getLecturer() == null || !row.getLecturer().getId().equals(user.getId())) {
+            throw new IllegalArgumentException("You can release only a course claimed under your own account.");
+        }
+        row.setLecturer(null);
+        row.setLecturerName(null);
+        row.setPhoneNumber(null);
+        row.setClaimedAt(null);
+        row.setSource("RELEASED");
+        allocationRepository.save(row);
+    }
+
     public void remove(Long id) {
         allocationRepository.deleteById(id);
     }
