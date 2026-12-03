@@ -57,6 +57,16 @@ public class ProjectSupervisionController {
         return service.searchAssignments(name(a), q);
     }
 
+    @GetMapping("/projects/unassigned-students")
+    public List<ProjectDTOs.UnassignedStudentRow> searchUnassignedStudents(@RequestParam Long sessionId, @RequestParam String q, Authentication a) {
+        return service.searchUnassignedStudents(name(a), sessionId, q);
+    }
+
+    @PostMapping("/projects/unassigned-students/assign")
+    public ProjectDTOs.Message assignUnassignedStudent(@RequestBody Map<String, Long> body, Authentication a) {
+        return service.assignUnassignedStudent(name(a), body == null ? null : body.get("sessionId"), body == null ? null : body.get("studentId"), body == null ? null : body.get("supervisorId"));
+    }
+
     @PostMapping("/projects/drafts")
     public ProjectDTOs.DraftView createDraft(@RequestParam(required = false) Long sessionId, Authentication a) {
         return service.createDraft(name(a), sessionId);
