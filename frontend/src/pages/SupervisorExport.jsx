@@ -9,7 +9,7 @@ const msg = (err) => err.response?.data?.message || err.message
 
 function SupervisorExport() {
     const { user } = useAuth()
-    const canViewCgpa = ['ADMIN', 'HOD', 'LEVEL_ADVISER'].includes(String(user?.role || '').toUpperCase())
+    const canViewCgpa = ['HOD', 'LEVEL_ADVISER'].includes(String(user?.role || '').toUpperCase())
     const [sessions, setSessions] = useState([])
     const [sessionId, setSessionId] = useState('')
     const [data, setData] = useState(null)
