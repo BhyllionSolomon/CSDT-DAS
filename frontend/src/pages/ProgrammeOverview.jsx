@@ -117,8 +117,16 @@ function ProgrammeOverview() {
             <span className="text-sm text-text-muted">
               {filteredStudents.length} student(s) in this programme/level
             </span>
+                        {level === '400' && (
+                            <Link
+                                to={`/students?programmeId=${encodeURIComponent(programmeId)}&levelCode=400`}
+                                className="rounded-md bg-green-700 text-white px-4 py-2 text-sm font-semibold hover:bg-green-800"
+                            >
+                                + Add 400 Level Student
+                            </Link>
+                        )}
                         <button
-                            onClick={handleCheckStanding}
+                            onClick={handleCheckStanding
                             disabled={checking || filteredStudents.length === 0}
                             className="bg-blue-600 text-white rounded-md px-4 py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
                         >
