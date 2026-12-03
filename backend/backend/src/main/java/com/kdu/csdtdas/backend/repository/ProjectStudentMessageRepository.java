@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface ProjectStudentMessageRepository extends JpaRepository<ProjectStudentMessage, Long> {
     List<ProjectStudentMessage> findBySupervision_IdOrderByCreatedAtAsc(Long supervisionId);
+    List<ProjectStudentMessage> findByRecipient_IdAndReadAtIsNullOrderByCreatedAtDesc(Long recipientId);
 }
