@@ -33,7 +33,7 @@ function ProgrammeOverview() {
     }, [])
 
     const filteredStudents = students.filter(
-        (s) => String(s.programmeId) === String(programmeId) && s.levelCode === level
+        (s) => String(s.programmeId) === String(programmeId) && String(s.levelCode).replace(/\D/g, '') === level
     )
 
     async function handleCheckStanding() {
@@ -114,9 +114,9 @@ function ProgrammeOverview() {
                     </div>
 
                     <div className="bg-surface rounded-lg shadow p-4 mb-6 flex justify-between items-center">
-            <span className="text-sm text-text-muted">
-              {filteredStudents.length} student(s) in this programme/level
-            </span>
+                        <span className="text-sm text-text-muted">
+                            {filteredStudents.length} student(s) in this programme/level
+                        </span>
                         {level === '400' && (
                             <Link
                                 to={`/students?programmeId=${encodeURIComponent(programmeId)}&levelCode=400`}
@@ -126,7 +126,7 @@ function ProgrammeOverview() {
                             </Link>
                         )}
                         <button
-                            onClick={handleCheckStanding
+                            onClick={handleCheckStanding}
                             disabled={checking || filteredStudents.length === 0}
                             className="bg-blue-600 text-white rounded-md px-4 py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
                         >
