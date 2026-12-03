@@ -303,7 +303,7 @@ function Layout() {
                 <div className="no-print fixed top-3 right-4 z-[65]">
                     <button
                         type="button"
-                        onClick={() => navigate('/project-coordinator')}
+                        onClick={() => navigate('/project-coordinator?view=messages')}
                         aria-label={unreadMessageCount ? `Inbox, ${unreadMessageCount} unread messages` : 'Open inbox'}
                         title="Open project message inbox"
                         className="relative flex items-center gap-2 rounded-full border theme-border bg-white dark:bg-slate-900 px-3 py-2 shadow-lg hover:shadow-xl transition-shadow"
@@ -326,7 +326,7 @@ function Layout() {
                         </div>
                         <div className="max-h-64 overflow-y-auto divide-y divide-amber-200">
                             {messageAlerts.map(message => (
-                                <button key={message.id} onClick={() => navigate('/project-coordinator')} className="w-full text-left px-4 py-3 hover:bg-amber-100">
+                                <button key={message.id} onClick={() => navigate('/project-coordinator?view=messages')} className="w-full text-left px-4 py-3 hover:bg-amber-100">
                                     <p className="text-xs font-semibold">From: {message.sender} <span className="font-normal">· To: {message.recipient}</span></p>
                                     <p className="text-sm mt-1 line-clamp-2">{message.content}</p>
                                     <p className="text-[11px] mt-1 opacity-70">Project supervisor: {message.supervisor} · Open conversation to reply</p>
