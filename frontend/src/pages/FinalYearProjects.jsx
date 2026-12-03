@@ -23,6 +23,8 @@ export default function FinalYearProjects() {
     const [searchedAssignments, setSearchedAssignments] = useState([])
     const [assignmentSupervisor, setAssignmentSupervisor] = useState({})
     const [assignmentSearch, setAssignmentSearch] = useState('')
+    const [boardReassignItemId, setBoardReassignItemId] = useState(null)
+    const [boardSupervisorId, setBoardSupervisorId] = useState('')
     const [draft, setDraft] = useState(null)
     const [unassignedSearch, setUnassignedSearch] = useState('')
     const [showSettings, setShowSettings] = useState(false)
@@ -114,6 +116,25 @@ export default function FinalYearProjects() {
         if (!nextSupervisorId) return
         const result = await run(() => reassignAssignment(row.id, nextSupervisorId), `Reassigned ${row.fullName} successfully.`)
         if (result !== null) await refresh()
+    }
+
+    async function reassignBoardStudent(item) {
+        const nextSupervisorId = Number(boardSupervisorId)
+        if (!nextSupervisorId) return
+        const result = await run(async () => {
+            const matches = await searchAssignments(item.matricNumber)
+            const assignment = (Array.isArray(matches) ? matches : []).find(row =>
+                String(row.matricNumber).toUpperCase() === String(item.matricNumber).toUpperCase()
+            )
+            if (!assignment) throw new Error(`No published supervision record was found for ${item.fullName} (${item.matricNumber}).`)
+            if (Number(assignment.supervisorId) === nextSupervisorId) throw new Error('Select a different supervisor.')
+            await reassignAssignment(assignment.id, nextSupervisorId)
+        }, `Reassigned ${item.fullName} successfully.`)
+        if (result !== null) {
+            setBoardReassignItemId(null)
+            setBoardSupervisorId('')
+            await refresh()
+        }
     }
 
     async function generate() {
@@ -308,6 +329,26 @@ export default function FinalYearProjects() {
                                                                 <td className="p-3">
                                                                     <div className="font-medium">{item.fullName}</div>
                                                                     <div className="text-xs theme-text-muted">{item.programme}</div>
+                                                                    {draft.status === 'PUBLISHED' && isHod && (
+                                                                        <div className="mt-2">
+                                                                            {boardReassignItemId === item.itemId ? (
+                                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                                    <select value={boardSupervisorId} onChange={e => setBoardSupervisorId(e.target.value)}
+                                                                                        className="border theme-border rounded-lg px-2 py-1.5 text-xs">
+                                                                                        <option value="">Select supervisor</option>
+                                                                                        {supervisors.map(s => <option key={s.userId} value={s.userId}>{s.fullName}</option>)}
+                                                                                    </select>
+                                                                                    <button onClick={() => reassignBoardStudent(item)} disabled={busy || !boardSupervisorId}
+                                                                                        className="accent-gradient text-white rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Confirm</button>
+                                                                                    <button onClick={() => { setBoardReassignItemId(null); setBoardSupervisorId('') }}
+                                                                                        className="border theme-border rounded-lg px-3 py-1.5 text-xs">Cancel</button>
+                                                                                </div>
+                                                                            ) : (
+                                                                                <button onClick={() => { setBoardReassignItemId(item.itemId); setBoardSupervisorId(String(item.supervisorId)) }}
+                                                                                    disabled={busy} className="text-xs font-semibold underline" style={{ color: 'var(--accent)' }}>Reassign</button>
+                                                                            )}
+                                                                        </div>
+                                                                    )}
                                                                 </td>
                                                                 <td className="p-3 whitespace-nowrap">{item.matricNumber}</td>
                                                                 <td className="p-3">
