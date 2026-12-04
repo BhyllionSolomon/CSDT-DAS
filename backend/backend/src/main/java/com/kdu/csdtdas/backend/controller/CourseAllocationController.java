@@ -3,6 +3,9 @@ package com.kdu.csdtdas.backend.controller;
 import com.kdu.csdtdas.backend.dto.AllocationDTOs;
 import com.kdu.csdtdas.backend.service.AllocationDocumentService;
 import com.kdu.csdtdas.backend.service.CourseAllocationService;
+import com.kdu.csdtdas.backend.service.UserService;
+import com.kdu.csdtdas.backend.entity.User;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -17,13 +20,16 @@ public class CourseAllocationController {
 
     private final CourseAllocationService allocationService;
     private final AllocationDocumentService documentService;
+    private final UserService userService;
 
     public CourseAllocationController(
             CourseAllocationService allocationService,
-            AllocationDocumentService documentService
+            AllocationDocumentService documentService,
+            UserService userService
     ) {
         this.allocationService = allocationService;
         this.documentService = documentService;
+        this.userService = userService;
     }
 
     @GetMapping
@@ -39,7 +45,14 @@ public class CourseAllocationController {
     }
 
     @GetMapping("/lecturer/{lecturerId}")
-    public List<AllocationDTOs.Entry> getForLecturer(@PathVariable Long lecturerId) {
+    public List<AllocationDTOs.Entry> getForLecturer(
+            @PathVariable Long lecturerId, Authentication authentication
+    ) {
+        User actor = userService.getByUsername(username(authentication));
+        if (!actor.getRoles().contains("HOD") && !actor.getRoles().contains("ADMIN")
+                && !actor.getId().equals(lecturerId)) {
+            throw new AccessDeniedException("You may view only your own course allocations.");
+        }
         return allocationService.getAllForLecturer(lecturerId);
     }
 
