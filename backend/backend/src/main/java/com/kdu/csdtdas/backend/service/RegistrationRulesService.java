@@ -330,7 +330,7 @@ public class RegistrationRulesService {
                     boolean wrongDepartment = course.getDepartment() == null
                             || !course.getDepartment().getId().equals(student.getDepartment().getId());
                     boolean wrongLevel = course.getLevel() == null
-                            || !course.getLevel().getLevelNumber().equals(student.getLevel().getLevelNumber());
+                            || !student.getLevel().getLevelNumber().equals(course.getLevel().getLevelNumber());
                     boolean wrongSemester = course.getSemester() == null
                             || !course.getSemester().equalsIgnoreCase(semester);
                     if (wrongDepartment || wrongLevel || wrongSemester) {
