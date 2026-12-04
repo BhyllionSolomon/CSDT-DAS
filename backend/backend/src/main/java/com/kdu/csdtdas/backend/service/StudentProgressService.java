@@ -143,9 +143,9 @@ public class StudentProgressService {
 
     /** A student sees only their own progress; the H.O.D any student's; a Level Adviser students in their own programme. */
     private void authorize(User user, Student student) {
-        String role = String.valueOf(user.getRole()).toUpperCase();
+        Set<String> roles = user.getRoles();
 
-        if (role.equals("STUDENT")) {
+        if (roles.contains("STUDENT")) {
             if (user.getStudent() == null || !user.getStudent().getId().equals(student.getId())) {
                 throw bad("You can only see your own progress.");
             }
