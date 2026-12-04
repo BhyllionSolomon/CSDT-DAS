@@ -137,7 +137,7 @@ public class StudentSignupService {
         // Codes issued by a project supervisor remain valid only while that supervisor
         // is still the student's allocated supervisor for the current project session.
         User issuer = code == null ? null : userRepository.findByUsername(code.getIssuedBy()).orElse(null);
-        if (code != null && issuer != null && issuer.getRoles().stream().anyMatch(Set.of("LECTURER", "ADJUNCT")::contains)) {
+        if (!fullApplicationSignup && code != null && issuer != null && issuer.getRoles().stream().anyMatch(Set.of("LECTURER", "ADJUNCT")::contains)) {
             com.kdu.csdtdas.backend.entity.AcademicSession current = clearanceService.currentSession();
             boolean stillAllocated = current != null && supervisionRepository.findForSession(current.getId()).stream()
                     .anyMatch(p -> p.getStudent().getId().equals(student.getId())
