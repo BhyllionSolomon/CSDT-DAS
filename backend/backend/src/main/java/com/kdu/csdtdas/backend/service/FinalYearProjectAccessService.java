@@ -159,6 +159,15 @@ public class FinalYearProjectAccessService {
     }
 
     @Transactional(readOnly=true)
+    public boolean fypModuleActivated(String username) {
+        User user = userRepo.findByUsername(username).orElse(null);
+        if (user == null || user.getStudent() == null) return false;
+        return activationCodeRepo.findByStudentId(user.getStudent().getId())
+                .map(code -> code.getUsedAt() != null || code.getFypModuleUsedAt() != null)
+                .orElse(false);
+    }
+
+    @Transactional(readOnly=true)
     public boolean paymentCleared(String username) {
         User u=userRepo.findByUsername(username).orElse(null);
         if(u==null||u.getStudent()==null)return false;
