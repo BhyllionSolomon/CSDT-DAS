@@ -1,5 +1,7 @@
 package com.kdu.csdtdas.backend.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kdu.csdtdas.backend.dto.CourseResultDTO;
 import com.kdu.csdtdas.backend.dto.SemesterResultDTO;
 import com.kdu.csdtdas.backend.entity.AcademicSession;
@@ -10,6 +12,7 @@ import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.AcademicSessionRepository;
 import com.kdu.csdtdas.backend.repository.CourseRegistrationRepository;
+import com.kdu.csdtdas.backend.repository.CourseCatalogueImportRepository;
 import com.kdu.csdtdas.backend.repository.CourseRepository;
 import com.kdu.csdtdas.backend.repository.RegistrationClearanceRepository;
 import com.kdu.csdtdas.backend.repository.DirectEntryProfileRepository;
@@ -48,6 +51,8 @@ public class RegistrationRulesService {
 
     private final StudentRepository studentRepository;
     private final CourseRepository courseRepository;
+    private final CourseCatalogueImportRepository catalogueImportRepository;
+    private final ObjectMapper objectMapper;
     private final AcademicSessionRepository sessionRepository;
     private final CourseRegistrationRepository registrationRepository;
     private final DirectEntryProfileRepository directRepository;
@@ -61,6 +66,8 @@ public class RegistrationRulesService {
     public RegistrationRulesService(
             StudentRepository studentRepository,
             CourseRepository courseRepository,
+            CourseCatalogueImportRepository catalogueImportRepository,
+            ObjectMapper objectMapper,
             AcademicSessionRepository sessionRepository,
             CourseRegistrationRepository registrationRepository,
             DirectEntryProfileRepository directRepository,
@@ -73,6 +80,8 @@ public class RegistrationRulesService {
     ) {
         this.studentRepository = studentRepository;
         this.courseRepository = courseRepository;
+        this.catalogueImportRepository = catalogueImportRepository;
+        this.objectMapper = objectMapper;
         this.sessionRepository = sessionRepository;
         this.registrationRepository = registrationRepository;
         this.directRepository = directRepository;
@@ -85,7 +94,6 @@ public class RegistrationRulesService {
     }
 
     /** A student sees only their own options; the H.O.D, admin and level advisers can see any student's. */
-    @Transactional(readOnly = true)
     public Options optionsFor(String username, Long studentId, Long sessionId, String semester) {
         User user = userRepository.findByUsername(username).orElseThrow(() -> bad("User not found."));
         Set<String> roles = user.getRoles();
@@ -117,11 +125,12 @@ public class RegistrationRulesService {
         return options(studentId, sessionId, semester);
     }
 
-    @Transactional(readOnly = true)
     public Options options(Long studentId, Long sessionId, String semester) {
         Student s = studentRepository.findById(studentId).orElseThrow(() -> bad("Student not found."));
         AcademicSession session = sessionRepository.findById(sessionId).orElseThrow(() -> bad("Academic session not found."));
         String sem = clean(semester);
+
+        syncConfirmedCatalogue(s, session, sem);
 
         boolean invoiceActivated = clearanceRepository.findByStudentIdAndAcademicSessionId(studentId, sessionId)
                 .map(c -> "APPROVED".equalsIgnoreCase(c.getStatus())).orElse(false);
@@ -284,6 +293,68 @@ public class RegistrationRulesService {
                 student.getLevel().getLevelNumber(),
                 semester
         );
+    }
+
+    /**
+     * The confirmed departmental catalogue is the source of truth for the active
+     * session. Older catalogue imports were stored as JSON only, so reconcile the
+     * selected student's programme/level rows into the registration course tables
+     * before building the options. This operation is idempotent and preserves
+     * existing course IDs and inactive flags.
+     */
+    private void syncConfirmedCatalogue(Student student, AcademicSession session, String semester) {
+        List<CourseCatalogueImportRepository.CatalogueView> imports =
+                catalogueImportRepository.findConfirmedCatalogueForSessionSemester(session.getName(), semester);
+        if (imports.isEmpty()) return;
+
+        try {
+            List<Map<String, Object>> rows = objectMapper.readValue(
+                    imports.get(0).getRowsJson(), new TypeReference<List<Map<String, Object>>>() {});
+            List<Course> changed = new java.util.ArrayList<>();
+            for (Map<String, Object> row : rows) {
+                String programmeCode = String.valueOf(row.getOrDefault("programme", "")).trim();
+                String levelText = String.valueOf(row.getOrDefault("level", "")).trim();
+                if (!student.getProgramme().getCode().equalsIgnoreCase(programmeCode)
+                        || !String.valueOf(student.getLevel().getLevelNumber()).equals(levelText)) continue;
+
+                String code = String.valueOf(row.getOrDefault("courseCode", "")).trim().toUpperCase();
+                String title = String.valueOf(row.getOrDefault("courseTitle", "")).trim();
+                String status = String.valueOf(row.getOrDefault("status", "C")).trim().toUpperCase();
+                int units = Integer.parseInt(String.valueOf(row.get("creditUnits")));
+                if (code.isBlank() || title.isBlank() || units < 1 || !Set.of("C", "R", "E").contains(status)) {
+                    throw bad("The confirmed catalogue contains an invalid row for " + programmeCode + " " + levelText + " level.");
+                }
+
+                Course course = courseRepository.findByCode(code).orElseGet(Course::new);
+                if (course.getId() != null) {
+                    boolean wrongDepartment = course.getDepartment() == null
+                            || !course.getDepartment().getId().equals(student.getDepartment().getId());
+                    boolean wrongLevel = course.getLevel() == null
+                            || !course.getLevel().getLevelNumber().equals(student.getLevel().getLevelNumber());
+                    boolean wrongSemester = course.getSemester() == null
+                            || !course.getSemester().equalsIgnoreCase(semester);
+                    if (wrongDepartment || wrongLevel || wrongSemester) {
+                        throw bad("Catalogue course " + code + " conflicts with an existing course record. The record was not overwritten.");
+                    }
+                } else {
+                    course.setCode(code);
+                    course.setDepartment(student.getDepartment());
+                    course.setLevel(student.getLevel());
+                    course.setSemester(semester);
+                    course.setActive(true);
+                }
+                course.setTitle(title);
+                course.setCreditUnit(units);
+                course.setStatus(status);
+                course.getProgrammes().add(student.getProgramme());
+                changed.add(course);
+            }
+            if (!changed.isEmpty()) courseRepository.saveAll(changed);
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            throw bad("The confirmed course catalogue could not be synchronised with registration: " + e.getMessage());
+        }
     }
 
     private Set<String> passedCodes(Long studentId) {
