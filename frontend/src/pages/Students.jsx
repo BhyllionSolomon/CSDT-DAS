@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { getAllStudents, createStudent } from '../services/studentService'
+import { getAllStudents, createStudent, unlinkStudentAccount } from '../services/studentService'
 import { getAllSessions } from '../services/sessionService'
 import { getAllProgrammes } from '../services/programmeService'
 import api from '../services/api'
@@ -32,6 +32,9 @@ function Students() {
     const [form, setForm] = useState(EMPTY_FORM)
     const [error, setError] = useState('')
     const [success, setSuccess] = useState('')
+    const [studentToUnlink, setStudentToUnlink] = useState(null)
+    const [unlinkingId, setUnlinkingId] = useState(null)
+    const isAdmin = user?.role === 'ADMIN' || user?.roles?.includes('ADMIN')
 
     useEffect(() => {
         getAllStudents()
@@ -148,7 +151,7 @@ function Students() {
             {success && <div role="status" className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{success}</div>}
             {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
-            {user?.role === 'ADMIN' && <AdminStudentTestData />}
+            {isAdmin && <AdminStudentTestData />}\n\n            {studentToUnlink && (\n                <div role="dialog" aria-modal="true" aria-labelledby="unlink-title" className="rounded-xl border border-amber-300 bg-amber-50 p-4">\n                    <h3 id="unlink-title" className="font-semibold text-amber-950">Release student login?</h3>\n                    <p className="mt-2 text-sm text-amber-900">This disables the old login and releases its email so the student can register again. The official student record, course records and FYP meetings, messages and journals will remain unchanged.</p>\n                    <p className="mt-2 text-sm font-semibold text-slate-800">{studentToUnlink.fullName} · {studentToUnlink.matricNumber}</p>\n                    <div className="mt-3 flex flex-wrap gap-2">\n                        <button type="button" disabled={unlinkingId !== null} onClick={handleUnlinkAccount} className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800 disabled:opacity-60">{unlinkingId === studentToUnlink.id ? 'Releasing login…' : 'Confirm unlink'}</button>\n                        <button type="button" disabled={unlinkingId !== null} onClick={() => setStudentToUnlink(null)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700">Cancel</button>\n                    </div>\n                </div>\n            )}
 
             {showForm && canAddStudents && (
                 <form onSubmit={handleCreateStudent} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -226,7 +229,7 @@ function Students() {
                                     <th className="px-4 py-3">Department</th>
                                     <th className="px-4 py-3">Programme</th>
                                     <th className="px-4 py-3">Level</th>
-                                    <th className="px-4 py-3">Status</th>
+                                    <th className="px-4 py-3">Status</th>\n                                    {isAdmin && <th className="px-4 py-3">Account</th>}
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
