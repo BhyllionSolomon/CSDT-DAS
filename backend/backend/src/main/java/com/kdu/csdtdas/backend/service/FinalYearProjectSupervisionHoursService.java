@@ -38,7 +38,7 @@ public class FinalYearProjectSupervisionHoursService {
  }
  @Transactional(readOnly=true)
  public Map<String,Object> dashboard(String username){
-  User actor=user(username);boolean all=Set.of("HOD","ADMIN").contains(actor.getRole().toUpperCase(Locale.ROOT));
+  User actor=user(username);boolean all=actor.getRoles().contains("HOD") || actor.getRoles().contains("ADMIN");
   AcademicSession current=clearanceService.currentSession();
   List<ProjectSupervision> assigned=current==null?List.of():supervisions.findForSession(current.getId()).stream()
     .filter(p->all||p.getSupervisor().getId().equals(actor.getId())).toList();
@@ -73,7 +73,7 @@ public class FinalYearProjectSupervisionHoursService {
   return activityView(a);
  }
  private User user(String name){return users.findByUsername(name).orElseThrow(()->new IllegalArgumentException("User not found."));}
- private void requireHod(User u){if(!Set.of("HOD","ADMIN").contains(u.getRole().toUpperCase(Locale.ROOT)))throw new SecurityException("Only the HOD or Admin can verify supervision hours.");}
+ private void requireHod(User u){if(!u.getRoles().contains("HOD") && !u.getRoles().contains("ADMIN"))throw new SecurityException("Only the HOD or Admin can verify supervision hours.");}
  private Map<String,Object> activityView(FinalYearProjectSupervisionActivity a){
   Map<String,Object> row=new LinkedHashMap<>();
   row.put("id",a.getId());row.put("studentId",a.getSupervision().getStudent().getId());
