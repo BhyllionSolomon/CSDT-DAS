@@ -19,6 +19,11 @@ const RELATED_SYSTEMS = [
 ]
 
 // Four shortcuts for the bottom bar on phones.
+const FYP_STUDENT_PATHS = new Set([
+    '/my-project', '/my-project-supervisor', '/project-peer-messages',
+    '/final-year-project-registration', '/final-year-project-journal', '/project-survey',
+])
+
 const QUICK = {
     STUDENT: [['/', 'Home', Home], ['/timetable', 'Timetable', CalendarDays], ['/my-attendance', 'Attendance', UserCheck], ['/my-progress', 'Progress', LineChart]],
     LECTURER: [['/', 'Home', Home], ['/timetable', 'Timetable', CalendarDays], ['/attendance', 'Attendance', UserCheck], ['/my-feedback', 'Feedback', MessageSquare]],
@@ -144,11 +149,14 @@ function Layout() {
     const quickRole = ['ADMIN', 'HOD', 'LECTURER', 'ADJUNCT', 'LEVEL_ADVISER', 'LAB_OFFICER', 'TECHNICAL_STAFF'].find(role => assignedRoles.includes(role)) || user?.role
     const projectOnly = user?.role === 'STUDENT' && finalYearProjectAccess?.accessMode === 'PROJECT_ONLY'
     const registrationOnly = user?.role === 'STUDENT' && finalYearProjectAccess?.accessMode === 'REGISTRATION_ONLY'
+    const fullNoFyp = user?.role === 'STUDENT' && finalYearProjectAccess?.accessMode === 'FULL_NO_FYP'
     const quick = projectOnly
-        ? [['/my-project', 'Project', Home], ['/my-project-supervisor', 'Supervisor', UserCheck], ['/final-year-project-journal', 'Journal', FileSpreadsheet], ['/project-survey', 'Integrity', ClipboardCheck]]
+        ? [['/student-activation', 'Activation', ClipboardCheck], ['/my-project', 'Project', Home], ['/my-project-supervisor', 'Supervisor', UserCheck], ['/final-year-project-journal', 'Journal', FileSpreadsheet], ['/project-survey', 'Integrity', ClipboardCheck]]
         : registrationOnly
-            ? [['/final-year-project-registration', 'Status', ClipboardCheck]]
-            : QUICK[quickRole] || [['/', 'Home', Home]]
+            ? [['/student-activation', 'Activation', ClipboardCheck]]
+            : fullNoFyp
+                ? [['/', 'Home', Home], ['/student-activation', 'FYP Access', ClipboardCheck], ['/timetable', 'Timetable', CalendarDays], ['/my-attendance', 'Attendance', UserCheck]]
+                : QUICK[quickRole] || [['/', 'Home', Home]]
 
     useEffect(() => { setDrawer(false) }, [location.pathname])
 
@@ -258,12 +266,20 @@ function Layout() {
         const refreshProjectAccess = () => api.get('/final-year-project/access/mine')
             .then(({ data }) => setFinalYearProjectAccess(data))
             .catch(() => setFinalYearProjectAccess(null))
+        const refreshClearance = () => getMyClearance().then(setClearance).catch(() => setClearance(null))
         window.addEventListener('final-year-project-access-updated', refreshProjectAccess)
-        return () => window.removeEventListener('final-year-project-access-updated', refreshProjectAccess)
+        window.addEventListener('student-access-updated', refreshProjectAccess)
+        window.addEventListener('student-access-updated', refreshClearance)
+        return () => {
+            window.removeEventListener('final-year-project-access-updated', refreshProjectAccess)
+            window.removeEventListener('student-access-updated', refreshProjectAccess)
+            window.removeEventListener('student-access-updated', refreshClearance)
+        }
     }, [user?.role])
 
     const groups = projectOnly
-        ? [{ label: 'Final Year Project', items: [
+        ? [{ label: 'Access', items: [{ to: '/student-activation', label: 'Full Application Activation' }] },
+           { label: 'Final Year Project', items: [
             { to: '/my-project', label: 'My Project & Supervisor Messages' },
             { to: '/my-project-supervisor', label: 'My Project Supervisor' },
             { to: '/final-year-project-journal', label: 'Project Journal & Study Time' },
@@ -271,21 +287,24 @@ function Layout() {
             { to: '/project-survey', label: 'Project Integrity Form' },
           ] }]
         : registrationOnly
-            ? [{ label: 'Registration', items: [
-                { to: '/final-year-project-registration', label: 'Final Year Project Registration' },
-              ] }]
-            : baseGroups
+            ? [{ label: 'Access', items: [{ to: '/student-activation', label: 'Full Application Activation' }] }]
+            : fullNoFyp
+                ? [...baseGroups.map(group => ({ ...group, items: group.items.filter(item => !FYP_STUDENT_PATHS.has(item.to)) })),
+                   { label: 'Access', items: [{ to: '/student-activation', label: 'FYP Activation' }] }]
+                : baseGroups
 
     const locked = user?.role === 'STUDENT' && !!clearance && clearance.gateEnabled && !clearance.cleared
         && !projectOnly && !registrationOnly && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
     useEffect(() => {
         if (user?.role !== 'STUDENT') return
-        if (registrationOnly && location.pathname !== '/final-year-project-registration') {
-            navigate('/final-year-project-registration', { replace: true })
-        } else if (projectOnly && !['/my-project','/my-project-supervisor','/final-year-project-journal','/project-survey','/project-peer-messages'].includes(location.pathname)) {
+        if (registrationOnly && location.pathname !== '/student-activation') {
+            navigate('/student-activation', { replace: true })
+        } else if (projectOnly && !['/student-activation','/my-project','/my-project-supervisor','/final-year-project-journal','/project-survey','/project-peer-messages'].includes(location.pathname)) {
             navigate('/my-project', { replace: true })
+        } else if (fullNoFyp && FYP_STUDENT_PATHS.has(location.pathname)) {
+            navigate('/student-activation', { replace: true })
         }
-    }, [user?.role, registrationOnly, projectOnly, location.pathname, navigate])
+    }, [user?.role, registrationOnly, projectOnly, fullNoFyp, location.pathname, navigate])
 
     const sidebar = (onNavigate) => <Sidebar groups={groups} locked={locked} user={user} isLab={isLab} logout={logout} onNavigate={onNavigate} />
 
