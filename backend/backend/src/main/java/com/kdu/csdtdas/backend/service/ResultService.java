@@ -127,8 +127,11 @@ public class ResultService {
 
     @Transactional(readOnly = true)
     public Result getResult(Long resultId) {
-        return resultRepository.findByIdWithDetails(resultId)
+        Result result = resultRepository.findByIdWithDetails(resultId)
                 .orElseThrow(() -> new IllegalArgumentException("Result not found."));
+        requireCourseAssignment(result.getCourse().getId(),
+                result.getAcademicSession().getId(), result.getSemester());
+        return result;
     }
 
     @Transactional(readOnly = true)
@@ -136,7 +139,7 @@ public class ResultService {
         if (!studentRepository.existsById(studentId)) {
             throw new IllegalArgumentException("Student not found.");
         }
-        return resultRepository.findByStudentIdWithDetails(studentId);
+        return filterStudentResultsForActor(resultRepository.findByStudentIdWithDetails(studentId), studentId);
     }
 
     @Transactional(readOnly = true)
@@ -150,8 +153,9 @@ public class ResultService {
         if (!academicSessionRepository.existsById(academicSessionId)) {
             throw new IllegalArgumentException("Academic session not found.");
         }
-        return resultRepository.findByStudentIdAndAcademicSessionIdWithDetails(
-                studentId, academicSessionId
+        return filterStudentResultsForActor(
+                resultRepository.findByStudentIdAndAcademicSessionIdWithDetails(studentId, academicSessionId),
+                studentId
         );
     }
 
@@ -266,6 +270,52 @@ public class ResultService {
     }
 
 
+
+    /**
+     * Limit student-result listings to the student's own account or to courses
+     * allocated to the signed-in staff member. HOD/Admin retain department-wide access.
+     */
+    private List<Result> filterStudentResultsForActor(List<Result> results, Long studentId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication.getName() == null || "anonymousUser".equals(authentication.getName())) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication is required.");
+        }
+
+        User actor = userRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new org.springframework.security.access.AccessDeniedException("Account not found."));
+        if (!Boolean.TRUE.equals(actor.getActive())) {
+            throw new org.springframework.security.access.AccessDeniedException("Account is inactive.");
+        }
+
+        java.util.Set<String> roles = actor.getRoles().stream()
+                .filter(java.util.Objects::nonNull)
+                .map(String::trim).map(String::toUpperCase)
+                .collect(java.util.stream.Collectors.toSet());
+
+        if (roles.contains("ADMIN") || roles.contains("HOD")) return results;
+        if (roles.contains("STUDENT")) {
+            if (actor.getStudent() == null || !studentId.equals(actor.getStudent().getId())) {
+                throw new org.springframework.security.access.AccessDeniedException("You may view only your own results.");
+            }
+            return results;
+        }
+
+        if (!(roles.contains("LECTURER") || roles.contains("ADJUNCT") || roles.contains("LEVEL_ADVISER"))) {
+            throw new org.springframework.security.access.AccessDeniedException("You are not authorised to view these results.");
+        }
+
+        List<com.kdu.csdtdas.backend.entity.CourseAllocation> allocations =
+                courseAllocationRepository.findByLecturerId(actor.getId());
+        return results.stream().filter(result -> allocations.stream().anyMatch(allocation ->
+                allocation.getCourse() != null && allocation.getAcademicSession() != null
+                        && allocation.getCourse().getId().equals(result.getCourse().getId())
+                        && allocation.getAcademicSession().getId().equals(result.getAcademicSession().getId())
+                        && allocation.getSemester() != null
+                        && allocation.getSemester().equalsIgnoreCase(result.getSemester())
+                        && (allocation.getStatus() == null || !"INACTIVE".equalsIgnoreCase(allocation.getStatus()))
+        )).toList();
+    }
 
     /**
      * HOD/Admin may manage departmental results. Lecturers, adjuncts and level
