@@ -113,7 +113,7 @@ public class AccessControlFilter extends OncePerRequestFilter {
         }
 
         // 3. Students can only reach their own records.
-        if ("STUDENT".equals(role)) {
+        if (user.getRoles().contains("STUDENT")) {
             Long ownId = user.getStudent() != null ? user.getStudent().getId() : null;
             String problem;
 
