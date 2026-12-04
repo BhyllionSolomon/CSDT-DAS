@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { getAllStudents, createStudent } from '../services/studentService'
+import { getAllStudents, createStudent, unlinkStudentAccount } from '../services/studentService'
 import { getAllSessions } from '../services/sessionService'
 import { getAllProgrammes } from '../services/programmeService'
 import api from '../services/api'
@@ -32,6 +32,9 @@ function Students() {
     const [form, setForm] = useState(EMPTY_FORM)
     const [error, setError] = useState('')
     const [success, setSuccess] = useState('')
+    const [studentToUnlink, setStudentToUnlink] = useState(null)
+    const [unlinkingId, setUnlinkingId] = useState(null)
+    const isAdmin = user?.role === 'ADMIN' || user?.roles?.includes('ADMIN')
 
     useEffect(() => {
         getAllStudents()
@@ -127,6 +130,22 @@ function Students() {
         }
     }
 
+    async function handleUnlinkAccount() {
+        if (!studentToUnlink) return
+        setError('')
+        setSuccess('')
+        setUnlinkingId(studentToUnlink.id)
+        try {
+            const response = await unlinkStudentAccount(studentToUnlink.id)
+            setSuccess(typeof response === 'string' ? response : 'Student login successfully released.')
+            setStudentToUnlink(null)
+        } catch (err) {
+            setError(err.response?.data?.message || err.response?.data?.error || err.message || 'The student login could not be released.')
+        } finally {
+            setUnlinkingId(null)
+        }
+    }
+
     return (
         <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -148,7 +167,19 @@ function Students() {
             {success && <div role="status" className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{success}</div>}
             {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
-            {user?.role === 'ADMIN' && <AdminStudentTestData />}
+            {isAdmin && <AdminStudentTestData />}
+
+            {studentToUnlink && (
+                <div role="dialog" aria-modal="true" aria-labelledby="unlink-title" className="rounded-xl border border-amber-300 bg-amber-50 p-4">
+                    <h3 id="unlink-title" className="font-semibold text-amber-950">Release student login?</h3>
+                    <p className="mt-2 text-sm text-amber-900">This disables the old login and releases its email so the student can register again. The official student record, course records and FYP meetings, messages and journals will remain unchanged.</p>
+                    <p className="mt-2 text-sm font-semibold text-slate-800">{studentToUnlink.fullName} · {studentToUnlink.matricNumber}</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        <button type="button" disabled={unlinkingId !== null} onClick={handleUnlinkAccount} className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800 disabled:opacity-60">{unlinkingId === studentToUnlink.id ? 'Releasing login…' : 'Confirm unlink'}</button>
+                        <button type="button" disabled={unlinkingId !== null} onClick={() => setStudentToUnlink(null)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700">Cancel</button>
+                    </div>
+                </div>
+            )}
 
             {showForm && canAddStudents && (
                 <form onSubmit={handleCreateStudent} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -227,6 +258,7 @@ function Students() {
                                     <th className="px-4 py-3">Programme</th>
                                     <th className="px-4 py-3">Level</th>
                                     <th className="px-4 py-3">Status</th>
+                                    {isAdmin && <th className="px-4 py-3">Account</th>}
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
@@ -242,6 +274,9 @@ function Students() {
                                         <td className="px-4 py-3">
                                             <span className={`rounded-full px-2 py-1 text-xs font-medium ${student.status === 'ACTIVE' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>{student.status}</span>
                                         </td>
+                                        {isAdmin && <td className="px-4 py-3">
+                                            <button type="button" onClick={() => setStudentToUnlink(student)} className="rounded-md border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-50">Unlink login</button>
+                                        </td>}
                                     </tr>
                                 ))}
                             </tbody>

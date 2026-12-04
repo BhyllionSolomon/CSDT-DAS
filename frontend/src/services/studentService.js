@@ -26,3 +26,7 @@ export async function uploadStudentsCsv(departmentId, academicSessionId, file) {
     )
     return response.data
 }
+export async function unlinkStudentAccount(studentId) {
+    const response = await api.post(`/students/${studentId}/unlink-account`)
+    return response.data
+}

@@ -288,6 +288,18 @@ public class StudentController {
         return assigned;
     }
 
+    @PostMapping("/{id}/unlink-account")
+    public ResponseEntity<String> unlinkStudentAccount(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        User actor = currentUser(authentication);
+        if (!actor.getRoles().contains("ADMIN")) {
+            throw new AccessDeniedException("Only an administrator can unlink a student login.");
+        }
+        return ResponseEntity.ok(studentService.unlinkStudentAccount(id));
+    }
+
     @PutMapping("/{id}/deactivate")
     public ResponseEntity<StudentResponse> deactivateStudent(
             @PathVariable Long id
