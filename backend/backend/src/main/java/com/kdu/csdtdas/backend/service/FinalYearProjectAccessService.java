@@ -43,6 +43,13 @@ public class FinalYearProjectAccessService {
         FinalYearProjectAccess a=accessRepo.findByStudentId(user.getStudent().getId()).orElse(null);
         Map<String,Object> result = new LinkedHashMap<>(view(a));
         result.put("accessMode", accessMode(username));
+        Student student = user.getStudent();
+        StudentActivationCode activation = activationCodeRepo.findByStudentId(student.getId()).orElse(null);
+        boolean fypActivated = activation != null
+                && (activation.getUsedAt() != null || activation.getFypModuleUsedAt() != null);
+        result.put("fypModuleActivated", fypActivated);
+        result.put("fypModuleCodeIssued", activation != null && activation.getFypModuleCodeHash() != null);
+        result.put("fullApplicationActivated", clearanceService.isFullActivationApproved(student.getId()));
         return result;
     }
 
@@ -165,16 +172,18 @@ public class FinalYearProjectAccessService {
         User u=userRepo.findByUsername(username).orElse(null);
         if(u==null || u.getStudent()==null) return "FULL";
 
-        // A student with a current-session FYP supervisor allocation is currently an
-        // FYP participant. Keep the account inside the FYP workspace regardless of
-        // the separate payment/registration workflow; other departmental modules
-        // become available only after the department completes the wider onboarding.
-        if (hasCurrentAllocation(u.getStudent().getId())) return "PROJECT_ONLY";
+        Student student = u.getStudent();
+        boolean is400Level = student.getLevel() != null && Integer.valueOf(400).equals(student.getLevel().getLevelNumber());
+        boolean activatedForFyp = activationCodeRepo.findByStudentId(student.getId())
+                .map(code -> code.getUsedAt() != null || code.getFypModuleUsedAt() != null).orElse(false);
+        if (is400Level) {
+            boolean fullActivated = clearanceService.isFullActivationApproved(student.getId());
+            if (fullActivated) return activatedForFyp ? "FULL" : "FULL_NO_FYP";
+            return activatedForFyp ? "PROJECT_ONLY" : "REGISTRATION_ONLY";
+        }
 
-        // Students who registered with a Level Adviser activation code remain in
-        // the FYP workspace even if their supervisor allocation is still pending.
-        boolean activatedForFyp = activationCodeRepo.findByStudentId(u.getStudent().getId())
-                .map(code -> code.getUsedAt() != null).orElse(false);
+        // Preserve the existing access model for every cohort outside the 400 Level rollout.
+        if (hasCurrentAllocation(student.getId())) return "PROJECT_ONLY";
         if (activatedForFyp) return "PROJECT_ONLY";
 
         FinalYearProjectAccess a=accessRepo.findByStudentId(u.getStudent().getId()).orElse(null);
