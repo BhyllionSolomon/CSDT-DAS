@@ -89,12 +89,17 @@ public class User {
     public String getPhoneNumber() { return phoneNumber; }
     public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
     public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
+    public void setRole(String role) { this.role = role == null ? null : role.trim().toUpperCase(); }
     public Set<String> getRoles() {
         // Preserve additive assignments while ensuring the primary role is never lost
         // from Spring Security authorities when the legacy role column is populated.
         Set<String> combined = new LinkedHashSet<>();
-        if (roles != null) combined.addAll(roles);
+        if (roles != null) {
+            roles.stream()
+                    .filter(value -> value != null && !value.isBlank())
+                    .map(value -> value.trim().toUpperCase())
+                    .forEach(combined::add);
+        }
         if (role != null && !role.isBlank()) combined.add(role.trim().toUpperCase());
         return combined;
     }
