@@ -16,6 +16,7 @@ import com.kdu.csdtdas.backend.repository.DirectEntryProfileRepository;
 import com.kdu.csdtdas.backend.repository.ExtraUnitGrantRepository;
 import com.kdu.csdtdas.backend.repository.StudentRepository;
 import com.kdu.csdtdas.backend.repository.UserRepository;
+import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,6 +56,7 @@ public class RegistrationRulesService {
     private final SemesterUnitLimitService unitLimitService;
     private final UserRepository userRepository;
     private final RegistrationClearanceRepository clearanceRepository;
+    private final AdviserAssignmentRepository adviserAssignmentRepository;
 
     public RegistrationRulesService(
             StudentRepository studentRepository,
@@ -66,7 +68,8 @@ public class RegistrationRulesService {
             ResultCalculationService calculationService,
             SemesterUnitLimitService unitLimitService,
             UserRepository userRepository,
-            RegistrationClearanceRepository clearanceRepository
+            RegistrationClearanceRepository clearanceRepository,
+            AdviserAssignmentRepository adviserAssignmentRepository
     ) {
         this.studentRepository = studentRepository;
         this.courseRepository = courseRepository;
@@ -78,6 +81,7 @@ public class RegistrationRulesService {
         this.unitLimitService = unitLimitService;
         this.userRepository = userRepository;
         this.clearanceRepository = clearanceRepository;
+        this.adviserAssignmentRepository = adviserAssignmentRepository;
     }
 
     /** A student sees only their own options; the H.O.D, admin and level advisers can see any student's. */
@@ -90,7 +94,24 @@ public class RegistrationRulesService {
             if (user.getStudent() == null || !user.getStudent().getId().equals(studentId)) {
                 throw bad("You can only see your own course options.");
             }
-        } else if (roles.stream().noneMatch(Set.of("HOD", "ADMIN", "LEVEL_ADVISER")::contains)) {
+        } else if (roles.contains("HOD") || roles.contains("ADMIN")) {
+            // Department-wide access.
+        } else if (roles.contains("LEVEL_ADVISER")) {
+            Student target = studentRepository.findById(studentId)
+                    .orElseThrow(() -> bad("Student not found."));
+            var assignments = adviserAssignmentRepository.findActiveByUser(user.getId());
+            boolean assigned = assignments.stream().anyMatch(a ->
+                    target.getProgramme() != null && a.getProgramme().getId().equals(target.getProgramme().getId())
+                            && target.getLevel() != null && a.getLevel() != null
+                            && a.getLevel().getId().equals(target.getLevel().getId()));
+            if (!assigned && assignments.isEmpty()) {
+                assigned = user.getProgramme() != null && user.getLevel() != null
+                        && target.getProgramme() != null && target.getLevel() != null
+                        && user.getProgramme().getId().equals(target.getProgramme().getId())
+                        && user.getLevel().getId().equals(target.getLevel().getId());
+            }
+            if (!assigned) throw bad("This student is outside your assigned programme and level.");
+        } else {
             throw bad("You do not have permission to see these options.");
         }
         return options(studentId, sessionId, semester);
