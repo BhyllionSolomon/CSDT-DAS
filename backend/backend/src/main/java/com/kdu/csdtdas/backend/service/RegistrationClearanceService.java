@@ -153,6 +153,15 @@ public class RegistrationClearanceService {
     }
 
     @Transactional(readOnly = true)
+    public boolean requiresFullActivation(String username) {
+        User user = userRepository.findByUsername(username).orElse(null);
+        if (user == null || user.getStudent() == null) return false;
+        Student student = user.getStudent();
+        return student.getLevel() != null && Integer.valueOf(400).equals(student.getLevel().getLevelNumber())
+                && !isFullActivationApproved(student.getId());
+    }
+
+    @Transactional(readOnly = true)
     public boolean isFullActivationApproved(Long studentId) {
         AcademicSession session = currentSession();
         if (session == null || studentId == null) return false;
