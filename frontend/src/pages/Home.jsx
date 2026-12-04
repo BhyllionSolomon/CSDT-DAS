@@ -164,7 +164,7 @@ function Home() {
 
     const titles = {
         signin: ['Welcome back', 'Sign in to your department workspace.'],
-        signup: ['Create your account', 'Students need their matric number and the activation code from the department.'],
+        signup: ['Create your account', 'Students need their matric number and either a full-application code from the Level Adviser or an FYP account code from the supervisor.'],
         forgot: step === 1
             ? ['Reset your password', 'We will email a 6-digit code to the address on your account.']
             : ['Enter your code', 'Type the code we emailed you, then choose a new password.'],
@@ -279,8 +279,8 @@ function Home() {
                                         )}
                                         {/^KDU/i.test(f.idNumber || '') && (
                                             <div className="sm:col-span-2">
-                                                <Field label="Activation code" placeholder="ABCD-EFGH" autoComplete="off"
-                                                       hint="Enter the code given privately by your Level Adviser." {...bind('activationCode')} />
+                                                <Field label="Full Application or FYP account activation code" placeholder="ABCD-EFGH" autoComplete="off"
+                                                       hint="Use the Level Adviser code for full CSDT-DAS access, or the supervisor-issued FYP code for FYP-only access." {...bind('activationCode')} />
                                             </div>
                                         )}
                                     </>

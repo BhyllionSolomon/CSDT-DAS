@@ -25,6 +25,13 @@ public class ActivationCodeController {
         return service.statusForSupervisor(name(a));
     }
 
+    @PostMapping("/mine/fyp-issue")
+    public ResponseEntity<StudentSignupService.IssueResult> issueFypModuleCodes(
+            @RequestParam(defaultValue = "false") boolean regenerate, Authentication a, HttpServletRequest request) {
+        StudentSignupService.IssueResult result = service.issueFypModuleCodesForSupervisor(name(a), ClientIp.of(request), regenerate);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
+    }
+
     @PostMapping("/mine/issue")
     public ResponseEntity<StudentSignupService.IssueResult> issueForMyStudents(
             @RequestParam(defaultValue = "false") boolean regenerate, Authentication a, HttpServletRequest request) {

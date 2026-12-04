@@ -83,6 +83,9 @@ public class RegistrationClearanceService {
         User adviser = userRepository.findByUsername(actor).orElseThrow(() -> new IllegalArgumentException("Adviser account not found."));
         if (!adviser.getRoles().contains("LEVEL_ADVISER")) throw new SecurityException("Only a Level Adviser can issue registration codes.");
         Student student = studentRepository.findByIdWithDetails(studentId).orElseThrow(() -> new IllegalArgumentException("Student not found."));
+        if (student.getLevel() == null || !Integer.valueOf(400).equals(student.getLevel().getLevelNumber())) {
+            throw new SecurityException("Full CSDT-DAS activation is currently limited to 400 Level students.");
+        }
         Long programmeId = student.getProgramme().getId();
         Long levelId = student.getLevel().getId();
         boolean assigned = adviserAssignmentRepository.findActiveByUser(adviser.getId()).stream()
@@ -94,7 +97,9 @@ public class RegistrationClearanceService {
         AcademicSession session = requireSession();
         RegistrationClearance clearance = repository.findByStudentIdAndAcademicSessionId(studentId, session.getId())
                 .orElseGet(() -> blank(student, session, "PAYMENT SLIP VERIFIED", "SLIP-" + studentId, "LEVEL_ADVISER"));
-        if ("APPROVED".equals(clearance.getStatus())) throw new IllegalArgumentException("This student already has an activated registration for " + session.getName() + ".");
+        if ("APPROVED".equals(clearance.getStatus()) && "LEVEL_ADVISER".equals(clearance.getSource())) {
+            throw new IllegalArgumentException("This student already has full CSDT-DAS access activated for " + session.getName() + ".");
+        }
         clearance.setInvoiceCode("PAYMENT SLIP VERIFIED");
         clearance.setInvoiceKey("SLIP-" + studentId);
         clearance.setRegistrationCode(newRegistrationCode(session));
@@ -108,6 +113,9 @@ public class RegistrationClearanceService {
 
     public ClearanceDTOs.Status activateWithRegistrationCode(String username, String suppliedCode) {
         Student student = studentOf(username);
+        if (student.getLevel() == null || !Integer.valueOf(400).equals(student.getLevel().getLevelNumber())) {
+            throw new SecurityException("Full CSDT-DAS activation is currently limited to 400 Level students.");
+        }
         AcademicSession session = requireSession();
         RegistrationClearance clearance = repository.findByStudentIdAndAcademicSessionId(student.getId(), session.getId())
                 .orElseThrow(() -> new IllegalArgumentException("No registration code has been issued yet. Take your payment slip to your Level Adviser."));
@@ -116,20 +124,66 @@ public class RegistrationClearanceService {
         if (code.isBlank() || !clearance.getRegistrationCode().equalsIgnoreCase(code)) throw new IllegalArgumentException("That registration code is incorrect. Check the code issued by your Level Adviser.");
         if (!"APPROVED".equals(clearance.getStatus())) {
             clearance.setStatus("APPROVED");
-            clearance.setNote("Registration activated by the student using the code issued by the Level Adviser.");
+            clearance.setNote("Full CSDT-DAS application activated by the student using the code issued by the Level Adviser.");
             repository.save(clearance);
         }
         return statusFor(student);
+    }
+
+    /** First-time account creation with the Level Adviser's full-application code. */
+    public void activateForSignup(String matricNumber, String suppliedCode) {
+        String matric = matricNumber == null ? "" : matricNumber.trim().toUpperCase();
+        Student student = studentRepository.findByMatricNumber(matric)
+                .orElseThrow(() -> new IllegalArgumentException("The matric number or full-application activation code is incorrect."));
+        if (student.getLevel() == null || !Integer.valueOf(400).equals(student.getLevel().getLevelNumber())) {
+            throw new SecurityException("This full-application activation rollout is currently for 400 Level students only.");
+        }
+        AcademicSession session = requireSession();
+        RegistrationClearance clearance = repository.findByStudentIdAndAcademicSessionId(student.getId(), session.getId())
+                .orElseThrow(() -> new IllegalArgumentException("No full-application code has been issued. Take your payment slip to your Level Adviser."));
+        String code = suppliedCode == null ? "" : suppliedCode.trim();
+        if (!"LEVEL_ADVISER".equals(clearance.getSource()) || code.isBlank()
+                || !clearance.getRegistrationCode().equalsIgnoreCase(code)) {
+            throw new IllegalArgumentException("The full-application activation code is incorrect. Check with your Level Adviser.");
+        }
+        if (!"APPROVED".equals(clearance.getStatus())) {
+            clearance.setStatus("APPROVED");
+            clearance.setNote("Full CSDT-DAS access activated during first-time student account creation.");
+            decide(clearance, "STUDENT_SIGNUP");
+            repository.save(clearance);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public boolean requiresFullActivation(String username) {
+        User user = userRepository.findByUsername(username).orElse(null);
+        if (user == null || user.getStudent() == null) return false;
+        Student student = user.getStudent();
+        return student.getLevel() != null && Integer.valueOf(400).equals(student.getLevel().getLevelNumber())
+                && !isFullActivationApproved(student.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isFullActivationApproved(Long studentId) {
+        AcademicSession session = currentSession();
+        if (session == null || studentId == null) return false;
+        return repository.findByStudentIdAndAcademicSessionId(studentId, session.getId())
+                .map(c -> "LEVEL_ADVISER".equals(c.getSource()) && "APPROVED".equals(c.getStatus()))
+                .orElse(false);
     }
 
     /** Used by the access gate on every request a student makes to a protected area. */
     @Transactional(readOnly = true)
     public boolean studentIsCleared(String username) {
 
-        if (!gateEnabled()) return true;
-
         User user = userRepository.findByUsername(username).orElse(null);
         if (user == null || user.getStudent() == null) return true;
+
+        Student student = user.getStudent();
+        if (student.getLevel() != null && Integer.valueOf(400).equals(student.getLevel().getLevelNumber())) {
+            return isFullActivationApproved(student.getId());
+        }
+        if (!gateEnabled()) return true;
 
         AcademicSession session = currentSession();
         if (session == null) return true;
@@ -383,15 +437,27 @@ public class RegistrationClearanceService {
                 .orElse(null);
 
         String state = c == null ? "NONE" : c.getStatus();
-        boolean cleared = !gate || "APPROVED".equals(state);
+        boolean is400Level = student.getLevel() != null && Integer.valueOf(400).equals(student.getLevel().getLevelNumber());
+        boolean cleared = is400Level ? "APPROVED".equals(state) && c != null && "LEVEL_ADVISER".equals(c.getSource())
+                : (!gate || "APPROVED".equals(state));
+        String message = is400Level ? fullActivationMessage(state) : messageFor(state, gate);
 
         return new ClearanceDTOs.Status(
                 gate, session.getId(), session.getName(), state,
                 c == null || !"APPROVED".equals(state) ? null : c.getRegistrationCode(),
                 c == null ? null : c.getInvoiceCode(),
                 c == null ? null : c.getNote(),
-                cleared, messageFor(state, gate)
+                cleared, message
         );
+    }
+
+    private String fullActivationMessage(String state) {
+        return switch (state) {
+            case "APPROVED" -> "Your full CSDT-DAS application access is activated. FYP access is separate.";
+            case "PENDING" -> "Your Level Adviser has verified your payment slip and issued a full-application code. Enter it on Application Activation.";
+            case "REJECTED", "FLAGGED" -> "Your full-application activation needs attention. Please see your Level Adviser.";
+            default -> "Take your school-fees payment slip to your Level Adviser to receive a full-application activation code. Course registration is not required.";
+        };
     }
 
     private String messageFor(String state, boolean gate) {

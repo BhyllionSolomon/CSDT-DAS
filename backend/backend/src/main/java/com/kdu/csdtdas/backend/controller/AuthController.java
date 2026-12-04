@@ -39,7 +39,7 @@ public class AuthController {
     }
 
     /**
-     * Students (IDs starting with KDU) register with one Level Adviser activation code.
+     * Students (IDs starting with KDU) create accounts with either a Level Adviser full-application code or the separate FYP account-creation code.
      * Staff accounts are created inactive and wait for the H.O.D.
      */
     @PostMapping("/signup")
@@ -52,7 +52,7 @@ public class AuthController {
                     id, request.getUsername(), request.getPassword(), request.getActivationCode(),
                     request.getEmail(), ClientIp.of(http));
             return ResponseEntity.ok(new AuthDTOs.SignupResult(false,
-                    "Account created. You can now use your FYP workspace.", login));
+                    "Account created. Sign in to use the access granted by your activation code.", login));
         }
 
         User created = userService.signup(

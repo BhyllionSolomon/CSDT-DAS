@@ -36,7 +36,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Student sign-up uses one one-time activation code issued by an authorised Level Adviser or the H.O.D.
+ * Student sign-up accepts either the Level Adviser full-application code or the separate supervisor-issued FYP account-creation code.
  * The code is tied to the official matriculation record and creates the student login immediately.
  */
 @Service
@@ -128,30 +128,37 @@ public class StudentSignupService {
         if (hasAccount(student)) throw bad("An account already exists for this matric number. Please sign in.");
 
         StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElse(null);
-        if (code == null || code.getUsedAt() != null) throw bad(WRONG_CODE);
+        boolean legacyFypCodeMatches = code != null && code.getUsedAt() == null
+                && same(hash("activation", student.getId(), normalise(activationCode)), code.getCodeHash());
+        boolean fullApplicationSignup = !legacyFypCodeMatches;
+        if (fullApplicationSignup) {
+            clearanceService.activateForSignup(matric, activationCode);
+        }
         // Codes issued by a project supervisor remain valid only while that supervisor
         // is still the student's allocated supervisor for the current project session.
-        User issuer = userRepository.findByUsername(code.getIssuedBy()).orElse(null);
-        if (issuer != null && issuer.getRoles().stream().anyMatch(Set.of("LECTURER", "ADJUNCT")::contains)) {
+        User issuer = code == null ? null : userRepository.findByUsername(code.getIssuedBy()).orElse(null);
+        if (!fullApplicationSignup && code != null && issuer != null && issuer.getRoles().stream().anyMatch(Set.of("LECTURER", "ADJUNCT")::contains)) {
             com.kdu.csdtdas.backend.entity.AcademicSession current = clearanceService.currentSession();
             boolean stillAllocated = current != null && supervisionRepository.findForSession(current.getId()).stream()
                     .anyMatch(p -> p.getStudent().getId().equals(student.getId())
                             && p.getSupervisor().getId().equals(issuer.getId()));
             if (!stillAllocated) throw bad("This activation code is no longer valid. Ask your currently allocated project supervisor for a new code.");
         }
-        if (code.getLockedUntil() != null && code.getLockedUntil().isAfter(now)) {
-            throw bad("Too many wrong codes. Please wait about 15 minutes and try again.");
-        }
-        if (!same(hash("activation", student.getId(), normalise(activationCode)), code.getCodeHash())) {
-            int fails = code.getFailedAttempts() + 1;
-            if (fails >= MAX_CODE_FAILS) {
-                code.setLockedUntil(now.plusMinutes(LOCK_MINUTES));
-                fails = 0;
+        if (!fullApplicationSignup) {
+            if (code.getLockedUntil() != null && code.getLockedUntil().isAfter(now)) {
+                throw bad("Too many wrong codes. Please wait about 15 minutes and try again.");
             }
-            code.setFailedAttempts(fails);
-            codeRepository.save(code);
-            audit.record(matric, "STUDENT", ip, "SIGNUP_WRONG_CODE", "wrong activation code for " + matric);
-            throw bad(WRONG_CODE);
+            if (!same(hash("activation", student.getId(), normalise(activationCode)), code.getCodeHash())) {
+                int fails = code.getFailedAttempts() + 1;
+                if (fails >= MAX_CODE_FAILS) {
+                    code.setLockedUntil(now.plusMinutes(LOCK_MINUTES));
+                    fails = 0;
+                }
+                code.setFailedAttempts(fails);
+                codeRepository.save(code);
+                audit.record(matric, "STUDENT", ip, "SIGNUP_WRONG_CODE", "wrong activation code for " + matric);
+                throw bad(WRONG_CODE);
+            }
         }
 
         String cleanUser = username == null ? "" : username.trim();
@@ -181,12 +188,15 @@ public class StudentSignupService {
 
         student.setUser(user);
         studentRepository.save(student);
-        code.setFailedAttempts(0);
-        code.setUsedAt(now);
-        codeRepository.save(code);
+        if (!fullApplicationSignup && code != null) {
+            code.setFailedAttempts(0);
+            code.setUsedAt(now);
+            codeRepository.save(code);
+        }
         pendingRepository.findByStudentId(student.getId()).ifPresent(pendingRepository::delete);
 
-        audit.record(user.getUsername(), "STUDENT", ip, "SIGNUP_COMPLETED", "FYP activation registration for " + matric);
+        audit.record(user.getUsername(), "STUDENT", ip, "SIGNUP_COMPLETED",
+                fullApplicationSignup ? "full CSDT-DAS activation for " + matric : "FYP activation registration for " + matric);
         return new LoginResponse(jwtUtil.generateToken(user.getUsername(), "STUDENT"),
                 user.getUsername(), user.getFullName(), "STUDENT");
     }
@@ -435,6 +445,95 @@ public class StudentSignupService {
         audit.record(actor.getUsername(), String.valueOf(actor.getRole()).toUpperCase(), ip,
                 "SUPERVISOR_ACTIVATION_CODES_ISSUED", issued + " code(s) for current allocated supervisees");
         return new IssueResult(issued, had, accounts, out);
+    }
+
+    /** Issue separate FYP-module codes to existing accounts on the signed-in supervisor's allocation list. */
+    @Transactional
+    public IssueResult issueFypModuleCodesForSupervisor(String actorUsername, String ip, boolean regenerate) {
+        User actor = userRepository.findByUsername(actorUsername).orElseThrow(() -> bad("User not found."));
+        if (actor.getRoles().stream().noneMatch(Set.of("LECTURER", "ADJUNCT")::contains)) {
+            throw bad("Only a project supervisor can issue FYP activation codes.");
+        }
+        var current = clearanceService.currentSession();
+        if (current == null) throw bad("There is no current academic session.");
+        List<Student> allocated = supervisionRepository.findForSession(current.getId()).stream()
+                .filter(p -> p.getSupervisor().getId().equals(actor.getId()))
+                .map(com.kdu.csdtdas.backend.entity.ProjectSupervision::getStudent)
+                .filter(s -> "ACTIVE".equalsIgnoreCase(s.getStatus()))
+                .distinct().toList();
+        Set<Long> linked = linkedStudentIds();
+        int issued = 0, already = 0, skipped = 0;
+        List<IssuedCode> out = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+        for (Student student : allocated) {
+            if (student.getLevel() == null || !Integer.valueOf(400).equals(student.getLevel().getLevelNumber())) { skipped++; continue; }
+            if (!linked.contains(student.getId())) { skipped++; continue; }
+            StudentActivationCode row = codeRepository.findByStudentId(student.getId()).orElse(null);
+            if (row != null && (row.getUsedAt() != null || row.getFypModuleUsedAt() != null)) { already++; continue; }
+            if (row != null && row.getFypModuleCodeHash() != null
+                    && !regenerate && actor.getUsername().equals(row.getFypModuleIssuedBy())) { already++; continue; }
+            String plain = newActivationCode();
+            if (row == null) {
+                row = new StudentActivationCode();
+                row.setStudent(student);
+                row.setCodeHash(hash("activation", student.getId(), newActivationCode()));
+                row.setIssuedBy(actor.getUsername());
+                row.setIssuedAt(now);
+                row.setFailedAttempts(0);
+            }
+            row.setFypModuleCodeHash(hash("fyp-module", student.getId(), normalise(plain)));
+            row.setFypModuleIssuedBy(actor.getUsername());
+            row.setFypModuleIssuedAt(now);
+            row.setFypModuleUsedAt(null);
+            row.setFypModuleFailedAttempts(0);
+            row.setFypModuleLockedUntil(null);
+            codeRepository.save(row);
+            out.add(new IssuedCode(student.getMatricNumber(), student.getFullName(),
+                    plain.substring(0, 4) + "-" + plain.substring(4)));
+            issued++;
+        }
+        audit.record(actor.getUsername(), String.valueOf(actor.getRole()).toUpperCase(), ip,
+                "FYP_MODULE_CODES_ISSUED", issued + " FYP module code(s) issued for existing student accounts");
+        return new IssueResult(issued, already, skipped, out);
+    }
+
+    /** Validate a supervisor-issued FYP module code for an already authenticated student. */
+    @Transactional
+    public void activateFypModuleCode(String username, String suppliedCode, String ip) {
+        User user = userRepository.findByUsername(username).orElseThrow(() -> bad("User not found."));
+        Student student = user.getStudent();
+        if (student == null) throw bad("This account is not linked to a student record.");
+        if (student.getLevel() == null || !Integer.valueOf(400).equals(student.getLevel().getLevelNumber())) {
+            throw bad("FYP activation codes are currently limited to 400 Level students.");
+        }
+        StudentActivationCode row = codeRepository.findByStudentId(student.getId())
+                .orElseThrow(() -> bad("Your project supervisor has not issued an FYP activation code yet."));
+        if (row.getFypModuleUsedAt() != null || row.getUsedAt() != null) return;
+        LocalDateTime now = LocalDateTime.now();
+        if (row.getFypModuleCodeHash() == null) throw bad("Your project supervisor has not issued an FYP activation code yet.");
+        if (row.getFypModuleLockedUntil() != null && row.getFypModuleLockedUntil().isAfter(now)) {
+            throw bad("Too many incorrect attempts. Please wait about 15 minutes and try again.");
+        }
+        if (!same(hash("fyp-module", student.getId(), normalise(suppliedCode)), row.getFypModuleCodeHash())) {
+            int attempts = row.getFypModuleFailedAttempts() + 1;
+            if (attempts >= MAX_CODE_FAILS) {
+                row.setFypModuleLockedUntil(now.plusMinutes(LOCK_MINUTES));
+                attempts = 0;
+            }
+            row.setFypModuleFailedAttempts(attempts);
+            codeRepository.save(row);
+            audit.record(username, "STUDENT", ip, "FYP_MODULE_WRONG_CODE", "incorrect FYP module code for " + student.getMatricNumber());
+            throw bad("That FYP activation code is incorrect. Ask your allocated project supervisor to confirm it.");
+        }
+        var current = clearanceService.currentSession();
+        boolean allocated = current != null && supervisionRepository.findForSession(current.getId()).stream()
+                .anyMatch(p -> p.getStudent().getId().equals(student.getId())
+                        && p.getSupervisor().getUsername().equals(row.getFypModuleIssuedBy()));
+        if (!allocated) throw bad("This code is no longer valid. Ask your currently allocated project supervisor for a new FYP activation code.");
+        row.setFypModuleUsedAt(now);
+        row.setFypModuleFailedAttempts(0);
+        codeRepository.save(row);
+        audit.record(username, "STUDENT", ip, "FYP_MODULE_ACTIVATED", "FYP module activated for " + student.getMatricNumber());
     }
 
     /** Generate a one-time activation code for one student on the signed-in supervisor's allocation list. */

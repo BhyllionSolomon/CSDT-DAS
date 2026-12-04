@@ -108,7 +108,7 @@ function InPersonRegistration() {
             const result = await issueAdviserRegistrationCode(student.id)
             setIssuedCode(result.registrationCode || '')
             await loadForm()
-        }, 'Registration activation code generated. Give the code privately to the student.')
+        }, 'Full CSDT-DAS activation code generated. Give the code privately to the student.')
     }
 
     function markStudent(s) {
@@ -140,7 +140,7 @@ function InPersonRegistration() {
         <div className="max-w-4xl">
             <h2 className="text-2xl font-bold mb-2">Register in Person</h2>
             <p className="theme-text-muted text-sm mb-6">
-                Find a student, review their registered courses and outstanding carryovers, confirm the total units, and issue a registration activation code. You can also manage direct-entry students.
+                Find a student, review their registered courses and outstanding carryovers, confirm the total units, and issue a full CSDT-DAS activation code. You can also manage direct-entry students.
             </p>
 
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
@@ -182,7 +182,7 @@ function InPersonRegistration() {
                     {student && canActivate && form && (
                         <div className="card p-4 mb-6 text-sm">
                             <p className="font-semibold">Payment status: {form.state === 'NONE' ? 'Not submitted' : form.state}</p>
-                            {form.registrationCode && <p>Registration code <span className="font-mono">{form.registrationCode}</span></p>}
+                            {form.registrationCode && <p>Full application code <span className="font-mono">{form.registrationCode}</span></p>}
                             <p className="text-xs theme-text-muted mt-1">
                                 Registered this session: {form.courses.length ? form.courses.map((c) => c.code).join(', ') : 'none yet'}
                             </p>
@@ -195,15 +195,15 @@ function InPersonRegistration() {
 
                     {student && canActivate && isLevelAdviser && (
                         <div className="card p-4 mt-6">
-                            <p className="font-semibold mb-1">Verify payment slip and issue student activation code</p>
-                            <p className="text-xs theme-text-muted mb-3">Confirm the student's matric number and visually check their school-fees payment slip. Generate an activation code linked to this matric number. The student enters the code to unlock the full CSDT-DAS application. Course registration is not required before issuing the code.</p>
+                            <p className="font-semibold mb-1">Verify payment slip and issue full application activation code</p>
+                            <p className="text-xs theme-text-muted mb-3">Confirm the student's matric number and visually check their school-fees payment slip. Generate a full-application code linked to this matric number. The student enters the code to unlock the full CSDT-DAS application. Course registration is not required before issuing the code.</p>
                             <p className="text-sm font-medium mb-3">Matric number: <span className="font-mono">{student.matricNumber}</span></p>
                             <button type="button" onClick={issueCode} disabled={busy || !!issuedCode}
                                     className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-medium btn-press disabled:opacity-50">
-                                {busy ? 'Generating…' : issuedCode ? 'Code generated' : 'Generate activation code'}
+                                {busy ? 'Generating…' : issuedCode ? 'Code generated' : 'Generate full application code'}
                             </button>
                             {issuedCode && <div className="mt-4 rounded-lg p-3" style={{ backgroundColor: 'var(--surface-soft)' }}>
-                                <p className="text-xs theme-text-muted">Activation code for {student.matricNumber} — give this code privately to the student</p>
+                                <p className="text-xs theme-text-muted">Full application code for {student.matricNumber} — give this code privately to the student</p>
                                 <p className="font-mono text-2xl font-bold tracking-wide">{issuedCode}</p>
                             </div>}
                         </div>

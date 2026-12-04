@@ -32,6 +32,16 @@ public class StudentActivationCode {
 
     private LocalDateTime lockedUntil;
 
+    /** Separate one-time code for unlocking the FYP module after a student account exists. */
+    @Column(length = 64)
+    private String fypModuleCodeHash;
+    @Column(length = 100)
+    private String fypModuleIssuedBy;
+    private LocalDateTime fypModuleIssuedAt;
+    private LocalDateTime fypModuleUsedAt;
+    private int fypModuleFailedAttempts;
+    private LocalDateTime fypModuleLockedUntil;
+
     public StudentActivationCode() {}
 
     public Long getId() { return id; }
@@ -49,4 +59,16 @@ public class StudentActivationCode {
     public void setFailedAttempts(int failedAttempts) { this.failedAttempts = failedAttempts; }
     public LocalDateTime getLockedUntil() { return lockedUntil; }
     public void setLockedUntil(LocalDateTime lockedUntil) { this.lockedUntil = lockedUntil; }
+    public String getFypModuleCodeHash() { return fypModuleCodeHash; }
+    public void setFypModuleCodeHash(String value) { fypModuleCodeHash = value; }
+    public String getFypModuleIssuedBy() { return fypModuleIssuedBy; }
+    public void setFypModuleIssuedBy(String value) { fypModuleIssuedBy = value; }
+    public LocalDateTime getFypModuleIssuedAt() { return fypModuleIssuedAt; }
+    public void setFypModuleIssuedAt(LocalDateTime value) { fypModuleIssuedAt = value; }
+    public LocalDateTime getFypModuleUsedAt() { return fypModuleUsedAt; }
+    public void setFypModuleUsedAt(LocalDateTime value) { fypModuleUsedAt = value; }
+    public int getFypModuleFailedAttempts() { return fypModuleFailedAttempts; }
+    public void setFypModuleFailedAttempts(int value) { fypModuleFailedAttempts = value; }
+    public LocalDateTime getFypModuleLockedUntil() { return fypModuleLockedUntil; }
+    public void setFypModuleLockedUntil(LocalDateTime value) { fypModuleLockedUntil = value; }
 }
