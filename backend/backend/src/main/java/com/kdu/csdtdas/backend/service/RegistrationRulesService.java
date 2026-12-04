@@ -252,7 +252,9 @@ public class RegistrationRulesService {
         List<Course> all = catalogueCourses(s, sem);
 
         List<Course> offered = all.stream()
-                .filter(c -> c.getLevel().getId().equals(s.getLevel().getId()) && !carryIds.contains(c.getId()))
+                .filter(c -> c.getLevel().getLevelNumber() != null
+                        && c.getLevel().getLevelNumber().equals(s.getLevel().getLevelNumber())
+                        && !carryIds.contains(c.getId()))
                 .toList();
 
         DirectEntryProfile direct = directRepository.findByStudentId(s.getId()).orElse(null);
@@ -279,7 +281,7 @@ public class RegistrationRulesService {
         return courseRepository.findCatalogueForProgrammeLevelSemester(
                 student.getProgramme().getId(),
                 student.getDepartment().getId(),
-                student.getLevel().getId(),
+                student.getLevel().getLevelNumber(),
                 semester
         );
     }
