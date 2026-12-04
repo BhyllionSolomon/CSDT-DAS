@@ -27,13 +27,16 @@ public class AnalyticsController {
             Authentication authentication
     ) {
         User user = userService.getByUsername(name(authentication));
-        String role = String.valueOf(user.getRole()).toUpperCase();
+        java.util.Set<String> roles = user.getRoles().stream()
+                .filter(java.util.Objects::nonNull)
+                .map(value -> value.trim().toUpperCase())
+                .collect(java.util.stream.Collectors.toSet());
 
-        if (role.equals("HOD") || role.equals("ADMIN")) {
+        if (roles.contains("HOD") || roles.contains("ADMIN")) {
             return performanceService.cohort(sessionId, programmeId, levelId);
         }
 
-        if (role.equals("LEVEL_ADVISER") && user.getProgramme() != null) {
+        if (roles.contains("LEVEL_ADVISER") && user.getProgramme() != null) {
             Long myProgramme = user.getProgramme().getId();
 
             if (programmeId != null && !programmeId.equals(myProgramme)) {
