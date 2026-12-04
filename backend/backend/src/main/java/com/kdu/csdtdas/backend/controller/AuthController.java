@@ -39,7 +39,7 @@ public class AuthController {
     }
 
     /**
-     * Students (IDs starting with KDU) register with one Level Adviser activation code.
+     * Students (IDs starting with KDU) create accounts with either a Level Adviser full-application code or the separate FYP account-creation code.
      * Staff accounts are created inactive and wait for the H.O.D.
      */
     @PostMapping("/signup")
