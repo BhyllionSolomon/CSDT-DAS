@@ -4,6 +4,7 @@ import com.kdu.csdtdas.backend.dto.ReportDTOs;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.service.ReportService;
 import com.kdu.csdtdas.backend.service.UserService;
+import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,10 +14,13 @@ public class ReportController {
 
     private final ReportService reportService;
     private final UserService userService;
+    private final AdviserAssignmentRepository adviserAssignmentRepository;
 
-    public ReportController(ReportService reportService, UserService userService) {
+    public ReportController(ReportService reportService, UserService userService,
+                            AdviserAssignmentRepository adviserAssignmentRepository) {
         this.reportService = reportService;
         this.userService = userService;
+        this.adviserAssignmentRepository = adviserAssignmentRepository;
     }
 
     @GetMapping("/broadsheet")
@@ -60,14 +64,19 @@ public class ReportController {
         }
 
         if (roles.contains("LEVEL_ADVISER")) {
-            boolean sameProgramme = user.getProgramme() != null
-                    && user.getProgramme().getId().equals(programmeId);
-            boolean sameLevel = user.getLevel() == null
-                    || user.getLevel().getId().equals(levelId);
-
-            if (sameProgramme && sameLevel) return;
-
-            throw new IllegalArgumentException("You can only view reports for your own programme and level.");
+            var assignments = adviserAssignmentRepository.findActiveByUser(user.getId());
+            boolean assigned = assignments.stream().anyMatch(a ->
+                    a.getProgramme().getId().equals(programmeId)
+                            && (a.getLevel() == null || a.getLevel().getId().equals(levelId)));
+            if (!assigned && assignments.isEmpty()) {
+                boolean sameProgramme = user.getProgramme() != null
+                        && user.getProgramme().getId().equals(programmeId);
+                boolean sameLevel = user.getLevel() == null
+                        || user.getLevel().getId().equals(levelId);
+                assigned = sameProgramme && sameLevel;
+            }
+            if (assigned) return;
+            throw new IllegalArgumentException("You can only view reports for your assigned programme and level.");
         }
 
         throw new IllegalArgumentException("You do not have permission to view reports.");
