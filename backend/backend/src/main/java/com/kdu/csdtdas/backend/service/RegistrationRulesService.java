@@ -84,13 +84,13 @@ public class RegistrationRulesService {
     @Transactional(readOnly = true)
     public Options optionsFor(String username, Long studentId, Long sessionId, String semester) {
         User user = userRepository.findByUsername(username).orElseThrow(() -> bad("User not found."));
-        String role = String.valueOf(user.getRole()).toUpperCase();
+        Set<String> roles = user.getRoles();
 
-        if (role.equals("STUDENT")) {
+        if (roles.contains("STUDENT")) {
             if (user.getStudent() == null || !user.getStudent().getId().equals(studentId)) {
                 throw bad("You can only see your own course options.");
             }
-        } else if (!Set.of("HOD", "ADMIN", "LEVEL_ADVISER").contains(role)) {
+        } else if (roles.stream().noneMatch(Set.of("HOD", "ADMIN", "LEVEL_ADVISER")::contains)) {
             throw bad("You do not have permission to see these options.");
         }
         return options(studentId, sessionId, semester);
