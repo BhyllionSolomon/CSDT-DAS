@@ -137,7 +137,8 @@ public class TodayService {
             attempt(items, () -> studentSupervisor(user));
         } else if (user.getRoles().stream().anyMatch(LAB::contains)) {
             attempt(items, () -> labStock(user));
-            attempt(items, () -> labSales(user, role));
+            String labRole = user.getRoles().stream().filter(MONEY::contains).findFirst().orElse(role);
+            attempt(items, () -> labSales(user, labRole));
         } else {
             attempt(items, () -> classesToday(user, sid, sem, code, false));
             attempt(items, () -> lecturerTimetable(user, sid, sem));
