@@ -128,11 +128,11 @@ public class StudentSignupService {
         if (hasAccount(student)) throw bad("An account already exists for this matric number. Please sign in.");
 
         StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElse(null);
-        boolean fullApplicationSignup = code == null;
+        boolean legacyFypCodeMatches = code != null && code.getUsedAt() == null
+                && same(hash("activation", student.getId(), normalise(activationCode)), code.getCodeHash());
+        boolean fullApplicationSignup = !legacyFypCodeMatches;
         if (fullApplicationSignup) {
             clearanceService.activateForSignup(matric, activationCode);
-        } else if (code.getUsedAt() != null) {
-            throw bad(WRONG_CODE);
         }
         // Codes issued by a project supervisor remain valid only while that supervisor
         // is still the student's allocated supervisor for the current project session.
