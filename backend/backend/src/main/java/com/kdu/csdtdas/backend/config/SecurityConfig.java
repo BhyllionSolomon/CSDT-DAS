@@ -190,6 +190,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/roles/**", "/api/permissions/**", "/api/role-permissions/**", "/api/audit-logs/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/courses", "/api/courses/roster/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/course-registrations/course/*/session/*/semester/*/register-all").hasAnyRole("HOD", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/course-registrations", "/api/course-registrations/bulk").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER", "STUDENT")
+                        .requestMatchers(HttpMethod.PUT, "/api/course-registrations/*/cancel").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER", "STUDENT")
+                        .requestMatchers(HttpMethod.GET, "/api/course-registrations/student/**").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER", "STUDENT")
+                        .requestMatchers(HttpMethod.GET, "/api/course-registrations/course/**").hasAnyRole("HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER")
+                        .requestMatchers(HttpMethod.GET, "/api/course-registrations/status/**").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
                         .requestMatchers(HttpMethod.POST, "/api/course-registrations/student/*/quick-course").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
                         .requestMatchers(HttpMethod.PUT, "/api/courses/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/students", "/api/students/csv/**", "/api/students/roster/**",
