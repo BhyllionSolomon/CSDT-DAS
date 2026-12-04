@@ -228,8 +228,7 @@ public class SupervisionExportService {
 
     private void requireAllowed(String username) {
         User user = userRepository.findByUsername(username).orElseThrow(() -> new IllegalArgumentException("User not found."));
-        String role = String.valueOf(user.getRole()).toUpperCase();
-        if (role.equals("HOD") || role.equals("ADMIN")) return;
+        if (user.getRoles().contains("HOD") || user.getRoles().contains("ADMIN")) return;
 
         boolean coordinator = profileRepository.findByUserId(user.getId())
                 .map(p -> p.isProjectCoordinator() || p.isAssistantCoordinator()).orElse(false);
