@@ -27,7 +27,7 @@ public class SecurityLogService {
 
     public List<Event> recent(String username) {
         User user = userRepository.findByUsername(username).orElseThrow(() -> new IllegalArgumentException("User not found."));
-        if (!Set.of("HOD", "ADMIN").contains(String.valueOf(user.getRole()).toUpperCase())) {
+        if (user.getRoles().stream().noneMatch(Set.of("HOD", "ADMIN")::contains)) {
             throw new IllegalArgumentException("Only the H.O.D or an admin can see the security log.");
         }
 
