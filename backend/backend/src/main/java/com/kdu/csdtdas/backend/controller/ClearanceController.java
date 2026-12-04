@@ -3,6 +3,7 @@ package com.kdu.csdtdas.backend.controller;
 import com.kdu.csdtdas.backend.dto.ClearanceDTOs;
 import com.kdu.csdtdas.backend.service.RegistrationClearanceService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.CacheControl;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,8 +32,9 @@ public class ClearanceController {
     }
 
     @PostMapping("/adviser/{studentId}/issue")
-    public ClearanceDTOs.Entry issueByAdviser(@PathVariable Long studentId, Authentication authentication) {
-        return service.issueByAdviser(studentId, name(authentication));
+    public ResponseEntity<ClearanceDTOs.Entry> issueByAdviser(@PathVariable Long studentId, Authentication authentication) {
+        ClearanceDTOs.Entry issued = service.issueByAdviser(studentId, name(authentication));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(issued);
     }
 
     @PostMapping("/activate")
