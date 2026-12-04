@@ -189,6 +189,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/academic-sessions/**", "/api/programmes/**", "/api/levels/**", "/api/departments/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers("/api/roles/**", "/api/permissions/**", "/api/role-permissions/**", "/api/audit-logs/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/courses", "/api/courses/roster/**").hasAnyRole("HOD", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/course-registrations/course/*/session/*/semester/*/register-all").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/course-registrations/student/*/quick-course").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
                         .requestMatchers(HttpMethod.PUT, "/api/courses/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/students", "/api/students/csv/**", "/api/students/roster/**",
