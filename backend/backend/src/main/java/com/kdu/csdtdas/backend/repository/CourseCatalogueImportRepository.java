@@ -74,6 +74,21 @@ public interface CourseCatalogueImportRepository extends JpaRepository<CourseCat
             """)
     List<CatalogueView> findCatalogueRowsByStatus(@Param("status") String status);
 
+    @Query("""
+            select c.academicSession as academicSession,
+                   c.semester as semester,
+                   c.rowsJson as rowsJson
+            from CourseCatalogueImport c
+            where upper(c.academicSession) = upper(:academicSession)
+              and upper(c.semester) = upper(:semester)
+              and c.status = 'CONFIRMED'
+            order by c.createdAt desc
+            """)
+    List<CatalogueView> findConfirmedCatalogueForSessionSemester(
+            @Param("academicSession") String academicSession,
+            @Param("semester") String semester
+    );
+
     @Modifying
     @Query("""
             update CourseCatalogueImport c
