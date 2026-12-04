@@ -45,6 +45,17 @@ public class RegistrationGateFilter extends OncePerRequestFilter {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
         if (auth != null && auth.isAuthenticated() && isStudent(auth)
+                && clearanceService.requiresFullActivation(auth.getName())
+                && !isActivationEndpoint(request.getRequestURI())
+                && !(isFypArea(request.getRequestURI()) && finalYearProjectAccess.fypModuleActivated(auth.getName()))) {
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.setContentType("application/json");
+            response.getWriter().write("{\"code\":\"FULL_APPLICATION_ACTIVATION_REQUIRED\",\"message\":\"Your full CSDT-DAS access is not activated. Enter the code issued by your Level Adviser on the Application Activation page. FYP access remains separate.\"}");
+            return;
+        }
+
+        if (auth != null && auth.isAuthenticated() && isStudent(auth)
                 && isFypArea(request.getRequestURI()) && !isFypAccessStatusEndpoint(request.getRequestURI())
                 && !finalYearProjectAccess.fypModuleActivated(auth.getName())) {
             response.setStatus(HttpStatus.FORBIDDEN.value());
@@ -74,6 +85,15 @@ public class RegistrationGateFilter extends OncePerRequestFilter {
 
     private boolean isStudent(Authentication auth) {
         return auth.getAuthorities().stream().anyMatch(a -> "ROLE_STUDENT".equals(a.getAuthority()));
+    }
+
+    private boolean isActivationEndpoint(String uri) {
+        return uri.startsWith("/api/auth/")
+                || uri.startsWith("/api/account/")
+                || "/api/clearance/mine".equals(uri)
+                || "/api/clearance/activate".equals(uri)
+                || "/api/final-year-project/access/mine".equals(uri)
+                || "/api/final-year-project/access/activate".equals(uri);
     }
 
     private boolean isFypArea(String uri) {
