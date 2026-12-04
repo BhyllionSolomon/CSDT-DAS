@@ -96,7 +96,7 @@ public class LabManualService {
 
     public List<LabDTOs.ManualRow> manuals(String username) {
         User user = require(username, LAB);
-        return manualRows(FINANCE.contains(role(user)));
+        return manualRows(user.getRoles().stream().anyMatch(FINANCE::contains));
     }
 
     public LabDTOs.ManualRow saveManual(String username, LabDTOs.ManualRequest req) {
@@ -421,10 +421,6 @@ public class LabManualService {
 
     private BigDecimal money(BigDecimal v) {
         return v.setScale(2, RoundingMode.HALF_UP);
-    }
-
-    private String role(User user) {
-        return String.valueOf(user.getRole()).toUpperCase();
     }
 
     private User require(String username, Set<String> allowed) {
