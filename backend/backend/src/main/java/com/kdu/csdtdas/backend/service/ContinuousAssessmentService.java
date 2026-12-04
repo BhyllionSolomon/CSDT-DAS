@@ -556,13 +556,12 @@ public class ContinuousAssessmentService {
     }
 
     private boolean isHod(User user) {
-        String role = String.valueOf(user.getRole()).toUpperCase();
-        return role.equals("HOD") || role.equals("ADMIN");
+        return user.getRoles().contains("HOD") || user.getRoles().contains("ADMIN");
     }
 
     private User staff(String username) {
         User user = userRepository.findByUsername(username).orElseThrow(() -> bad("User not found."));
-        if (!STAFF.contains(String.valueOf(user.getRole()).toUpperCase())) throw bad("You do not have permission to do this.");
+        if (user.getRoles().stream().noneMatch(STAFF::contains)) throw bad("You do not have permission to do this.");
         return user;
     }
 
