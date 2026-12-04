@@ -166,6 +166,9 @@ public class SecurityConfig {
                         // Laboratory management area (separate from academics).
                         .requestMatchers("/api/lab/**").hasAnyRole("HOD", "ADMIN", "LAB_OFFICER", "TECHNICAL_STAFF")
 
+                        // Legacy assessments API has no supported frontend workflow; deny until redesigned with ownership checks.
+                        .requestMatchers("/api/assessments/**").denyAll()
+
                         // Results: only the H.O.D verifies; staff enter scores; students cannot write.
                         .requestMatchers(HttpMethod.PUT, "/api/results/*/approve").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/results/*/reject").hasAnyRole("HOD", "ADMIN")

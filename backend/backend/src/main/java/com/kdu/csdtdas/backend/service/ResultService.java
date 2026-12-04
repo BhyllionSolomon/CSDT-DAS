@@ -5,6 +5,11 @@ import com.kdu.csdtdas.backend.entity.Course;
 import com.kdu.csdtdas.backend.entity.Result;
 import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.repository.AcademicSessionRepository;
+import com.kdu.csdtdas.backend.repository.CourseAllocationRepository;
+import com.kdu.csdtdas.backend.repository.UserRepository;
+import com.kdu.csdtdas.backend.entity.User;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.kdu.csdtdas.backend.repository.CourseRepository;
 import com.kdu.csdtdas.backend.repository.ResultRepository;
 import com.kdu.csdtdas.backend.repository.StudentRepository;
@@ -24,17 +29,23 @@ public class ResultService {
     private final StudentRepository studentRepository;
     private final CourseRepository courseRepository;
     private final AcademicSessionRepository academicSessionRepository;
+    private final CourseAllocationRepository courseAllocationRepository;
+    private final UserRepository userRepository;
 
     public ResultService(
             ResultRepository resultRepository,
             StudentRepository studentRepository,
             CourseRepository courseRepository,
-            AcademicSessionRepository academicSessionRepository
+            AcademicSessionRepository academicSessionRepository,
+            CourseAllocationRepository courseAllocationRepository,
+            UserRepository userRepository
     ) {
         this.resultRepository = resultRepository;
         this.studentRepository = studentRepository;
         this.courseRepository = courseRepository;
         this.academicSessionRepository = academicSessionRepository;
+        this.courseAllocationRepository = courseAllocationRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -64,6 +75,7 @@ public class ResultService {
                         .orElseThrow(() -> new IllegalArgumentException("Academic session not found."));
 
         String cleanSemester = semester.trim().toUpperCase();
+        requireCourseAssignment(courseId, academicSessionId, cleanSemester);
 
         boolean exists = resultRepository
                 .existsByStudentIdAndCourseIdAndAcademicSessionIdAndSemester(
@@ -252,6 +264,52 @@ public class ResultService {
         return new ResultCsvService.CsvUploadResult(created, updated, errors);
     }
 
+
+
+    /**
+     * HOD/Admin may manage departmental results. Lecturers, adjuncts and level
+     * advisers may enter or amend results only for courses allocated to them
+     * in the exact session and semester. This check also covers CSV/DOCX and
+     * bulk paths because they delegate to createResult/updateResult.
+     */
+    private void requireCourseAssignment(Long courseId, Long sessionId, String semester) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication.getName() == null || "anonymousUser".equals(authentication.getName())) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication is required.");
+        }
+
+        User actor = userRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new org.springframework.security.access.AccessDeniedException("Active staff account not found."));
+        if (!Boolean.TRUE.equals(actor.getActive())) {
+            throw new org.springframework.security.access.AccessDeniedException("Account is inactive.");
+        }
+
+        java.util.Set<String> roles = actor.getRoles().stream()
+                .filter(java.util.Objects::nonNull)
+                .map(String::trim).map(String::toUpperCase)
+                .collect(java.util.stream.Collectors.toSet());
+
+        if (roles.contains("ADMIN") || roles.contains("HOD")) return;
+
+        boolean mayEnter = roles.contains("LECTURER") || roles.contains("ADJUNCT") || roles.contains("LEVEL_ADVISER");
+        if (!mayEnter) {
+            throw new org.springframework.security.access.AccessDeniedException("You are not authorised to enter results.");
+        }
+
+        boolean assigned = courseAllocationRepository.findByLecturerId(actor.getId()).stream()
+                .anyMatch(allocation -> allocation.getCourse() != null
+                        && allocation.getAcademicSession() != null
+                        && allocation.getCourse().getId().equals(courseId)
+                        && allocation.getAcademicSession().getId().equals(sessionId)
+                        && allocation.getSemester() != null
+                        && allocation.getSemester().equalsIgnoreCase(semester)
+                        && (allocation.getStatus() == null || !"INACTIVE".equalsIgnoreCase(allocation.getStatus())));
+        if (!assigned) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "You may enter or amend results only for a course allocated to you in this session and semester.");
+        }
+    }
 
     private void validateScores(Double caScore, Double examScore) {
 
