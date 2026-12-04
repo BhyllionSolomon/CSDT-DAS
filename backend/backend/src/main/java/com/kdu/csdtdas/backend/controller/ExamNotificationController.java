@@ -1,7 +1,7 @@
 package com.kdu.csdtdas.backend.controller;
 import com.kdu.csdtdas.backend.entity.ExamNotification;import com.kdu.csdtdas.backend.repository.*;
 import org.springframework.security.core.Authentication;import org.springframework.web.bind.annotation.*;import java.time.LocalDateTime;import java.util.*;
-@RestController @RequestMapping("/api/exams/notifications") @CrossOrigin(origins="*")
+@RestController @RequestMapping("/api/exams/notifications")
 public class ExamNotificationController{
  private final UserRepository users;private final ExamNotificationRepository repo;
  public ExamNotificationController(UserRepository u,ExamNotificationRepository r){users=u;repo=r;}

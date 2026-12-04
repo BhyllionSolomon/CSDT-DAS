@@ -17,7 +17,6 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/reported-cgpa")
-@CrossOrigin(origins = "*")
 public class ReportedCgpaController {
 
     private final ReportedCgpaPdfService pdfService;

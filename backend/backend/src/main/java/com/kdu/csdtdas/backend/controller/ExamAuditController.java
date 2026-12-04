@@ -6,7 +6,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.util.*;
-@RestController @RequestMapping("/api/exams/audit") @CrossOrigin(origins="*")
+@RestController @RequestMapping("/api/exams/audit")
 public class ExamAuditController {
  private final ExamAuditEventRepository events; private final UserRepository users;
  public ExamAuditController(ExamAuditEventRepository e,UserRepository u){events=e;users=u;}

@@ -9,7 +9,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/clearance/session-start")
-@CrossOrigin(origins = "*")
 public class SessionStartController {
 
     public record ApplyRequest(Long sessionId, List<Long> excludeStudentIds) {}

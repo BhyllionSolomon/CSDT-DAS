@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/feedback")
-@CrossOrigin(origins = "*")
 public class FeedbackController {
 
     private final FeedbackService service;

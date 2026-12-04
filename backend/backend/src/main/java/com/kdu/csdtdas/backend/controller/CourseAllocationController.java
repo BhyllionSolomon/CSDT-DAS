@@ -13,7 +13,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/allocations")
-@CrossOrigin(origins = "*")
 public class CourseAllocationController {
 
     private final CourseAllocationService allocationService;

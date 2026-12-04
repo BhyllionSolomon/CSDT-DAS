@@ -6,7 +6,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/cohorts")
-@CrossOrigin(origins = "*")
 public class CohortController {
 
     private final CohortService service;

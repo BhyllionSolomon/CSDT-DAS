@@ -13,7 +13,6 @@ import java.time.Duration;
 import java.util.List;
 
 @RestController
-@CrossOrigin(origins = "*")
 public class HomeSlideController {
 
     private final HomeSlideService service;

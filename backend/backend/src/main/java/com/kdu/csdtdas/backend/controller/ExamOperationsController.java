@@ -2,7 +2,7 @@ package com.kdu.csdtdas.backend.controller;
 import com.kdu.csdtdas.backend.service.ExamOperationsService;
 import org.springframework.http.ResponseEntity;import org.springframework.security.core.Authentication;import org.springframework.web.bind.annotation.*;
 import java.time.LocalTime;
-@RestController @RequestMapping("/api/exams") @CrossOrigin(origins="*")
+@RestController @RequestMapping("/api/exams")
 public class ExamOperationsController{
  private final ExamOperationsService service;public ExamOperationsController(ExamOperationsService s){service=s;}
  private String name(Authentication a){if(a==null||!a.isAuthenticated()||"anonymousUser".equals(a.getPrincipal()))throw new IllegalArgumentException("Sign in required.");return a.getName();}

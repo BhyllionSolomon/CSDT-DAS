@@ -11,7 +11,6 @@ import java.io.IOException;
 
 @RestController
 @RequestMapping("/api/projects/export")
-@CrossOrigin(origins = "*")
 public class SupervisionExportController {
 
     private final SupervisionExportService service;

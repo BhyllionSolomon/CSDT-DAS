@@ -15,7 +15,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "*")
 public class ContinuousAssessmentController {
 
     private final ContinuousAssessmentService service;

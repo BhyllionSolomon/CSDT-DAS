@@ -8,7 +8,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/security-log")
-@CrossOrigin(origins = "*")
 public class SecurityLogController {
 
     private final SecurityLogService service;

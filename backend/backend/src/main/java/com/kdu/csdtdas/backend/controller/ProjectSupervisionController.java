@@ -11,7 +11,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "*")
 public class ProjectSupervisionController {
 
     private final ProjectSupervisionService service;

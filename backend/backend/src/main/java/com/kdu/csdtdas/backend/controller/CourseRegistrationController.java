@@ -20,7 +20,6 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/course-registrations")
-@CrossOrigin(origins = "*")
 public class CourseRegistrationController {
 
     private final CourseRegistrationService courseRegistrationService;
