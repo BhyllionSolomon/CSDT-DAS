@@ -6,6 +6,13 @@ import com.kdu.csdtdas.backend.dto.SemesterResultDTO;
 import com.kdu.csdtdas.backend.dto.SemesterSummaryDTO;
 import com.kdu.csdtdas.backend.entity.AcademicSession;
 import com.kdu.csdtdas.backend.entity.Result;
+import com.kdu.csdtdas.backend.entity.Student;
+import com.kdu.csdtdas.backend.entity.User;
+import com.kdu.csdtdas.backend.repository.StudentRepository;
+import com.kdu.csdtdas.backend.repository.UserRepository;
+import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.kdu.csdtdas.backend.repository.ResultRepository;
 import com.kdu.csdtdas.backend.util.DegreeClassUtil;
 import com.kdu.csdtdas.backend.util.GradeUtil;
@@ -31,9 +38,18 @@ public class ResultCalculationService {
     private static final BigDecimal GOOD_STANDING_THRESHOLD = BigDecimal.valueOf(1.50);
 
     private final ResultRepository resultRepository;
+    private final UserRepository userRepository;
+    private final StudentRepository studentRepository;
+    private final AdviserAssignmentRepository adviserAssignmentRepository;
 
-    public ResultCalculationService(ResultRepository resultRepository) {
+    public ResultCalculationService(ResultRepository resultRepository,
+                                    UserRepository userRepository,
+                                    StudentRepository studentRepository,
+                                    AdviserAssignmentRepository adviserAssignmentRepository) {
         this.resultRepository = resultRepository;
+        this.userRepository = userRepository;
+        this.studentRepository = studentRepository;
+        this.adviserAssignmentRepository = adviserAssignmentRepository;
     }
 
     public SemesterResultDTO calculateSemesterResult(
@@ -41,6 +57,8 @@ public class ResultCalculationService {
             Long sessionId,
             String semester
     ) {
+
+        assertStudentHistoryAccess(studentId);
 
         List<Result> results =
                 resultRepository.findSemesterResults(
@@ -116,6 +134,8 @@ public class ResultCalculationService {
     public List<SemesterResultDTO> calculateFullAcademicHistory(
             Long studentId
     ) {
+
+        assertStudentHistoryAccess(studentId);
 
         List<Result> allResults =
                 resultRepository.findFullAcademicHistory(studentId);
@@ -224,6 +244,60 @@ public class ResultCalculationService {
         }
 
         return history;
+    }
+
+    private void assertStudentHistoryAccess(Long studentId) {
+        User actor = currentActor();
+        Set<String> roles = actor.getRoles();
+        if (roles.contains("HOD") || roles.contains("ADMIN")) return;
+
+        if (roles.contains("STUDENT") && actor.getStudent() != null
+                && actor.getStudent().getId().equals(studentId)) return;
+
+        if (roles.contains("LEVEL_ADVISER")) {
+            Student student = studentRepository.findById(studentId)
+                    .orElseThrow(() -> new IllegalArgumentException("Student not found."));
+            if (student.getProgramme() == null || student.getLevel() == null) {
+                throw new org.springframework.security.access.AccessDeniedException("Student is outside your assigned programme and level.");
+            }
+            List<com.kdu.csdtdas.backend.entity.AdviserAssignment> assignments =
+                    adviserAssignmentRepository.findActiveByUser(actor.getId());
+            boolean assigned = assignments.stream()
+                    .anyMatch(a -> a.getProgramme().getId().equals(student.getProgramme().getId())
+                            && a.getLevel() != null
+                            && a.getLevel().getId().equals(student.getLevel().getId()));
+            if (!assigned && assignments.isEmpty()) {
+                assigned = actor.getProgramme() != null && actor.getLevel() != null
+                        && actor.getProgramme().getId().equals(student.getProgramme().getId())
+                        && actor.getLevel().getId().equals(student.getLevel().getId());
+            }
+            if (assigned) return;
+        }
+
+        throw new org.springframework.security.access.AccessDeniedException(
+                "You may view academic history only for yourself or students within your authorised scope.");
+    }
+
+    private void assertDepartmentWideHistoryAccess() {
+        Set<String> roles = currentActor().getRoles();
+        if (!roles.contains("HOD") && !roles.contains("ADMIN")) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Only the HOD or Admin may view class-wide academic history.");
+        }
+    }
+
+    private User currentActor() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication.getName() == null || "anonymousUser".equals(authentication.getName())) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication is required.");
+        }
+        User actor = userRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new org.springframework.security.access.AccessDeniedException("Account not found."));
+        if (!Boolean.TRUE.equals(actor.getActive())) {
+            throw new org.springframework.security.access.AccessDeniedException("Account is inactive.");
+        }
+        return actor;
     }
 
     private CourseResultDTO toCourseResult(Result result) {
@@ -565,6 +639,8 @@ public class ResultCalculationService {
             Long sessionId,
             String semester
     ) {
+
+        assertDepartmentWideHistoryAccess();
 
         List<Result> allResults =
                 resultRepository.findApprovedResultsBySessionAndSemester(
