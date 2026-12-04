@@ -112,14 +112,27 @@ function RegistrationPlanner({ studentId, sessionId, semester, staff, onRegister
                 </Section>
             )}
 
-            <Section title={`${opt.level} ${opt.semester === 'FIRST' ? 'first' : 'second'} semester courses`} bar="theme-sidebar">
-                {opt.offered.length === 0 ? (
-                    <p className="p-4 text-sm theme-text-muted">No courses have been set up for this programme, level and semester yet. Please check with the H.O.D.</p>
+            <Section title={`${opt.level} compulsory and required courses`} bar="theme-sidebar">
+                {opt.offered.filter(c => (c.status || 'C').toUpperCase() !== 'E').length === 0 ? (
+                    <p className="p-4 text-sm theme-text-muted">No compulsory or required courses are mapped to this level and semester.</p>
                 ) : (
                     <ul className="divide-y theme-border">
-                        {opt.offered.map((c) => (
+                        {opt.offered.filter(c => (c.status || 'C').toUpperCase() !== 'E').map((c) => (
                             <Row key={c.id} c={c} checked={done.has(c.id) || !!picked[c.id]} disabled={done.has(c.id) || c.active === false}
                                  onChange={(e) => setPicked({ ...picked, [c.id]: e.target.checked })} tag={done.has(c.id) ? 'Registered' : ''} />
+                        ))}
+                    </ul>
+                )}
+            </Section>
+            <Section title={`Optional electives (${opt.offered.filter(c => (c.status || '').toUpperCase() === 'E').length})`} bar="bg-indigo-600">
+                <p className="px-4 py-2 text-xs theme-text-muted">Select electives only if you want to take additional courses. Your selected credit units update below; the current maximum is required units plus 3.</p>
+                {opt.offered.filter(c => (c.status || '').toUpperCase() === 'E').length === 0 ? (
+                    <p className="p-4 text-sm theme-text-muted">No electives are currently mapped to this programme, level and semester.</p>
+                ) : (
+                    <ul className="divide-y theme-border">
+                        {opt.offered.filter(c => (c.status || '').toUpperCase() === 'E').map((c) => (
+                            <Row key={c.id} c={c} checked={done.has(c.id) || !!picked[c.id]} disabled={done.has(c.id) || c.active === false}
+                                 onChange={(e) => setPicked({ ...picked, [c.id]: e.target.checked })} tag={done.has(c.id) ? 'Registered' : 'Elective'} />
                         ))}
                     </ul>
                 )}
@@ -209,7 +222,7 @@ function RegistrationPlanner({ studentId, sessionId, semester, staff, onRegister
                 <p className="text-sm theme-text-muted">
                     {opt.invoiceActivated
                         ? `${ids.length} course(s) selected. Unit and course-count limits are temporarily relaxed.`
-                        : `Carry-over and current-level courses: ${base} unit(s) · Required: ${opt.requiredUnits || 'not set yet'}${opt.approvedExtra > 0 ? ` · Extra: ${extra} of ${opt.approvedExtra}` : ''}`}
+                        : `Selected current-level courses: ${base} unit(s) · Required minimum: ${opt.requiredUnits || 'not set yet'} · Maximum with electives: ${(opt.requiredUnits || 0) + 3}${opt.approvedExtra > 0 ? ` · Extra: ${extra} of ${opt.approvedExtra}` : ''}`}
                 </p>
             </div>
         </div>
