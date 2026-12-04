@@ -399,8 +399,8 @@ public class RegistrationClearanceService {
         return switch (state) {
             case "APPROVED" -> "Your course registration is activated.";
             case "PENDING" -> "Your Level Adviser has issued a registration code after verifying your payment slip. Enter that code below to activate registration."
-                    + (gate ? " Class materials, online classes, results and performance analytics unlock once it is approved." : "");
-            case "REJECTED", "FLAGGED" -> "Your invoice code could not be accepted. Please see the H.O.D. in person to complete your course registration."
+                    + (gate ? " Class materials, online classes, results and performance analytics unlock after activation." : "");
+            case "REJECTED", "FLAGGED" -> "Your registration could not be accepted. Please see your Level Adviser to resolve it."
                     + (gate ? " Until then, class materials, online classes, results and performance analytics stay locked." : "");
             default -> "Complete course registration, then take your school-fees payment slip to your Level Adviser. The adviser will verify it and issue your registration code.";
         };
