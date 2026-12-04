@@ -71,7 +71,7 @@ public class FinalYearProjectJournalService {
   User actor=users.findByUsername(username).orElseThrow(()->new IllegalArgumentException("User not found."));
   AcademicSession current=clearanceService.currentSession();
   if(current==null)throw new IllegalArgumentException("There is no current academic session.");
-  boolean oversight=Set.of("HOD","ADMIN").contains(actor.getRole().toUpperCase(Locale.ROOT));
+  boolean oversight=actor.getRoles().contains("HOD") || actor.getRoles().contains("ADMIN");
   boolean assigned=supervision.findForSession(current.getId()).stream()
     .anyMatch(p->p.getStudent().getId().equals(studentId)&&(oversight||p.getSupervisor().getId().equals(actor.getId())));
   if(!assigned)throw new SecurityException("You may view journals only for students assigned to you.");
