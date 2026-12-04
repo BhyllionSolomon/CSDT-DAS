@@ -511,7 +511,7 @@ public class StudentSignupService {
         if (row.getFypModuleUsedAt() != null || row.getUsedAt() != null) return;
         LocalDateTime now = LocalDateTime.now();
         if (row.getFypModuleCodeHash() == null) throw bad("Your project supervisor has not issued an FYP activation code yet.");
-        if (row.getLockedUntil() != null && row.getFypModuleLockedUntil().isAfter(now)) {
+        if (row.getLockedUntil() != null && row.getLockedUntil().isAfter(now)) {
             throw bad("Too many incorrect attempts. Please wait about 15 minutes and try again.");
         }
         if (!same(hash("fyp-module", student.getId(), normalise(suppliedCode)), row.getFypModuleCodeHash())) {
