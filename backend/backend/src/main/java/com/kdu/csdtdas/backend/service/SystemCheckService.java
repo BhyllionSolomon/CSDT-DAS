@@ -66,8 +66,7 @@ public class SystemCheckService {
 
     public Report run(String username) {
         User me = userRepository.findByUsername(username).orElseThrow(() -> new IllegalArgumentException("User not found."));
-        String role = String.valueOf(me.getRole()).toUpperCase();
-        if (!role.equals("HOD") && !role.equals("ADMIN")) throw new IllegalArgumentException("Only the H.O.D or an admin can run the system check.");
+        if (!me.getRoles().contains("HOD") && !me.getRoles().contains("ADMIN")) throw new IllegalArgumentException("Only the H.O.D or an admin can run the system check.");
 
         List<Check> checks = new ArrayList<>();
 
@@ -162,17 +161,17 @@ public class SystemCheckService {
 
         // ---- accounts
         List<User> users = userRepository.findAll();
-        boolean hod = users.stream().anyMatch(u -> "HOD".equalsIgnoreCase(String.valueOf(u.getRole())) && Boolean.TRUE.equals(u.getActive()));
-        boolean admin = users.stream().anyMatch(u -> "ADMIN".equalsIgnoreCase(String.valueOf(u.getRole())) && Boolean.TRUE.equals(u.getActive()));
+        boolean hod = users.stream().anyMatch(u -> u.getRoles().contains("HOD") && Boolean.TRUE.equals(u.getActive()));
+        boolean admin = users.stream().anyMatch(u -> u.getRoles().contains("ADMIN") && Boolean.TRUE.equals(u.getActive()));
         checks.add(hod && admin
                 ? ok("owners", "There is an active H.O.D. and an active admin", "Both accounts can sign in.")
                 : fail("owners", "The H.O.D. or admin account is missing or inactive", "Without them nobody can approve staff or manage the system."));
 
-        long waiting = users.stream().filter(u -> Set.of("LECTURER", "ADJUNCT").contains(String.valueOf(u.getRole()).toUpperCase())
+        long waiting = users.stream().filter(u -> u.getRoles().stream().anyMatch(Set.of("LECTURER", "ADJUNCT")::contains)
                 && !Boolean.TRUE.equals(u.getActive())).count();
         if (waiting > 0) checks.add(warn("staff", waiting + " staff account(s) are waiting to be activated", "Activate them on the Manage Lecturers page."));
 
-        long unlinked = users.stream().filter(u -> "STUDENT".equalsIgnoreCase(String.valueOf(u.getRole())) && u.getStudent() == null).count();
+        long unlinked = users.stream().filter(u -> u.getRoles().contains("STUDENT") && u.getStudent() == null).count();
         if (unlinked > 0) checks.add(warn("unlinked", unlinked + " student account(s) are not linked to a student record", "Link them on the Registration Approvals page."));
 
         long pending = resultRepository.countPending();
