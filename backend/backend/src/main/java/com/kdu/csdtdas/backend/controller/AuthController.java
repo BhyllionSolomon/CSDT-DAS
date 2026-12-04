@@ -52,7 +52,7 @@ public class AuthController {
                     id, request.getUsername(), request.getPassword(), request.getActivationCode(),
                     request.getEmail(), ClientIp.of(http));
             return ResponseEntity.ok(new AuthDTOs.SignupResult(false,
-                    "Account created. You can now use your FYP workspace.", login));
+                    "Account created. Sign in to use the access granted by your activation code.", login));
         }
 
         User created = userService.signup(
