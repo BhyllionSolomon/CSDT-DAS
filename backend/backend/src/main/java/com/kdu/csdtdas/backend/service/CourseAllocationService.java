@@ -291,6 +291,10 @@ public class CourseAllocationService {
         if (row.getSource() == null) row.setSource(source);
     }
 
+    private boolean isTeachingRole(User user) {
+        return user.getRoles().stream().anyMatch(TEACHING_ROLES::contains);
+    }
+
     private boolean isMine(CourseAllocation r, User user) {
         return r.getLecturer() != null && r.getLecturer().getId().equals(user.getId());
     }
