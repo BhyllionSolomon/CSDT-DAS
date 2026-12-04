@@ -112,7 +112,7 @@ public class TodayService {
         List<Item> items = new ArrayList<>();
 
         if (session == null) {
-            boolean hod = HOD.contains(role);
+            boolean hod = user.getRoles().stream().anyMatch(HOD::contains);
             items.add(item("warn", "No academic session is set up yet",
                     hod ? "Create the current session first." : "The department has not started a session.", hod ? "/sessions" : null));
             return new Today("", sem, day.toString(), items);
@@ -120,7 +120,7 @@ public class TodayService {
 
         final Long sid = session.getId();
 
-        if (HOD.contains(role)) {
+        if (user.getRoles().stream().anyMatch(HOD::contains)) {
             attempt(items, () -> hodRegistrations(sid));
             attempt(items, this::hodResults);
             attempt(items, this::hodAccounts);
@@ -128,14 +128,14 @@ public class TodayService {
             attempt(items, () -> hodFeedback(sid, sem));
             attempt(items, () -> hodFinalYear(sid));
             attempt(items, this::hodSetup);
-        } else if (role.equals("STUDENT")) {
+        } else if (user.getRoles().contains("STUDENT")) {
             attempt(items, () -> studentRegistration(user, sid, sem));
             attempt(items, () -> classesToday(user, sid, sem, code, true));
             attempt(items, () -> studentAttendance(user, sid, sem));
             attempt(items, () -> studentFeedback(user, sid, sem));
             attempt(items, () -> studentCarryOvers(user));
             attempt(items, () -> studentSupervisor(user));
-        } else if (LAB.contains(role)) {
+        } else if (user.getRoles().stream().anyMatch(LAB::contains)) {
             attempt(items, () -> labStock(user));
             attempt(items, () -> labSales(user, role));
         } else {
@@ -168,9 +168,9 @@ public class TodayService {
     private List<Item> hodAccounts() {
         List<User> all = userRepository.findAll();
         long staff = all.stream()
-                .filter(u -> Set.of("LECTURER", "ADJUNCT").contains(String.valueOf(u.getRole()).toUpperCase()) && !Boolean.TRUE.equals(u.getActive())).count();
+                .filter(u -> u.getRoles().stream().anyMatch(Set.of("LECTURER", "ADJUNCT")::contains) && !Boolean.TRUE.equals(u.getActive())).count();
         long unlinked = all.stream()
-                .filter(u -> "STUDENT".equalsIgnoreCase(String.valueOf(u.getRole())) && u.getStudent() == null).count();
+                .filter(u -> u.getRoles().contains("STUDENT") && u.getStudent() == null).count();
 
         List<Item> out = new ArrayList<>();
         if (staff > 0) out.add(item("warn", staff + " staff account" + s(staff) + " waiting to be activated", "New lecturers cannot sign in until you activate them.", "/users"));
