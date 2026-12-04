@@ -90,6 +90,7 @@ import NoticeBoard from './pages/NoticeBoard'
 import ExaminationManagement from './pages/ExaminationManagement'
 import ExamOperations from './pages/ExamOperations'
 import MyExamTimetable from './pages/MyExamTimetable'
+import AdviserStudentMonitoring from './pages/AdviserStudentMonitoring'
 
 // Keep the application routes here; routes.jsx is reserved for role-based navigation.
 const protectedRoutes = [
@@ -178,6 +179,7 @@ const protectedRoutes = [
     { path: 'examination-management', element: <ExaminationManagement /> },
     { path: 'exam-operations', element: <ExamOperations /> },
     { path: 'my-exam-timetable', element: <MyExamTimetable /> },
+    { path: 'adviser-monitoring', element: <AdviserStudentMonitoring /> },
 ]
 
 function App() {

@@ -219,9 +219,19 @@ public class RegistrationRulesService {
             throw bad("Courses you failed in the " + sem.toLowerCase() + " semester must be registered first: " + String.join(", ", missing));
         }
 
-        if (base != required) {
-            throw bad("Your carry-over and current-level courses total " + base + " unit(s), but exactly " + required
-                    + " are required for this level and semester. Adjust your selection.");
+        List<String> missingRequired = offered.values().stream()
+                .filter(c -> !"E".equalsIgnoreCase(c.getStatus()))
+                .filter(c -> !ids.contains(c.getId()) && !registered.contains(c.getId()))
+                .map(Course::getCode).toList();
+        if (!missingRequired.isEmpty()) {
+            throw bad("Select all compulsory/required courses before adding electives: " + String.join(", ", missingRequired));
+        }
+        if (base < required) {
+            throw bad("Your compulsory/current-level courses total " + base + " unit(s), but at least " + required
+                    + " are required. Select additional courses.");
+        }
+        if (base > required + 3) {
+            throw bad("You selected " + base + " current-level units. The maximum, including electives, is " + (required + 3) + " units.");
         }
         if (extraUsed > extra) {
             throw bad("You chose " + extraUsed + " extra unit(s) but only " + extra + " are approved.");
