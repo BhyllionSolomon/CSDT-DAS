@@ -77,6 +77,10 @@ public class SecurityConfig {
 
         http
                 .csrf(csrf -> csrf.disable())
+                // This application authenticates API requests with JWT only.
+                // Do not expose Spring's generated in-memory user through Basic or form login.
+                .httpBasic(basic -> basic.disable())
+                .formLogin(form -> form.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Missing/expired login -> 401 (the frontend then returns to sign-in).
