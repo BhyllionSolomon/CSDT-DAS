@@ -5,6 +5,7 @@ import com.kdu.csdtdas.backend.entity.Course;
 import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.CourseRegistrationRepository;
+import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
 import com.kdu.csdtdas.backend.repository.StudentRepository;
 import com.kdu.csdtdas.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -38,19 +39,22 @@ public class CarryOverMonitorService {
     private final ResultCalculationService calculationService;
     private final RegistrationClearanceService clearanceService;
     private final UserRepository userRepository;
+    private final AdviserAssignmentRepository adviserAssignmentRepository;
 
     public CarryOverMonitorService(
             StudentRepository studentRepository,
             CourseRegistrationRepository registrationRepository,
             ResultCalculationService calculationService,
             RegistrationClearanceService clearanceService,
-            UserRepository userRepository
+            UserRepository userRepository,
+            AdviserAssignmentRepository adviserAssignmentRepository
     ) {
         this.studentRepository = studentRepository;
         this.registrationRepository = registrationRepository;
         this.calculationService = calculationService;
         this.clearanceService = clearanceService;
         this.userRepository = userRepository;
+        this.adviserAssignmentRepository = adviserAssignmentRepository;
     }
 
     public Report monitor(String username) {
@@ -115,10 +119,17 @@ public class CarryOverMonitorService {
 
     /** An adviser sees their own programme, and their own level when one is set. */
     private boolean inScope(User user, Student s) {
-        boolean sameProgramme = user.getProgramme() != null && s.getProgramme() != null
-                && user.getProgramme().getId().equals(s.getProgramme().getId());
-        boolean sameLevel = user.getLevel() == null
-                || (s.getLevel() != null && user.getLevel().getId().equals(s.getLevel().getId()));
-        return sameProgramme && sameLevel;
+        var assignments = adviserAssignmentRepository.findActiveByUser(user.getId());
+        boolean assigned = assignments.stream().anyMatch(a ->
+                s.getProgramme() != null && a.getProgramme().getId().equals(s.getProgramme().getId())
+                        && s.getLevel() != null && a.getLevel() != null
+                        && a.getLevel().getId().equals(s.getLevel().getId()));
+        if (!assigned && assignments.isEmpty()) {
+            assigned = user.getProgramme() != null && user.getLevel() != null
+                    && s.getProgramme() != null && s.getLevel() != null
+                    && user.getProgramme().getId().equals(s.getProgramme().getId())
+                    && user.getLevel().getId().equals(s.getLevel().getId());
+        }
+        return assigned;
     }
 }
