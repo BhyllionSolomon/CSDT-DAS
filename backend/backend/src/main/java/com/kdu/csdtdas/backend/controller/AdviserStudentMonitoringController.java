@@ -43,6 +43,7 @@ public class AdviserStudentMonitoringController {
         User user=current(auth);
         List<Student> cohort=cohort(user);
         List<Long> ids=cohort.stream().map(Student::getId).toList();
+        if (ids.isEmpty()) return List.of();
         return notes.findByStudentIdInOrderByUpdatedAtDesc(ids).stream().map(this::view).toList();
     }
     @PostMapping
@@ -56,8 +57,13 @@ public class AdviserStudentMonitoringController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Enter a note of up to 4,000 characters.");
         AdviserStudentNote n=new AdviserStudentNote(); n.setStudent(student);
         n.setAcademicSession(body.academicSession()==null || body.academicSession().isBlank() ? "2026/2027" : body.academicSession().trim());
-        n.setCategory(body.category()==null ? "OTHER" : body.category().trim().toUpperCase());
-        n.setNote(body.note().trim()); n.setStatus(body.status()==null ? "OPEN" : body.status().trim().toUpperCase());
+        String category=body.category()==null ? "OTHER" : body.category().trim().toUpperCase();
+        if (!Set.of("MISSING_COURSE","CARRYOVER","TIMETABLE_CLASH","POOR_TEST_RESULT","MISSING_RESULT","ATTENDANCE","OTHER").contains(category))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid monitoring category.");
+        String status=body.status()==null ? "OPEN" : body.status().trim().toUpperCase();
+        if (!Set.of("OPEN","IN_PROGRESS","RESOLVED").contains(status))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid follow-up status.");
+        n.setCategory(category); n.setNote(body.note().trim()); n.setStatus(status);
         n.setAdviserUsername(user.getUsername());
         return view(notes.save(n));
     }
