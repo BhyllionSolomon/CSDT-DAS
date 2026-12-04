@@ -273,6 +273,10 @@ public class ResultService {
      * in the exact session and semester. This check also covers CSV/DOCX and
      * bulk paths because they delegate to createResult/updateResult.
      */
+    public void assertCourseAssignment(Long courseId, Long sessionId, String semester) {
+        requireCourseAssignment(courseId, sessionId, semester);
+    }
+
     private void requireCourseAssignment(Long courseId, Long sessionId, String semester) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
@@ -354,6 +358,7 @@ public class ResultService {
     public List<Result> getResultsForCourseSessionSemester(
             Long courseId, Long academicSessionId, String semester
     ) {
+        requireCourseAssignment(courseId, academicSessionId, semester);
         return resultRepository.findByCourseIdAndAcademicSessionIdAndSemester(
                 courseId, academicSessionId, semester.trim().toUpperCase()
         );
