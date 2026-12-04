@@ -30,6 +30,16 @@ public class ClearanceController {
         return service.submit(name(authentication), body.invoiceCode());
     }
 
+    @PostMapping("/adviser/{studentId}/issue")
+    public ClearanceDTOs.Entry issueByAdviser(@PathVariable Long studentId, Authentication authentication) {
+        return service.issueByAdviser(studentId, name(authentication));
+    }
+
+    @PostMapping("/activate")
+    public ClearanceDTOs.Status activate(@RequestBody ClearanceDTOs.Activate body, Authentication authentication) {
+        return service.activateWithRegistrationCode(name(authentication), body.registrationCode());
+    }
+
     // ---- H.O.D
 
     @GetMapping
