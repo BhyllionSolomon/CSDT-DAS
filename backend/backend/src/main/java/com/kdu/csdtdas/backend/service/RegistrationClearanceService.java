@@ -92,7 +92,6 @@ public class RegistrationClearanceService {
             throw new SecurityException("You can issue codes only to students in your assigned programme and level.");
         }
         AcademicSession session = requireSession();
-        if (registeredCodes(studentId, session.getId()).isEmpty()) throw new IllegalArgumentException("The student must complete course registration before a code can be issued.");
         RegistrationClearance clearance = repository.findByStudentIdAndAcademicSessionId(studentId, session.getId())
                 .orElseGet(() -> blank(student, session, "PAYMENT SLIP VERIFIED", "SLIP-" + studentId, "LEVEL_ADVISER"));
         if ("APPROVED".equals(clearance.getStatus())) throw new IllegalArgumentException("This student already has an activated registration for " + session.getName() + ".");
@@ -101,7 +100,7 @@ public class RegistrationClearanceService {
         clearance.setRegistrationCode(newRegistrationCode(session));
         clearance.setSource("LEVEL_ADVISER");
         clearance.setStatus("PENDING");
-        clearance.setNote("Payment slip visually verified by the Level Adviser. Enter the issued registration code to activate course registration.");
+        clearance.setNote("Payment slip visually verified by the Level Adviser. Registration activation code is bound to matric number " + student.getMatricNumber() + " and unlocks the student's full CSDT-DAS access after activation.");
         decide(clearance, actor);
         repository.save(clearance);
         return one(clearance);
