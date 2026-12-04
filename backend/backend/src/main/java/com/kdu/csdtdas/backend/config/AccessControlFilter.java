@@ -173,7 +173,7 @@ public class AccessControlFilter extends OncePerRequestFilter {
         if (("GET".equals(method) && (path.equals("/api/final-year-project/access/mine") || path.equals("/api/clearance/mine")))
                 || ("POST".equals(method) && (path.equals("/api/clearance/activate")
                     || path.equals("/api/final-year-project/access/activate")
-                    || path.equals("/api/final-year-project/access/submit"))) return true;
+                    || path.equals("/api/final-year-project/access/submit")))) return true;
         if (!"PROJECT_ONLY".equals(mode)) return false;
         if ("GET".equals(method) && (path.equals("/api/project-suite/mine")
                 || path.equals("/api/academic-sessions/project-supervisor/mine")
