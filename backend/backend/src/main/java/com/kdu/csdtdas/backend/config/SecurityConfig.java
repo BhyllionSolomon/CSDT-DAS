@@ -112,8 +112,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/users/*/phone").hasAnyRole(ACADEMIC)
 
                         // Registration clearance: students submit, the H.O.D decides.
-                        .requestMatchers("/api/clearance/mine", "/api/clearance/submit").hasRole("STUDENT")
-                        .requestMatchers("/api/clearance/form/**", "/api/clearance/assisted").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
+                        .requestMatchers("/api/clearance/mine", "/api/clearance/submit", "/api/clearance/activate").hasRole("STUDENT")
+                        .requestMatchers("/api/clearance/adviser/*/issue").hasRole("LEVEL_ADVISER")
+                        .requestMatchers("/api/clearance/form/**", "/api/clearance/assisted").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers("/api/clearance/**").hasAnyRole("HOD", "ADMIN")
 
                         // Final Year Project registration and independent payment clearance.
