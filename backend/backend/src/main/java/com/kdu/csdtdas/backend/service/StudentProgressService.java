@@ -9,6 +9,7 @@ import com.kdu.csdtdas.backend.entity.Course;
 import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.StudentRepository;
+import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
 import com.kdu.csdtdas.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +18,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Transactional(readOnly = true)
@@ -31,15 +33,18 @@ public class StudentProgressService {
     private final ResultCalculationService calculationService;
     private final StudentRepository studentRepository;
     private final UserRepository userRepository;
+    private final AdviserAssignmentRepository adviserAssignmentRepository;
 
     public StudentProgressService(
             ResultCalculationService calculationService,
             StudentRepository studentRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            AdviserAssignmentRepository adviserAssignmentRepository
     ) {
         this.calculationService = calculationService;
         this.studentRepository = studentRepository;
         this.userRepository = userRepository;
+        this.adviserAssignmentRepository = adviserAssignmentRepository;
     }
 
     public ProgressDTOs.Progress progress(String username, Long studentId) {
@@ -151,15 +156,22 @@ public class StudentProgressService {
             }
             return;
         }
-        if (role.equals("HOD") || role.equals("ADMIN")) return;
+        if (roles.contains("HOD") || roles.contains("ADMIN")) return;
 
-        if (role.equals("LEVEL_ADVISER")) {
-            boolean sameProgramme = user.getProgramme() != null && student.getProgramme() != null
-                    && user.getProgramme().getId().equals(student.getProgramme().getId());
-            boolean sameLevel = user.getLevel() == null
-                    || (student.getLevel() != null && user.getLevel().getId().equals(student.getLevel().getId()));
-            if (sameProgramme && sameLevel) return;
-            throw bad("This student is outside your programme and level.");
+        if (roles.contains("LEVEL_ADVISER")) {
+            var assignments = adviserAssignmentRepository.findActiveByUser(user.getId());
+            boolean assigned = assignments.stream().anyMatch(a ->
+                    student.getProgramme() != null && a.getProgramme().getId().equals(student.getProgramme().getId())
+                            && student.getLevel() != null && a.getLevel() != null
+                            && a.getLevel().getId().equals(student.getLevel().getId()));
+            if (!assigned && assignments.isEmpty()) {
+                assigned = user.getProgramme() != null && user.getLevel() != null
+                        && student.getProgramme() != null && student.getLevel() != null
+                        && user.getProgramme().getId().equals(student.getProgramme().getId())
+                        && user.getLevel().getId().equals(student.getLevel().getId());
+            }
+            if (assigned) return;
+            throw bad("This student is outside your assigned programme and level.");
         }
 
         throw bad("You do not have permission to see this.");
