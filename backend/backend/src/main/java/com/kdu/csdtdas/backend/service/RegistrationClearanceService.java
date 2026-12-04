@@ -175,6 +175,7 @@ public class RegistrationClearanceService {
 
     public ClearanceDTOs.Entry approve(Long id, String actor) {
         RegistrationClearance c = find(id);
+        if ("LEVEL_ADVISER".equals(c.getSource())) throw new IllegalArgumentException("The student must activate this registration using the code issued by the Level Adviser.");
         c.setStatus("APPROVED");
         c.setNote(null);
         decide(c, actor);
@@ -239,7 +240,7 @@ public class RegistrationClearanceService {
         for (RegistrationClearance c : repository.findForSession(session.getId())) {
             have.add(c.getStudent().getId());
 
-            if ("PENDING".equals(c.getStatus())) {
+            if ("PENDING".equals(c.getStatus()) && !"LEVEL_ADVISER".equals(c.getSource())) {
                 c.setStatus("APPROVED");
                 decide(c, actor);
                 repository.save(c);
