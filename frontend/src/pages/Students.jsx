@@ -245,6 +245,9 @@ function Students() {
                                         <td className="px-4 py-3">
                                             <span className={`rounded-full px-2 py-1 text-xs font-medium ${student.status === 'ACTIVE' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>{student.status}</span>
                                         </td>
+                                        {isAdmin && <td className="px-4 py-3">
+                                            <button type="button" onClick={() => setStudentToUnlink(student)} className="rounded-md border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-50">Unlink login</button>
+                                        </td>}
                                     </tr>
                                 ))}
                             </tbody>
