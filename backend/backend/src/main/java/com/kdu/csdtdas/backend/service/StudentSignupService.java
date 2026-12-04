@@ -466,6 +466,7 @@ public class StudentSignupService {
         List<IssuedCode> out = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now();
         for (Student student : allocated) {
+            if (student.getLevel() == null || !Integer.valueOf(400).equals(student.getLevel().getLevelNumber())) { skipped++; continue; }
             if (!linked.contains(student.getId())) { skipped++; continue; }
             StudentActivationCode row = codeRepository.findByStudentId(student.getId()).orElse(null);
             if (row != null && (row.getUsedAt() != null || row.getFypModuleUsedAt() != null)) { already++; continue; }
