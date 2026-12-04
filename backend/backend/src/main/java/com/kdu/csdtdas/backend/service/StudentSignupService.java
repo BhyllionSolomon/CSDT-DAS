@@ -468,6 +468,7 @@ public class StudentSignupService {
         for (Student student : allocated) {
             if (student.getLevel() == null || !Integer.valueOf(400).equals(student.getLevel().getLevelNumber())) { skipped++; continue; }
             if (!linked.contains(student.getId())) { skipped++; continue; }
+            if (!clearanceService.isFullActivationApproved(student.getId())) { skipped++; continue; }
             StudentActivationCode row = codeRepository.findByStudentId(student.getId()).orElse(null);
             if (row != null && (row.getUsedAt() != null || row.getFypModuleUsedAt() != null)) { already++; continue; }
             if (row != null && row.getFypModuleCodeHash() != null
@@ -509,6 +510,9 @@ public class StudentSignupService {
         StudentActivationCode row = codeRepository.findByStudentId(student.getId())
                 .orElseThrow(() -> bad("Your project supervisor has not issued an FYP activation code yet."));
         if (row.getFypModuleUsedAt() != null || row.getUsedAt() != null) return;
+        if (!clearanceService.isFullActivationApproved(student.getId())) {
+            throw bad("Activate your full CSDT-DAS application with your Level Adviser code before using an FYP module code.");
+        }
         LocalDateTime now = LocalDateTime.now();
         if (row.getFypModuleCodeHash() == null) throw bad("Your project supervisor has not issued an FYP activation code yet.");
         if (row.getLockedUntil() != null && row.getLockedUntil().isAfter(now)) {
