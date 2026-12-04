@@ -124,7 +124,7 @@ public class RegistrationClearanceService {
         if (code.isBlank() || !clearance.getRegistrationCode().equalsIgnoreCase(code)) throw new IllegalArgumentException("That registration code is incorrect. Check the code issued by your Level Adviser.");
         if (!"APPROVED".equals(clearance.getStatus())) {
             clearance.setStatus("APPROVED");
-            clearance.setNote("Registration activated by the student using the code issued by the Level Adviser.");
+            clearance.setNote("Full CSDT-DAS application activated by the student using the code issued by the Level Adviser.");
             repository.save(clearance);
         }
         return statusFor(student);
