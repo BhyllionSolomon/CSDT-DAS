@@ -39,7 +39,7 @@ function StudentCourseRegistration() {
 
             {registeredNow && (
                 <div className="mb-4 px-4 py-3 rounded-lg bg-green-50 text-green-700 text-sm">
-                    Next, open <Link to="/my-registration" className="underline font-medium">Registration &amp; Payment</Link> and enter your invoice code.
+                    Next, open <Link to="/my-registration" className="underline font-medium">Registration &amp; Payment</Link> to check for the code issued by your Level Adviser.
                 </div>
             )}
 
