@@ -97,7 +97,9 @@ public class RegistrationClearanceService {
         AcademicSession session = requireSession();
         RegistrationClearance clearance = repository.findByStudentIdAndAcademicSessionId(studentId, session.getId())
                 .orElseGet(() -> blank(student, session, "PAYMENT SLIP VERIFIED", "SLIP-" + studentId, "LEVEL_ADVISER"));
-        if ("APPROVED".equals(clearance.getStatus())) throw new IllegalArgumentException("This student already has an activated registration for " + session.getName() + ".");
+        if ("APPROVED".equals(clearance.getStatus()) && "LEVEL_ADVISER".equals(clearance.getSource())) {
+            throw new IllegalArgumentException("This student already has full CSDT-DAS access activated for " + session.getName() + ".");
+        }
         clearance.setInvoiceCode("PAYMENT SLIP VERIFIED");
         clearance.setInvoiceKey("SLIP-" + studentId);
         clearance.setRegistrationCode(newRegistrationCode(session));
