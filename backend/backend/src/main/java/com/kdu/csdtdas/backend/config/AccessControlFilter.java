@@ -42,8 +42,8 @@ public class AccessControlFilter extends OncePerRequestFilter {
             "^/api/(advisers/mine|clearance/mine|registration-form/mine|materials/mine|online-classes/mine|feedback/mine|project-suite/mine|project-suite/student-messages/(mine|unread)|project-suite/group(/.*)?|project-suite/peer-messages(/.*)?|academic-sessions/project-supervisor/mine|project-survey/state|materials/\\d+/download"
                     + "|timetable/view|exams/my-timetable|lab/student/manuals|lab/student/manuals/payments/verify|lab/student/manuals/orders/\\d+/receipt|ca/submissions/\\d+/file|final-year-project/access/mine|final-year-project/journal/mine)$");
     private static final Pattern STUDENT_FIXED_POST = Pattern.compile(
-            "^/api/(clearance/submit|self-results/extract|feedback/submit|project-survey/submit|project-suite/student-messages|project-suite/group|project-suite/peer-messages|online-classes/\\d+/join"
-                    + "|ca/items/\\d+/submissions|lab/student/manuals/orders|lab/student/manuals/orders/\\d+/pay|final-year-project/access/submit|final-year-project/journal/sessions/start|final-year-project/journal/sessions/\\d+/(pause|resume|end|heartbeat)|final-year-project/journal/sessions/\\d+/entries)$");
+            "^/api/(clearance/(submit|activate)|self-results/extract|feedback/submit|project-survey/submit|project-suite/student-messages|project-suite/group|project-suite/peer-messages|online-classes/\\d+/join"
+                    + "|ca/items/\\d+/submissions|lab/student/manuals/orders|lab/student/manuals/orders/\\d+/pay|final-year-project/access/(submit|activate)|final-year-project/journal/sessions/start|final-year-project/journal/sessions/\\d+/(pause|resume|end|heartbeat)|final-year-project/journal/sessions/\\d+/entries)$");
     private static final Pattern STUDENT_OWN_GET = Pattern.compile(
             "^/api/(?:course-registrations/student|students|results/student)/(\\d+)(?:/.*)?$");
     private static final Pattern STUDENT_ANALYTICS_GET = Pattern.compile("^/api/self-results/analytics/(\\d+)$");
@@ -132,7 +132,7 @@ public class AccessControlFilter extends OncePerRequestFilter {
             }
 
             String accessMode = finalYearProjectAccess.accessMode(auth.getName());
-            if (!"FULL".equals(accessMode) && !stagePathAllowed(accessMode, method, path)) {
+            if (!Set.of("FULL", "FULL_NO_FYP").contains(accessMode) && !stagePathAllowed(accessMode, method, path)) {
                 problem = "this account is limited to the Final Year Project workspace";
             }
 
@@ -170,8 +170,10 @@ public class AccessControlFilter extends OncePerRequestFilter {
 
     private boolean stagePathAllowed(String mode, String method, String path) {
         if (STUDENT_ACCOUNT.matcher(path).matches()) return true;
-        if (("GET".equals(method) && path.equals("/api/final-year-project/access/mine"))
-                || ("POST".equals(method) && path.equals("/api/final-year-project/access/submit"))) return true;
+        if (("GET".equals(method) && (path.equals("/api/final-year-project/access/mine") || path.equals("/api/clearance/mine")))
+                || ("POST".equals(method) && (path.equals("/api/clearance/activate")
+                    || path.equals("/api/final-year-project/access/activate")
+                    || path.equals("/api/final-year-project/access/submit"))) return true;
         if (!"PROJECT_ONLY".equals(mode)) return false;
         if ("GET".equals(method) && (path.equals("/api/project-suite/mine")
                 || path.equals("/api/academic-sessions/project-supervisor/mine")
