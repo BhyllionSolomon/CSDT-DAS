@@ -325,8 +325,13 @@ public class RegistrationRulesService {
                     throw bad("The confirmed catalogue contains an invalid row for " + programmeCode + " " + levelText + " level.");
                 }
 
-                Course course = courseRepository.findByCode(code).orElseGet(Course::new);
+                String legacyCode = code.startsWith("KDU-") ? code.replaceFirst("^KDU-", "KDU") : code;
+                Course course = courseRepository.findByCode(code)
+                        .or(() -> courseRepository.findByCode(legacyCode))
+                        .orElseGet(Course::new);
                 if (course.getId() != null) {
+                    // Keep the existing course identity/registrations while normalising legacy KDU codes.
+                    if (!code.equals(course.getCode())) course.setCode(code);
                     boolean wrongDepartment = course.getDepartment() == null
                             || !course.getDepartment().getId().equals(student.getDepartment().getId());
                     boolean wrongLevel = course.getLevel() == null
