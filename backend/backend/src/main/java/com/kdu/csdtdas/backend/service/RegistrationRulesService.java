@@ -308,10 +308,15 @@ public class RegistrationRulesService {
         if (imports.isEmpty()) return;
 
         try {
-            List<Map<String, Object>> rows = objectMapper.readValue(
-                    imports.get(0).getRowsJson(), new TypeReference<List<Map<String, Object>>>() {});
             List<Course> changed = new java.util.ArrayList<>();
-            for (Map<String, Object> row : rows) {
+            Set<String> processedCodes = new HashSet<>();
+            // The departmental catalogue may arrive in multiple confirmed documents.
+            // Imports are newest first, so the newest matching row wins without
+            // discarding programme/level rows from earlier documents.
+            for (CourseCatalogueImportRepository.CatalogueView imported : imports) {
+                List<Map<String, Object>> rows = objectMapper.readValue(
+                        imported.getRowsJson(), new TypeReference<List<Map<String, Object>>>() {});
+                for (Map<String, Object> row : rows) {
                 String programmeCode = String.valueOf(row.getOrDefault("programme", "")).trim();
                 String levelText = String.valueOf(row.getOrDefault("level", "")).trim();
                 if (!student.getProgramme().getCode().equalsIgnoreCase(programmeCode)
@@ -325,6 +330,7 @@ public class RegistrationRulesService {
                     throw bad("The confirmed catalogue contains an invalid row for " + programmeCode + " " + levelText + " level.");
                 }
 
+                if (!processedCodes.add(code)) continue;
                 String legacyCode = code.startsWith("KDU-") ? code.replaceFirst("^KDU-", "KDU") : code;
                 Course course = courseRepository.findByCode(code)
                         .or(() -> courseRepository.findByCode(legacyCode))
@@ -353,6 +359,7 @@ public class RegistrationRulesService {
                 course.setStatus(status);
                 course.getProgrammes().add(student.getProgramme());
                 changed.add(course);
+                }
             }
             if (!changed.isEmpty()) courseRepository.saveAll(changed);
         } catch (IllegalArgumentException e) {
