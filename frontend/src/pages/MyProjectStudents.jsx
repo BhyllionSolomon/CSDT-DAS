@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { getMyStudents } from '../services/projectService'
+import api from '../services/api'
 import ProjectStudentChat from '../components/ProjectStudentChat'
 import ProjectGroupChat from '../components/ProjectGroupChat'
 
@@ -14,6 +15,7 @@ function MyProjectStudents() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
     const [fypCodes, setFypCodes] = useState([])
+    const [fypCodeSummary, setFypCodeSummary] = useState(null)
     const [issuingCodes, setIssuingCodes] = useState(false)
 
     useEffect(() => {
@@ -28,10 +30,11 @@ function MyProjectStudents() {
 
     async function issueFypCodes() {
         if (!window.confirm('Generate separate FYP activation codes for your allocated students who already have CSDT-DAS accounts?')) return
-        setIssuingCodes(true); setError(null); setFypCodes([])
+        setIssuingCodes(true); setError(null); setFypCodes([]); setFypCodeSummary(null)
         try {
-            const { data } = await (await import('../services/api')).default.post('/activation-codes/mine/fyp-issue')
+            const { data } = await api.post('/activation-codes/mine/fyp-issue')
             setFypCodes(Array.isArray(data.codes) ? data.codes : [])
+            setFypCodeSummary(data)
         } catch (e) { setError(msg(e)) }
         finally { setIssuingCodes(false) }
     }
@@ -48,6 +51,7 @@ function MyProjectStudents() {
                     {issuingCodes ? 'Generating…' : 'Issue FYP codes to existing accounts'}
                 </button>
             </div>}
+            {fypCodeSummary && fypCodes.length === 0 && <p className="card p-3 mb-5 text-sm theme-text-muted">No new FYP codes were needed. Existing FYP activations or pending codes were left unchanged; students without accounts still need the separate account-creation process.</p>}
             {fypCodes.length > 0 && <section className="card p-4 mb-5 space-y-2">
                 <h3 className="font-semibold">FYP activation codes — share privately</h3>
                 <p className="text-xs theme-text-muted">These codes unlock only the FYP module. They do not create accounts or activate the full application. This list is shown once.</p>
