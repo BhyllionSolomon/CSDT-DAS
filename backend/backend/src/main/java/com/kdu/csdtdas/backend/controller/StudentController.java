@@ -103,12 +103,13 @@ public class StudentController {
     @GetMapping
     public ResponseEntity<List<StudentResponse>> getAllStudents(Authentication authentication) {
         User actor = currentUser(authentication);
-        List<Student> visible = studentService.getAllStudents().stream()
-                .filter(student -> canViewStudent(actor, student))
-                .toList();
-        if (!canViewStudentDirectory(actor)) {
+        boolean coordinator = isCoordinator(actor);
+        if (!canViewStudentDirectory(actor, coordinator)) {
             throw new AccessDeniedException("You do not have permission to view the student directory.");
         }
+        List<Student> visible = studentService.getAllStudents().stream()
+                .filter(student -> canViewStudent(actor, student, coordinator))
+                .toList();
         List<StudentResponse> students = visible.stream()
                 .map(studentMapper::toResponse)
                 .collect(Collectors.toList());
@@ -197,12 +198,13 @@ public class StudentController {
             Authentication authentication
     ) {
         User actor = currentUser(authentication);
-        if (canViewStudentDirectory(actor)) {
-            return ResponseEntity.ok(studentLevelHistoryService.getForSession(academicSessionId).stream()
-                    .filter(row -> canViewStudentRecord(actor, row.getProgrammeCode(), row.getLevelCode()))
-                    .toList());
+        boolean coordinator = isCoordinator(actor);
+        if (!canViewStudentDirectory(actor, coordinator)) {
+            throw new AccessDeniedException("You do not have permission to view session student records.");
         }
-        throw new AccessDeniedException("You do not have permission to view session student records.");
+        return ResponseEntity.ok(studentLevelHistoryService.getForSession(academicSessionId).stream()
+                .filter(row -> canViewStudentRecord(actor, row.getProgrammeCode(), row.getLevelCode(), coordinator))
+                .toList());
     }
 
     private User currentUser(Authentication authentication) {
@@ -221,15 +223,19 @@ public class StudentController {
                 .orElse(false);
     }
 
-    private boolean canViewStudentDirectory(User user) {
+    private boolean canViewStudentDirectory(User user, boolean coordinator) {
         var roles = user.getRoles();
         return roles.contains("HOD") || roles.contains("ADMIN")
-                || roles.contains("LEVEL_ADVISER") || isCoordinator(user);
+                || roles.contains("LEVEL_ADVISER") || coordinator;
     }
 
     private boolean canViewStudent(User user, Student student) {
+        return canViewStudent(user, student, isCoordinator(user));
+    }
+
+    private boolean canViewStudent(User user, Student student, boolean coordinator) {
         var roles = user.getRoles();
-        if (roles.contains("HOD") || roles.contains("ADMIN") || isCoordinator(user)) return true;
+        if (roles.contains("HOD") || roles.contains("ADMIN") || coordinator) return true;
         if (roles.contains("STUDENT")) {
             return user.getStudent() != null && user.getStudent().getId().equals(student.getId());
         }
@@ -257,14 +263,18 @@ public class StudentController {
     }
 
     private void authorizeStaffStudentAccess(User user, Student student) {
-        if (!canViewStudentDirectory(user) || !canViewStudent(user, student)) {
+        if (!canViewStudentDirectory(user, isCoordinator(user)) || !canViewStudent(user, student)) {
             throw new AccessDeniedException("You may view only students within your authorised scope.");
         }
     }
 
     private boolean canViewStudentRecord(User user, String programmeCode, String levelCode) {
+        return canViewStudentRecord(user, programmeCode, levelCode, isCoordinator(user));
+    }
+
+    private boolean canViewStudentRecord(User user, String programmeCode, String levelCode, boolean coordinator) {
         var roles = user.getRoles();
-        if (roles.contains("HOD") || roles.contains("ADMIN") || isCoordinator(user)) return true;
+        if (roles.contains("HOD") || roles.contains("ADMIN") || coordinator) return true;
         if (!roles.contains("LEVEL_ADVISER")) return false;
         var assignments = adviserAssignmentRepository.findActiveByUser(user.getId());
         boolean assigned = assignments.stream().anyMatch(a ->
