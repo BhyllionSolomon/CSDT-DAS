@@ -39,8 +39,6 @@ public class StudentActivationCode {
     private String fypModuleIssuedBy;
     private LocalDateTime fypModuleIssuedAt;
     private LocalDateTime fypModuleUsedAt;
-    private Integer fypModuleFailedAttempts;
-    private LocalDateTime fypModuleLockedUntil;
 
     public StudentActivationCode() {}
 
@@ -67,8 +65,4 @@ public class StudentActivationCode {
     public void setFypModuleIssuedAt(LocalDateTime value) { fypModuleIssuedAt = value; }
     public LocalDateTime getFypModuleUsedAt() { return fypModuleUsedAt; }
     public void setFypModuleUsedAt(LocalDateTime value) { fypModuleUsedAt = value; }
-    public int getFypModuleFailedAttempts() { return fypModuleFailedAttempts == null ? 0 : fypModuleFailedAttempts; }
-    public void setFypModuleFailedAttempts(int value) { fypModuleFailedAttempts = value; }
-    public LocalDateTime getFypModuleLockedUntil() { return fypModuleLockedUntil; }
-    public void setFypModuleLockedUntil(LocalDateTime value) { fypModuleLockedUntil = value; }
 }

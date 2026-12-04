@@ -485,8 +485,8 @@ public class StudentSignupService {
             row.setFypModuleIssuedBy(actor.getUsername());
             row.setFypModuleIssuedAt(now);
             row.setFypModuleUsedAt(null);
-            row.setFypModuleFailedAttempts(0);
-            row.setFypModuleLockedUntil(null);
+            row.setFailedAttempts(0);
+            row.setLockedUntil(null);
             codeRepository.save(row);
             out.add(new IssuedCode(student.getMatricNumber(), student.getFullName(),
                     plain.substring(0, 4) + "-" + plain.substring(4)));
@@ -511,16 +511,16 @@ public class StudentSignupService {
         if (row.getFypModuleUsedAt() != null || row.getUsedAt() != null) return;
         LocalDateTime now = LocalDateTime.now();
         if (row.getFypModuleCodeHash() == null) throw bad("Your project supervisor has not issued an FYP activation code yet.");
-        if (row.getFypModuleLockedUntil() != null && row.getFypModuleLockedUntil().isAfter(now)) {
+        if (row.getLockedUntil() != null && row.getFypModuleLockedUntil().isAfter(now)) {
             throw bad("Too many incorrect attempts. Please wait about 15 minutes and try again.");
         }
         if (!same(hash("fyp-module", student.getId(), normalise(suppliedCode)), row.getFypModuleCodeHash())) {
-            int attempts = row.getFypModuleFailedAttempts() + 1;
+            int attempts = row.getFailedAttempts() + 1;
             if (attempts >= MAX_CODE_FAILS) {
-                row.setFypModuleLockedUntil(now.plusMinutes(LOCK_MINUTES));
+                row.setLockedUntil(now.plusMinutes(LOCK_MINUTES));
                 attempts = 0;
             }
-            row.setFypModuleFailedAttempts(attempts);
+            row.setFailedAttempts(attempts);
             codeRepository.save(row);
             audit.record(username, "STUDENT", ip, "FYP_MODULE_WRONG_CODE", "incorrect FYP module code for " + student.getMatricNumber());
             throw bad("That FYP activation code is incorrect. Ask your allocated project supervisor to confirm it.");
@@ -531,7 +531,7 @@ public class StudentSignupService {
                         && p.getSupervisor().getUsername().equals(row.getFypModuleIssuedBy()));
         if (!allocated) throw bad("This code is no longer valid. Ask your currently allocated project supervisor for a new FYP activation code.");
         row.setFypModuleUsedAt(now);
-        row.setFypModuleFailedAttempts(0);
+        row.setFailedAttempts(0);
         codeRepository.save(row);
         audit.record(username, "STUDENT", ip, "FYP_MODULE_ACTIVATED", "FYP module activated for " + student.getMatricNumber());
     }
