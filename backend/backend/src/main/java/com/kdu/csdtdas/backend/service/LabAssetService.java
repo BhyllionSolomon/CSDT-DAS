@@ -136,7 +136,7 @@ public class LabAssetService {
 
     private User require(String username, Set<String> allowed) {
         User user = users.findByUsername(username).orElseThrow(() -> bad("User not found."));
-        if (!allowed.contains(String.valueOf(user.getRole()).toUpperCase(Locale.ROOT))) {
+        if (user.getRoles().stream().noneMatch(allowed::contains)) {
             throw bad("You do not have permission to access this laboratory function.");
         }
         return user;
