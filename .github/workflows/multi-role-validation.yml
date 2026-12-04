@@ -18,7 +18,7 @@ jobs:
           cache: maven
       - name: Run backend tests
         working-directory: backend/backend
-        run: mvn --batch-mode clean verify
+        run: mvn --batch-mode verify
 
   frontend:
     runs-on: ubuntu-latest
