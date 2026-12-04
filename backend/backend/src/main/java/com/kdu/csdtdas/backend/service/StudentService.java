@@ -233,6 +233,9 @@ public class StudentService {
             user.setActive(false);
             user.setStudent(null);
             user.setEmail(null);
+            // Release the old unique username as well, so the student can reuse it.
+            // Keep the inactive user row for historical references and audit integrity.
+            user.setUsername("released_student_" + studentId + "_" + user.getId());
             userRepository.save(user);
         }
         student.setUser(null);
