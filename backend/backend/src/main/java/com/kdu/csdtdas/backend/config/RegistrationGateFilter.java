@@ -44,6 +44,16 @@ public class RegistrationGateFilter extends OncePerRequestFilter {
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
+        if (auth != null && auth.isAuthenticated() && isStudent(auth)
+                && isFypArea(request.getRequestURI()) && !isFypAccessStatusEndpoint(request.getRequestURI())
+                && !finalYearProjectAccess.fypModuleActivated(auth.getName())) {
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.setContentType("application/json");
+            response.getWriter().write("{\"code\":\"FYP_ACTIVATION_REQUIRED\",\"message\":\"Your Final Year Project workspace is locked. Enter the separate FYP activation code issued by your allocated project supervisor.\"}");
+            return;
+        }
+
         if (auth != null && auth.isAuthenticated() && isStudent(auth) && isLocked(request.getRequestURI())) {
             if (!finalYearProjectAccess.paymentCleared(auth.getName())
                     && !clearanceService.studentIsCleared(auth.getName())) {
@@ -64,6 +74,16 @@ public class RegistrationGateFilter extends OncePerRequestFilter {
 
     private boolean isStudent(Authentication auth) {
         return auth.getAuthorities().stream().anyMatch(a -> "ROLE_STUDENT".equals(a.getAuthority()));
+    }
+
+    private boolean isFypArea(String uri) {
+        return uri.equals("/api/project-suite") || uri.startsWith("/api/project-suite/")
+                || uri.equals("/api/final-year-project") || uri.startsWith("/api/final-year-project/");
+    }
+
+    private boolean isFypAccessStatusEndpoint(String uri) {
+        return "/api/final-year-project/access/mine".equals(uri)
+                || "/api/final-year-project/access/activate".equals(uri);
     }
 
     private boolean isLocked(String uri) {
