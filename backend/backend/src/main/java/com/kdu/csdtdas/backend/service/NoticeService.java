@@ -57,7 +57,7 @@ public class NoticeService {
     /** Who is looking: what they are, and which courses they take or teach. */
     private static final class Viewer {
         User user;
-        String role;
+        Set<String> roles = Set.of();
         boolean hod, student;
         Long programmeId;
         Integer levelNumber;
@@ -140,7 +140,7 @@ public class NoticeService {
     @Transactional(readOnly = true)
     public Targets targets(String username) {
         Viewer v = viewer(user(username));
-        if (v.student || !(v.hod || TEACHING.contains(v.role))) throw bad("You cannot post notices.");
+        if (v.student || !(v.hod || v.roles.stream().anyMatch(TEACHING::contains))) throw bad("You cannot post notices.");
 
         List<Option> programmes = new ArrayList<>();
         for (Programme p : em.createQuery("SELECT p FROM Programme p ORDER BY p.name", Programme.class).getResultList()) {
@@ -161,7 +161,7 @@ public class NoticeService {
         if (v.hod) {
             audiences.addAll(List.of("ALL", "STAFF", "STUDENTS", "PROGRAMME_LEVEL", "COURSE"));
         } else {
-            if (v.role.equals("LEVEL_ADVISER") && v.user.getProgramme() != null) {
+            if (v.roles.contains("LEVEL_ADVISER") && v.user.getProgramme() != null) {
                 audiences.add("PROGRAMME_LEVEL");
                 fixedProgramme = v.user.getProgramme().getId();
                 fixedLevel = v.user.getLevel() != null ? v.user.getLevel().getLevelNumber() : null;
@@ -175,7 +175,7 @@ public class NoticeService {
 
     public Message create(String username, Request req) {
         Viewer v = viewer(user(username));
-        if (v.student || !(v.hod || TEACHING.contains(v.role))) throw bad("You cannot post notices.");
+        if (v.student || !(v.hod || v.roles.stream().anyMatch(TEACHING::contains))) throw bad("You cannot post notices.");
 
         String title = req.title() == null ? "" : req.title().trim();
         String body = req.body() == null ? "" : req.body().trim();
@@ -199,7 +199,7 @@ public class NoticeService {
                 Long programmeId = req.programmeId();
                 Integer level = req.levelNumber();
                 if (!v.hod) {
-                    if (!v.role.equals("LEVEL_ADVISER") || v.user.getProgramme() == null) throw bad("You cannot post to a programme.");
+                    if (!v.roles.contains("LEVEL_ADVISER") || v.user.getProgramme() == null) throw bad("You cannot post to a programme.");
                     programmeId = v.user.getProgramme().getId();                       // advisers are fixed to their own group
                     level = v.user.getLevel() != null ? v.user.getLevel().getLevelNumber() : level;
                 }
@@ -272,9 +272,9 @@ public class NoticeService {
     private Viewer viewer(User u) {
         Viewer v = new Viewer();
         v.user = u;
-        v.role = String.valueOf(u.getRole()).toUpperCase();
-        v.hod = HOD.contains(v.role);
-        v.student = v.role.equals("STUDENT");
+        v.roles = u.getRoles();
+        v.hod = v.roles.stream().anyMatch(HOD::contains);
+        v.student = v.roles.contains("STUDENT");
 
         AcademicSession session = clearanceService.currentSession();
 
@@ -290,7 +290,8 @@ public class NoticeService {
                             .collect(Collectors.toSet());
                 }
             }
-        } else if (TEACHING.contains(v.role) && session != null) {
+        }
+        if (v.roles.stream().anyMatch(TEACHING::contains) && session != null) {
             for (String sem : List.of("FIRST", "SECOND")) {
                 for (CourseAllocation a : allocationRepository.findByAcademicSessionIdAndSemester(session.getId(), sem)) {
                     if (a.getLecturer() != null && a.getLecturer().getId().equals(u.getId())) v.courses.add(a.getCourse().getId());
