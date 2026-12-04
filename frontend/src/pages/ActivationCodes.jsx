@@ -84,9 +84,9 @@ function ActivationCodes() {
             <style>{'@media print { aside, header, nav, .no-print { display: none !important } }'}</style>
 
             <div className="no-print">
-                <h2 className="text-2xl font-bold mb-2 flex items-center gap-2"><KeyRound size={22} /> Activation Codes</h2>
+                <h2 className="text-2xl font-bold mb-2 flex items-center gap-2"><KeyRound size={22} /> FYP Account Creation Codes</h2>
                 <p className="theme-text-muted text-sm mb-6">
-                    Give each student their own code privately. They enter it with their matric number when creating an account. Each code works once.
+                    These codes create a student account and grant the FYP-only workspace. They are separate from the Level Adviser full-application code and the post-login FYP module code.
                 </p>
 
                 {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
