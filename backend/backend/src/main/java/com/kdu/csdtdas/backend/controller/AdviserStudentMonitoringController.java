@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -26,6 +27,7 @@ public class AdviserStudentMonitoringController {
         AdviserAssignmentRepository a, UserService u) { notes=n; students=s; assignments=a; users=u; }
 
     @GetMapping("/students")
+    @Transactional(readOnly = true)
     public List<Map<String,Object>> students(Authentication auth) {
         return cohort(current(auth)).stream().map(student -> {
             Map<String,Object> row = new LinkedHashMap<>();
@@ -39,6 +41,7 @@ public class AdviserStudentMonitoringController {
     }
 
     @GetMapping
+    @Transactional(readOnly = true)
     public List<NoteView> list(Authentication auth) {
         User user=current(auth);
         List<Student> cohort=cohort(user);
@@ -47,6 +50,7 @@ public class AdviserStudentMonitoringController {
         return notes.findByStudentIdInOrderByUpdatedAtDesc(ids).stream().map(this::view).toList();
     }
     @PostMapping
+    @Transactional
     @ResponseStatus(HttpStatus.CREATED)
     public NoteView create(@RequestBody NoteRequest body, Authentication auth) {
         User user=current(auth);
@@ -68,6 +72,7 @@ public class AdviserStudentMonitoringController {
         return view(notes.save(n));
     }
     @PutMapping("/{id}")
+    @Transactional
     public NoteView update(@PathVariable Long id, @RequestBody NoteRequest body, Authentication auth) {
         User user=current(auth); AdviserStudentNote n=notes.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (!cohort(user).stream().anyMatch(s -> s.getId().equals(n.getStudent().getId())))
