@@ -77,6 +77,10 @@ public class SecurityConfig {
 
         http
                 .csrf(csrf -> csrf.disable())
+                // This application authenticates API requests with JWT only.
+                // Do not expose Spring's generated in-memory user through Basic or form login.
+                .httpBasic(basic -> basic.disable())
+                .formLogin(form -> form.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Missing/expired login -> 401 (the frontend then returns to sign-in).
@@ -138,6 +142,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/advisers/mine").hasRole("STUDENT")
                         .requestMatchers("/api/advisers/my-assignments").hasRole("LEVEL_ADVISER")
                         .requestMatchers("/api/advisers/**").hasAnyRole("HOD", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/allocations", "/api/allocations/session/**").hasAnyRole("HOD", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/allocations/my-options").hasAnyRole("LECTURER", "ADJUNCT", "LEVEL_ADVISER")
+                        .requestMatchers(HttpMethod.GET, "/api/allocations/lecturer/**").hasAnyRole("HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER")
                         .requestMatchers("/api/allocations/docx/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers("/api/allocations/offer").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers("/api/allocations/add-lecturer").hasAnyRole("HOD", "ADMIN")
@@ -166,6 +173,9 @@ public class SecurityConfig {
                         // Laboratory management area (separate from academics).
                         .requestMatchers("/api/lab/**").hasAnyRole("HOD", "ADMIN", "LAB_OFFICER", "TECHNICAL_STAFF")
 
+                        // Legacy assessments API has no supported frontend workflow; deny until redesigned with ownership checks.
+                        .requestMatchers("/api/assessments/**").denyAll()
+
                         // Results: only the H.O.D verifies; staff enter scores; students cannot write.
                         .requestMatchers(HttpMethod.PUT, "/api/results/*/approve").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/results/*/reject").hasAnyRole("HOD", "ADMIN")
@@ -183,6 +193,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/academic-sessions/**", "/api/programmes/**", "/api/levels/**", "/api/departments/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers("/api/roles/**", "/api/permissions/**", "/api/role-permissions/**", "/api/audit-logs/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/courses", "/api/courses/roster/**").hasAnyRole("HOD", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/course-registrations/course/*/session/*/semester/*/register-all").hasAnyRole("HOD", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/course-registrations", "/api/course-registrations/bulk").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER", "STUDENT")
+                        .requestMatchers(HttpMethod.PUT, "/api/course-registrations/*/cancel").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER", "STUDENT")
+                        .requestMatchers(HttpMethod.GET, "/api/course-registrations/student/**").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER", "STUDENT")
+                        .requestMatchers(HttpMethod.GET, "/api/course-registrations/course/**").hasAnyRole("HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER")
+                        .requestMatchers(HttpMethod.GET, "/api/course-registrations/status/**").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
                         .requestMatchers(HttpMethod.POST, "/api/course-registrations/student/*/quick-course").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
                         .requestMatchers(HttpMethod.PUT, "/api/courses/**").hasAnyRole("HOD", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/students", "/api/students/csv/**", "/api/students/roster/**",

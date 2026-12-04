@@ -82,9 +82,9 @@ public class LecturerPerformanceService {
     public LecturerPerformanceDTOs.Report report(String username, Long sessionId, String semesterFilter) {
 
         User user = userRepository.findByUsername(username).orElseThrow(() -> bad("User not found."));
-        String role = String.valueOf(user.getRole()).toUpperCase();
-        boolean hod = HOD.contains(role);
-        if (!hod && !TEACHING.contains(role)) throw bad("You do not have permission to see this.");
+        Set<String> roles = user.getRoles();
+        boolean hod = roles.stream().anyMatch(HOD::contains);
+        if (!hod && roles.stream().noneMatch(TEACHING::contains)) throw bad("You do not have permission to see this.");
 
         List<AcademicSession> sessions = sessionRepository.findAll().stream()
                 .sorted(Comparator.comparing(AcademicSession::getStartDate)).toList();

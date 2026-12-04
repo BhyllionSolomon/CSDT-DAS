@@ -214,7 +214,7 @@ public class HomeSlideService {
 
     private void requireStaff(String username) {
         User user = userRepository.findByUsername(username).orElseThrow(() -> bad("User not found."));
-        if (!STAFF.contains(String.valueOf(user.getRole()).toUpperCase())) throw bad("Only the H.O.D or an admin can change the home page.");
+        if (user.getRoles().stream().noneMatch(STAFF::contains)) throw bad("Only the H.O.D or an admin can change the home page.");
     }
 
     private IllegalArgumentException bad(String message) {

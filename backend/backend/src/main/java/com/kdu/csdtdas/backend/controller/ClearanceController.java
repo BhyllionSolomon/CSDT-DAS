@@ -10,7 +10,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/clearance")
-@CrossOrigin(origins = "*")
 public class ClearanceController {
 
     private final RegistrationClearanceService service;

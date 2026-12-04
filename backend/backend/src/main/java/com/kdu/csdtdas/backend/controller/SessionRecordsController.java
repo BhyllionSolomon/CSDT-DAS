@@ -9,7 +9,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/session-records")
-@CrossOrigin(origins = "*")
 public class SessionRecordsController {
 
     public record AssignRequest(Long sessionId) {}

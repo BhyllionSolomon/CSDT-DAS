@@ -49,7 +49,7 @@ public class AdviserService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found."));
-        if (!ELIGIBLE.contains(String.valueOf(user.getRole()).toUpperCase())) {
+        if (user.getRoles().stream().noneMatch(ELIGIBLE::contains)) {
             throw new IllegalArgumentException("Only an existing lecturer account can be made a Level Adviser.");
         }
 
@@ -114,7 +114,7 @@ public class AdviserService {
     public List<AdviserDTOs.Scope> myAssignments(String username) {
         User adviser = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("User not found."));
-        if (!"LEVEL_ADVISER".equalsIgnoreCase(adviser.getRole())) {
+        if (!adviser.getRoles().contains("LEVEL_ADVISER")) {
             throw new SecurityException("Only Level Advisers can view their assigned groups.");
         }
         List<AdviserAssignment> active = assignmentRepository.findActiveByUser(adviser.getId()).stream()
@@ -134,7 +134,7 @@ public class AdviserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found."));
 
-        if (!"LEVEL_ADVISER".equalsIgnoreCase(user.getRole())) {
+        if (!user.getRoles().contains("LEVEL_ADVISER")) {
             throw new IllegalArgumentException("This person is not a Level Adviser.");
         }
 
@@ -150,7 +150,7 @@ public class AdviserService {
 
         // Advisers created before history tracking get a starting record so nobody is missing.
         for (User u : userRepository.findAll()) {
-            if ("LEVEL_ADVISER".equalsIgnoreCase(u.getRole()) && u.getProgramme() != null
+            if (u.getRoles().contains("LEVEL_ADVISER") && u.getProgramme() != null
                     && assignmentRepository.findActiveByUser(u.getId()).isEmpty()) {
                 assignmentRepository.save(legacyRecord(u));
             }
@@ -200,7 +200,7 @@ public class AdviserService {
 
         // Older adviser records may predate the assignment-history table.
         return userRepository.findAll().stream()
-                .filter(u -> "LEVEL_ADVISER".equalsIgnoreCase(u.getRole()) && Boolean.TRUE.equals(u.getActive()))
+                .filter(u -> u.getRoles().contains("LEVEL_ADVISER") && Boolean.TRUE.equals(u.getActive()))
                 .filter(u -> u.getProgramme() != null && u.getProgramme().getId().equals(programmeId))
                 .filter(u -> u.getLevel() != null && u.getLevel().getId().equals(levelId))
                 .findFirst()

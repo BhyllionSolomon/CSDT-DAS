@@ -55,6 +55,8 @@ public class ResultCsvService {
             String semester
     ) {
 
+        resultService.assertCourseAssignment(courseId, academicSessionId, semester);
+
         List<CourseRegistration> registrations =
                 courseRegistrationRepository
                         .findByCourseIdAndAcademicSessionIdAndSemester(

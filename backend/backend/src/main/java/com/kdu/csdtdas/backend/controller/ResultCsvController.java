@@ -8,7 +8,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/results/csv")
-@CrossOrigin(origins = "*")
 public class ResultCsvController {
 
     private final ResultCsvService resultCsvService;

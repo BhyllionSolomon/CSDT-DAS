@@ -6,7 +6,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/carryover-monitor")
-@CrossOrigin(origins = "*")
 public class CarryOverMonitorController {
 
     private final CarryOverMonitorService service;

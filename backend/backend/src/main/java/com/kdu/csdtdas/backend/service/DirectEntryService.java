@@ -10,6 +10,7 @@ import com.kdu.csdtdas.backend.repository.DirectEntryProfileRepository;
 import com.kdu.csdtdas.backend.repository.ExtraUnitGrantRepository;
 import com.kdu.csdtdas.backend.repository.StudentRepository;
 import com.kdu.csdtdas.backend.repository.UserRepository;
+import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,19 +37,22 @@ public class DirectEntryService {
     private final StudentRepository studentRepository;
     private final AcademicSessionRepository sessionRepository;
     private final UserRepository userRepository;
+    private final AdviserAssignmentRepository adviserAssignmentRepository;
 
     public DirectEntryService(
             DirectEntryProfileRepository directRepository,
             ExtraUnitGrantRepository grantRepository,
             StudentRepository studentRepository,
             AcademicSessionRepository sessionRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            AdviserAssignmentRepository adviserAssignmentRepository
     ) {
         this.directRepository = directRepository;
         this.grantRepository = grantRepository;
         this.studentRepository = studentRepository;
         this.sessionRepository = sessionRepository;
         this.userRepository = userRepository;
+        this.adviserAssignmentRepository = adviserAssignmentRepository;
     }
 
     @Transactional(readOnly = true)
@@ -133,7 +137,7 @@ public class DirectEntryService {
 
     private User staff(String username) {
         User user = userRepository.findByUsername(username).orElseThrow(() -> bad("User not found."));
-        if (!STAFF.contains(String.valueOf(user.getRole()).toUpperCase())) {
+        if (user.getRoles().stream().noneMatch(STAFF::contains)) {
             throw bad("Only the H.O.D or a Level Adviser can do this.");
         }
         return user;
@@ -141,14 +145,20 @@ public class DirectEntryService {
 
     /** The H.O.D sees every student; a Level Adviser only their own programme (and level, when one is set). */
     private boolean inScope(User user, Student student) {
-        String role = String.valueOf(user.getRole()).toUpperCase();
-        if (role.equals("HOD") || role.equals("ADMIN")) return true;
+        if (user.getRoles().contains("HOD") || user.getRoles().contains("ADMIN")) return true;
 
-        boolean sameProgramme = user.getProgramme() != null && student.getProgramme() != null
-                && user.getProgramme().getId().equals(student.getProgramme().getId());
-        boolean sameLevel = user.getLevel() == null
-                || (student.getLevel() != null && user.getLevel().getId().equals(student.getLevel().getId()));
-        return sameProgramme && sameLevel;
+        var assignments = adviserAssignmentRepository.findActiveByUser(user.getId());
+        boolean assigned = assignments.stream().anyMatch(a ->
+                student.getProgramme() != null && a.getProgramme().getId().equals(student.getProgramme().getId())
+                        && student.getLevel() != null && a.getLevel() != null
+                        && a.getLevel().getId().equals(student.getLevel().getId()));
+        if (!assigned && assignments.isEmpty()) {
+            assigned = user.getProgramme() != null && user.getLevel() != null
+                    && student.getProgramme() != null && student.getLevel() != null
+                    && user.getProgramme().getId().equals(student.getProgramme().getId())
+                    && user.getLevel().getId().equals(student.getLevel().getId());
+        }
+        return assigned;
     }
 
     private IllegalArgumentException bad(String message) {

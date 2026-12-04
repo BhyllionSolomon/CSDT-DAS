@@ -1,6 +1,6 @@
 package com.kdu.csdtdas.backend.controller;
 import com.kdu.csdtdas.backend.service.ExamTimetableImportService;import org.springframework.security.core.Authentication;import org.springframework.web.bind.annotation.*;import org.springframework.web.multipart.MultipartFile;import java.time.LocalDate;import java.time.LocalTime;
-@RestController @RequestMapping("/api/exams/timetable-import") @CrossOrigin(origins="*")
+@RestController @RequestMapping("/api/exams/timetable-import")
 public class ExamTimetableImportController{
  private final ExamTimetableImportService service;public ExamTimetableImportController(ExamTimetableImportService s){service=s;}
  private String name(Authentication a){if(a==null||!a.isAuthenticated())throw new IllegalArgumentException("Sign in required.");return a.getName();}

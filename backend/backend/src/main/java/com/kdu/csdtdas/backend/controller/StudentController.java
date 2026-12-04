@@ -5,6 +5,12 @@ import com.kdu.csdtdas.backend.dto.StudentResponse;
 import com.kdu.csdtdas.backend.dto.StudentSessionRecord;
 import com.kdu.csdtdas.backend.entity.AcademicSession;
 import com.kdu.csdtdas.backend.entity.Student;
+import com.kdu.csdtdas.backend.entity.User;
+import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
+import com.kdu.csdtdas.backend.repository.StaffProfileRepository;
+import com.kdu.csdtdas.backend.service.UserService;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.access.AccessDeniedException;
 import com.kdu.csdtdas.backend.mapper.StudentMapper;
 import com.kdu.csdtdas.backend.repository.AcademicSessionRepository;
 import com.kdu.csdtdas.backend.service.StudentLevelHistoryService;
@@ -19,7 +25,6 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/students")
-@CrossOrigin(origins = "*")
 public class StudentController {
 
     private final StudentService studentService;
@@ -27,19 +32,28 @@ public class StudentController {
     private final StudentLevelProgressionService progressionService;
     private final StudentLevelHistoryService studentLevelHistoryService;
     private final AcademicSessionRepository academicSessionRepository;
+    private final UserService userService;
+    private final AdviserAssignmentRepository adviserAssignmentRepository;
+    private final StaffProfileRepository staffProfileRepository;
 
     public StudentController(
             StudentService studentService,
             StudentMapper studentMapper,
             StudentLevelProgressionService progressionService,
             StudentLevelHistoryService studentLevelHistoryService,
-            AcademicSessionRepository academicSessionRepository
+            AcademicSessionRepository academicSessionRepository,
+            UserService userService,
+            AdviserAssignmentRepository adviserAssignmentRepository,
+            StaffProfileRepository staffProfileRepository
     ) {
         this.studentService = studentService;
         this.studentMapper = studentMapper;
         this.progressionService = progressionService;
         this.studentLevelHistoryService = studentLevelHistoryService;
         this.academicSessionRepository = academicSessionRepository;
+        this.userService = userService;
+        this.adviserAssignmentRepository = adviserAssignmentRepository;
+        this.staffProfileRepository = staffProfileRepository;
     }
 
     @PostMapping
@@ -64,37 +78,41 @@ public class StudentController {
 
     @GetMapping("/{id}")
     public ResponseEntity<StudentResponse> getStudent(
-            @PathVariable Long id
+            @PathVariable Long id,
+            Authentication authentication
     ) {
 
         Student student = studentService.getStudent(id);
+        authorizeStudentAccess(currentUser(authentication), student);
 
-        return ResponseEntity.ok(
-                studentMapper.toResponse(student)
-        );
+        return ResponseEntity.ok(studentMapper.toResponse(student));
     }
 
     @GetMapping("/matric/{matricNumber}")
     public ResponseEntity<StudentResponse> getStudentByMatricNumber(
-            @PathVariable String matricNumber
+            @PathVariable String matricNumber,
+            Authentication authentication
     ) {
 
         Student student = studentService.getStudentByMatricNumber(matricNumber);
+        authorizeStaffStudentAccess(currentUser(authentication), student);
 
-        return ResponseEntity.ok(
-                studentMapper.toResponse(student)
-        );
+        return ResponseEntity.ok(studentMapper.toResponse(student));
     }
 
     @GetMapping
-    public ResponseEntity<List<StudentResponse>> getAllStudents() {
-
-        List<StudentResponse> students =
-                studentService.getAllStudents()
-                        .stream()
-                        .map(studentMapper::toResponse)
-                        .collect(Collectors.toList());
-
+    public ResponseEntity<List<StudentResponse>> getAllStudents(Authentication authentication) {
+        User actor = currentUser(authentication);
+        boolean coordinator = isCoordinator(actor);
+        if (!canViewStudentDirectory(actor, coordinator)) {
+            throw new AccessDeniedException("You do not have permission to view the student directory.");
+        }
+        List<Student> visible = studentService.getAllStudents().stream()
+                .filter(student -> canViewStudent(actor, student, coordinator))
+                .toList();
+        List<StudentResponse> students = visible.stream()
+                .map(studentMapper::toResponse)
+                .collect(Collectors.toList());
         return ResponseEntity.ok(students);
     }
 
@@ -176,9 +194,98 @@ public class StudentController {
 
     @GetMapping("/session/{academicSessionId}/history")
     public ResponseEntity<List<StudentSessionRecord>> getStudentsForSession(
-            @PathVariable Long academicSessionId
+            @PathVariable Long academicSessionId,
+            Authentication authentication
     ) {
-        return ResponseEntity.ok(studentLevelHistoryService.getForSession(academicSessionId));
+        User actor = currentUser(authentication);
+        boolean coordinator = isCoordinator(actor);
+        if (!canViewStudentDirectory(actor, coordinator)) {
+            throw new AccessDeniedException("You do not have permission to view session student records.");
+        }
+        return ResponseEntity.ok(studentLevelHistoryService.getForSession(academicSessionId).stream()
+                .filter(row -> canViewStudentRecord(actor, row.getProgrammeCode(), row.getLevelCode(), coordinator))
+                .toList());
+    }
+
+    private User currentUser(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication.getName() == null || "anonymousUser".equals(authentication.getName())) {
+            throw new AccessDeniedException("Authentication is required.");
+        }
+        User user = userService.getByUsername(authentication.getName());
+        if (!Boolean.TRUE.equals(user.getActive())) throw new AccessDeniedException("Account is inactive.");
+        return user;
+    }
+
+    private boolean isCoordinator(User user) {
+        return staffProfileRepository.findByUserId(user.getId())
+                .map(profile -> profile.isProjectCoordinator() || profile.isAssistantCoordinator())
+                .orElse(false);
+    }
+
+    private boolean canViewStudentDirectory(User user, boolean coordinator) {
+        var roles = user.getRoles();
+        return roles.contains("HOD") || roles.contains("ADMIN")
+                || roles.contains("LEVEL_ADVISER") || coordinator;
+    }
+
+    private boolean canViewStudent(User user, Student student) {
+        return canViewStudent(user, student, isCoordinator(user));
+    }
+
+    private boolean canViewStudent(User user, Student student, boolean coordinator) {
+        var roles = user.getRoles();
+        if (roles.contains("HOD") || roles.contains("ADMIN") || coordinator) return true;
+        if (roles.contains("STUDENT")) {
+            return user.getStudent() != null && user.getStudent().getId().equals(student.getId());
+        }
+        if (roles.contains("LEVEL_ADVISER")) {
+            var assignments = adviserAssignmentRepository.findActiveByUser(user.getId());
+            boolean assigned = assignments.stream().anyMatch(a ->
+                    student.getProgramme() != null && a.getProgramme().getId().equals(student.getProgramme().getId())
+                            && student.getLevel() != null && a.getLevel() != null
+                            && a.getLevel().getId().equals(student.getLevel().getId()));
+            if (!assigned && assignments.isEmpty()) {
+                assigned = user.getProgramme() != null && user.getLevel() != null
+                        && student.getProgramme() != null && student.getLevel() != null
+                        && user.getProgramme().getId().equals(student.getProgramme().getId())
+                        && user.getLevel().getId().equals(student.getLevel().getId());
+            }
+            return assigned;
+        }
+        return false;
+    }
+
+    private void authorizeStudentAccess(User user, Student student) {
+        if (!canViewStudent(user, student)) {
+            throw new AccessDeniedException("You may view only students within your authorised scope.");
+        }
+    }
+
+    private void authorizeStaffStudentAccess(User user, Student student) {
+        if (!canViewStudentDirectory(user, isCoordinator(user)) || !canViewStudent(user, student)) {
+            throw new AccessDeniedException("You may view only students within your authorised scope.");
+        }
+    }
+
+    private boolean canViewStudentRecord(User user, String programmeCode, String levelCode) {
+        return canViewStudentRecord(user, programmeCode, levelCode, isCoordinator(user));
+    }
+
+    private boolean canViewStudentRecord(User user, String programmeCode, String levelCode, boolean coordinator) {
+        var roles = user.getRoles();
+        if (roles.contains("HOD") || roles.contains("ADMIN") || coordinator) return true;
+        if (!roles.contains("LEVEL_ADVISER")) return false;
+        var assignments = adviserAssignmentRepository.findActiveByUser(user.getId());
+        boolean assigned = assignments.stream().anyMatch(a ->
+                a.getProgramme() != null && a.getProgramme().getCode().equalsIgnoreCase(programmeCode)
+                        && (a.getLevel() == null || a.getLevel().getCode().equalsIgnoreCase(levelCode)));
+        if (!assigned && assignments.isEmpty()) {
+            return user.getProgramme() != null && user.getLevel() != null
+                    && user.getProgramme().getCode().equalsIgnoreCase(programmeCode)
+                    && user.getLevel().getCode().equalsIgnoreCase(levelCode);
+        }
+        return assigned;
     }
 
     @PutMapping("/{id}/deactivate")

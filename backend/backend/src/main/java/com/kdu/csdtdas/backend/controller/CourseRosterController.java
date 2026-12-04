@@ -12,7 +12,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/courses/roster")
-@CrossOrigin(origins = "*")
 public class CourseRosterController {
 
     private final CourseRosterUploadService rosterService;

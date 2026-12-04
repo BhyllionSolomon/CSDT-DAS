@@ -10,7 +10,6 @@ import java.util.List;
 import java.time.LocalDateTime;
 @RestController
 @RequestMapping("/api/exams")
-@CrossOrigin(origins="*")
 public class ExamManagementController {
  private final ExamManagementService service; private final ExamQuestionValidationService validation;
  public ExamManagementController(ExamManagementService s,ExamQuestionValidationService v){service=s;validation=v;}

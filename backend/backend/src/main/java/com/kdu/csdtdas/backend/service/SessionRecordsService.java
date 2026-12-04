@@ -342,8 +342,7 @@ public class SessionRecordsService {
 
     private User requireHod(String username) {
         User user = userRepository.findByUsername(username).orElseThrow(() -> bad("User not found."));
-        String role = String.valueOf(user.getRole()).toUpperCase();
-        if (!role.equals("HOD") && !role.equals("ADMIN")) throw bad("Only the H.O.D or an admin can manage session records.");
+        if (!user.getRoles().contains("HOD") && !user.getRoles().contains("ADMIN")) throw bad("Only the H.O.D or an admin can manage session records.");
         return user;
     }
 

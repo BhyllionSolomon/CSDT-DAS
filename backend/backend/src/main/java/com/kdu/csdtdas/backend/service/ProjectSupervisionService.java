@@ -786,7 +786,7 @@ public class ProjectSupervisionService {
     private List<User> candidates() {
         return userRepository.findAll().stream()
                 .filter(u -> Boolean.TRUE.equals(u.getActive()))
-                .filter(u -> STAFF_ROLES.contains(String.valueOf(u.getRole()).toUpperCase()))
+                .filter(u -> u.getRoles().stream().anyMatch(STAFF_ROLES::contains))
                 .sorted(Comparator.comparing((User u) -> u.getFullName().toLowerCase()))
                 .toList();
     }
@@ -800,8 +800,8 @@ public class ProjectSupervisionService {
         return profileRepository.findByUserId(u.getId()).orElseGet(() -> {
             StaffProfile p = new StaffProfile();
             p.setUser(u);
-            String role = String.valueOf(u.getRole()).toUpperCase();
-            p.setSupervisionEligible(role.equals("LECTURER") || role.equals("LEVEL_ADVISER"));
+            Set<String> roles = u.getRoles();
+            p.setSupervisionEligible(roles.contains("LECTURER") || roles.contains("LEVEL_ADVISER"));
             return profileRepository.save(p);
         });
     }
@@ -820,24 +820,24 @@ public class ProjectSupervisionService {
     }
 
     private void requireHod(String username) {
-        String role = String.valueOf(getUser(username).getRole()).toUpperCase();
-        if (!role.equals("HOD") && !role.equals("ADMIN")) throw bad("Only the H.O.D can do this.");
+        Set<String> roles = getUser(username).getRoles();
+        if (!roles.contains("HOD") && !roles.contains("ADMIN")) throw bad("Only the H.O.D can do this.");
     }
 
     private void requireProjectManager(String username) {
         User user = getUser(username);
-        String role = String.valueOf(user.getRole()).toUpperCase();
+        Set<String> roles = user.getRoles();
         StaffProfile profile = profileFor(user);
-        if (!role.equals("HOD") && !role.equals("ADMIN") && !profile.isProjectCoordinator()
+        if (!roles.contains("HOD") && !roles.contains("ADMIN") && !profile.isProjectCoordinator()
                 && !profile.isAssistantCoordinator())
             throw bad("Only the H.O.D or a Project Coordinator can manage project allocations.");
     }
 
     private void requireProjectCoordinator(String username) {
         User user = getUser(username);
-        String role = String.valueOf(user.getRole()).toUpperCase();
+        Set<String> roles = user.getRoles();
         StaffProfile profile = profileFor(user);
-        if (!role.equals("HOD") && !role.equals("ADMIN") && !profile.isProjectCoordinator()
+        if (!roles.contains("HOD") && !roles.contains("ADMIN") && !profile.isProjectCoordinator()
                 && !profile.isAssistantCoordinator())
             throw bad("Only the Project Coordinator, Assistant Project Coordinator or H.O.D can do this.");
     }

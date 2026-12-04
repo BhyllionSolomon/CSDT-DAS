@@ -86,7 +86,7 @@ public class FinalYearProjectAccessService {
     @Transactional(readOnly=true)
     public List<Map<String,Object>> eligibleStudents(String username) {
         User reviewer=requiredUser(username);
-        String role=reviewer.getRole().toUpperCase(Locale.ROOT);
+        String role=accessRole(reviewer);
         if(!Set.of("HOD","ADMIN","LEVEL_ADVISER").contains(role)) throw new SecurityException("Only an authorised Level Adviser or HOD can enrol students.");
         Map<Long,Student> assigned=new LinkedHashMap<>();
         AcademicSession current=clearanceService.currentSession();
@@ -117,7 +117,7 @@ public class FinalYearProjectAccessService {
     @Transactional(readOnly=true)
     public List<Map<String,Object>> reviewQueue(String username) {
         User reviewer=requiredUser(username);
-        String role=reviewer.getRole().toUpperCase(Locale.ROOT);
+        String role=accessRole(reviewer);
         if(!Set.of("HOD","ADMIN","LEVEL_ADVISER").contains(role)) throw new SecurityException("Only an authorised Level Adviser or HOD can review applications.");
         return accessRepo.findAllByOrderBySubmittedAtDesc().stream().filter(a->withinScope(reviewer,a.getStudent(),role))
                 .map(this::view).toList();
@@ -226,10 +226,18 @@ public class FinalYearProjectAccessService {
                 && r.getLevel().getId().equals(s.getLevel().getId());
     }
     private void assertScope(User r,Student s) {
-        String role=r.getRole().toUpperCase(Locale.ROOT);
+        String role=accessRole(r);
         if(!Set.of("HOD","ADMIN","LEVEL_ADVISER").contains(role) || !withinScope(r,s,role))
             throw new SecurityException("You may review only students within your assigned programme and level.");
     }
+    private String accessRole(User user) {
+        Set<String> roles = user.getRoles();
+        if (roles.contains("ADMIN")) return "ADMIN";
+        if (roles.contains("HOD")) return "HOD";
+        if (roles.contains("LEVEL_ADVISER")) return "LEVEL_ADVISER";
+        return user.getRole() == null ? "" : user.getRole().toUpperCase(Locale.ROOT);
+    }
+
     private User requiredUser(String username){return userRepo.findByUsername(username).orElseThrow(()->new IllegalArgumentException("User not found."));}
     private String cleanName(String name){
         String n=Paths.get(Optional.ofNullable(name).orElse("evidence")).getFileName().toString();

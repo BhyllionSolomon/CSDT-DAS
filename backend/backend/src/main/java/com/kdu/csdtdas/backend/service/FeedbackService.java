@@ -198,10 +198,10 @@ public class FeedbackService {
     @Transactional(readOnly = true)
     public FeedbackDTOs.Results results(String username, Long sessionId, String semester) {
         User user = getUser(username);
-        String role = String.valueOf(user.getRole()).toUpperCase();
-        boolean hod = role.equals("HOD") || role.equals("ADMIN");
+        Set<String> roles = user.getRoles();
+        boolean hod = roles.contains("HOD") || roles.contains("ADMIN");
 
-        if (!hod && !TEACHING_ROLES.contains(role)) throw bad("You do not have permission to see feedback results.");
+        if (!hod && roles.stream().noneMatch(TEACHING_ROLES::contains)) throw bad("You do not have permission to see feedback results.");
 
         String sem = clean(semester);
         FeedbackDTOs.WindowInfo window = window(sessionId, sem);
@@ -297,8 +297,8 @@ public class FeedbackService {
     }
 
     private void requireHod(String username) {
-        String role = String.valueOf(getUser(username).getRole()).toUpperCase();
-        if (!role.equals("HOD") && !role.equals("ADMIN")) throw bad("Only the H.O.D can do this.");
+        Set<String> roles = getUser(username).getRoles();
+        if (!roles.contains("HOD") && !roles.contains("ADMIN")) throw bad("Only the H.O.D can do this.");
     }
 
     private IllegalArgumentException bad(String message) {

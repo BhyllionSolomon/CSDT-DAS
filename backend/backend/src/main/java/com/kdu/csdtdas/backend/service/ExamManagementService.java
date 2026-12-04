@@ -52,7 +52,7 @@ public class ExamManagementService {
     public void appoint(String username,Long cycleId,Long memberId){
       User hod=hod(username);ExamCycle cycle=cycles.findById(cycleId).orElseThrow(()->bad("Exam cycle not found."));
       User member=users.findById(memberId).orElseThrow(()->bad("Staff member not found."));
-      if(!Set.of("LECTURER","ADJUNCT","LEVEL_ADVISER","HOD","ADMIN").contains(member.getRole().toUpperCase()))throw bad("Only academic staff can be appointed.");
+      if(member.getRoles().stream().noneMatch(Set.of("LECTURER","ADJUNCT","LEVEL_ADVISER","HOD","ADMIN")::contains))throw bad("Only academic staff can be appointed.");
       if(!committee.existsByCycleIdAndUserId(cycleId,memberId)){ExamCommitteeMember m=new ExamCommitteeMember();m.setCycle(cycle);m.setUser(member);m.setAppointedBy(hod);committee.save(m);audit(hod,"COMMITTEE_APPOINTED","EXAM_CYCLE",cycleId,"Appointed user ID "+memberId);}
     }
     public void removeCommitteeMember(String username,Long cycleId,Long memberId){User hod=hod(username);if(!committee.existsByCycleIdAndUserId(cycleId,memberId))throw bad("Committee appointment not found.");committee.deleteByCycleIdAndUserId(cycleId,memberId);audit(hod,"COMMITTEE_REVOKED","EXAM_CYCLE",cycleId,"Revoked user ID "+memberId);}
@@ -71,7 +71,7 @@ public class ExamManagementService {
       Map<String,Object> out=new LinkedHashMap<>();out.put("cycleId",cycleId);out.put("session",cycle.getAcademicSession().getName());out.put("semester",cycle.getSemester());out.put("tasks",rows);return out;
     }
     public Map<String,Object> submit(String username,Long taskId,MultipartFile file){
-      User lecturer=user(username);if(!Set.of("LECTURER","ADJUNCT","LEVEL_ADVISER").contains(lecturer.getRole().toUpperCase()))throw bad("Only an assigned lecturer can submit.");
+      User lecturer=user(username);if(lecturer.getRoles().stream().noneMatch(Set.of("LECTURER","ADJUNCT","LEVEL_ADVISER")::contains))throw bad("Only an assigned lecturer can submit.");
       ExamCourseTask task=tasks.findById(taskId).orElseThrow(()->bad("Exam task not found."));
       if(!assigned(lecturer,task))throw bad("You are not assigned to this course.");
       if(LocalDate.now(ZoneId.of("Africa/Lagos")).isBefore(task.getExamDate().minusDays(task.getNoticeDays())))throw bad("This task opens "+task.getNoticeDays()+" days before the examination.");
@@ -162,7 +162,7 @@ public class ExamManagementService {
     private boolean assigned(User u,ExamCourseTask t){return allocations.findForCourse(t.getCourse().getId(),t.getCycle().getAcademicSession().getId(),t.getCycle().getSemester()).stream().anyMatch(a->a.getLecturer()!=null&&a.getLecturer().getId().equals(u.getId()));}
     private User user(String n){return users.findByUsername(n).orElseThrow(()->bad("Account not found."));}
     private User hod(String n){User u=user(n);if(!isHod(u))throw bad("Only the HOD can perform this action.");return u;}
-    private boolean isHod(User u){return "HOD".equals(u.getRole().toUpperCase());}
+    private boolean isHod(User u){return u.getRoles().contains("HOD") || u.getRoles().contains("ADMIN");}
     private String semester(String s){String v=s==null?"":s.trim().toUpperCase();if(!Set.of("FIRST","SECOND").contains(v))throw bad("Semester must be FIRST or SECOND.");return v;}
     private IllegalArgumentException bad(String m){return new IllegalArgumentException(m);}
     public record TaskInput(Long courseId,LocalDate examDate,LocalDateTime deadline,LocalDateTime vettingDate,LocalDateTime correctionDeadline,LocalDateTime markingDeadline,Integer noticeDays){}

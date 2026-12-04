@@ -35,7 +35,7 @@ public class StudentLinkService {
     @Transactional(readOnly = true)
     public List<UnlinkedAccount> listUnlinked() {
         return userRepository.findAll().stream()
-                .filter(u -> "STUDENT".equalsIgnoreCase(u.getRole()) && u.getStudent() == null)
+                .filter(u -> u.getRoles().contains("STUDENT") && u.getStudent() == null)
                 .map(u -> new UnlinkedAccount(
                         u.getId(), u.getUsername(), u.getFullName(), u.getEmail(), u.getCreatedAt()))
                 .toList();
@@ -55,7 +55,7 @@ public class StudentLinkService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Account not found."));
 
-        if (!"STUDENT".equalsIgnoreCase(user.getRole())) {
+        if (!user.getRoles().contains("STUDENT")) {
             throw new IllegalArgumentException("Only student accounts can be linked to a student record.");
         }
         if (user.getStudent() != null) {

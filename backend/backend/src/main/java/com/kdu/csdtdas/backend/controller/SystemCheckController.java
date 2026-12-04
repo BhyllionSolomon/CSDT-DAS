@@ -6,7 +6,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/system-check")
-@CrossOrigin(origins = "*")
 public class SystemCheckController {
 
     private final SystemCheckService service;

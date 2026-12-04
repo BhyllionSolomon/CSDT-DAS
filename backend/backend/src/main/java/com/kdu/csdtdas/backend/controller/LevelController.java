@@ -10,7 +10,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/levels")
-@CrossOrigin(origins = "*")
 public class LevelController {
 
     private final LevelService levelService;

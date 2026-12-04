@@ -375,8 +375,7 @@ public class ProjectCoordinatorService {
         return users.findByUsername(username).orElseThrow(() -> bad("User not found."));
     }
     private boolean isHod(User u) {
-        String role = String.valueOf(u.getRole()).toUpperCase();
-        return role.equals("HOD") || role.equals("ADMIN");
+        return u.getRoles().contains("HOD") || u.getRoles().contains("ADMIN");
     }
     private boolean isCoordinator(User u) {
         return profiles.findByUserId(u.getId()).map(p -> p.isProjectCoordinator() || p.isAssistantCoordinator()).orElse(false);

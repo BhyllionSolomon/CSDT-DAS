@@ -10,7 +10,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "*")
 public class RegistrationRulesController {
 
     public record EntryRequest(Integer entryLevel) {}

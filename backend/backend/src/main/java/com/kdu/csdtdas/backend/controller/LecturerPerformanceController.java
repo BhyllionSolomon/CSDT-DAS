@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/lecturer-performance")
-@CrossOrigin(origins = "*")
 public class LecturerPerformanceController {
 
     private final LecturerPerformanceService service;

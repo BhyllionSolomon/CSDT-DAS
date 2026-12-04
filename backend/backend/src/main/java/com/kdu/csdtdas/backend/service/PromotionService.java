@@ -280,8 +280,7 @@ public class PromotionService {
 
     private User requireHod(String username) {
         User user = userRepository.findByUsername(username).orElseThrow(() -> new IllegalArgumentException("User not found."));
-        String role = String.valueOf(user.getRole()).toUpperCase();
-        if (!role.equals("HOD") && !role.equals("ADMIN")) throw new IllegalArgumentException("Only the H.O.D or an admin can do this.");
+        if (!user.getRoles().contains("HOD") && !user.getRoles().contains("ADMIN")) throw new IllegalArgumentException("Only the H.O.D or an admin can do this.");
         return user;
     }
 }

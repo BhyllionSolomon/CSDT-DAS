@@ -9,7 +9,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/promotion")
-@CrossOrigin(origins = "*")
 public class PromotionController {
 
     public record ApplyRequest(Long fromId, Long toId, List<Long> excludeStudentIds) {}
