@@ -429,7 +429,7 @@ public class LabManualService {
 
     private User require(String username, Set<String> allowed) {
         User user = userRepository.findByUsername(username).orElseThrow(() -> bad("User not found."));
-        if (!allowed.contains(role(user))) throw bad("You do not have permission to do this.");
+        if (user.getRoles().stream().noneMatch(allowed::contains)) throw bad("You do not have permission to do this.");
         return user;
     }
 
