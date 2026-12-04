@@ -14,7 +14,7 @@ const TONE = {
     FLAGGED: 'bg-red-50 text-red-700',
 }
 const LABEL = {
-    NONE: 'Not submitted', PENDING: 'Awaiting H.O.D approval', APPROVED: 'Approved',
+    NONE: 'Not submitted', PENDING: 'Awaiting your registration code', APPROVED: 'Approved',
     REJECTED: 'Not accepted', FLAGGED: 'Not accepted',
 }
 
