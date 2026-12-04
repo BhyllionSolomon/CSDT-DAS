@@ -25,6 +25,19 @@ public class AdviserStudentMonitoringController {
     public AdviserStudentMonitoringController(AdviserStudentNoteRepository n, StudentRepository s,
         AdviserAssignmentRepository a, UserService u) { notes=n; students=s; assignments=a; users=u; }
 
+    @GetMapping("/students")
+    public List<Map<String,Object>> students(Authentication auth) {
+        return cohort(current(auth)).stream().map(student -> {
+            Map<String,Object> row = new LinkedHashMap<>();
+            row.put("id", student.getId());
+            row.put("matricNumber", student.getMatricNumber());
+            row.put("fullName", student.getFullName());
+            row.put("programmeName", student.getProgramme()==null ? "" : student.getProgramme().getName());
+            row.put("levelName", student.getLevel()==null ? "" : student.getLevel().getName());
+            return row;
+        }).toList();
+    }
+
     @GetMapping
     public List<NoteView> list(Authentication auth) {
         User user=current(auth);
