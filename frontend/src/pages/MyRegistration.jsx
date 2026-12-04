@@ -100,7 +100,7 @@ function MyRegistration() {
                 )}
             </div>
 
-            {state !== 'NONE' && hasCourses && (
+            {state === 'APPROVED' && hasCourses && (
                 <div className="bg-white text-black p-6 rounded-lg print-area">
                     <div className="text-center mb-4">
                         <p className="font-bold text-base">KOLADAISI UNIVERSITY, IBADAN</p>
@@ -143,13 +143,13 @@ function MyRegistration() {
 
                     <div className="border border-black p-3 text-sm mb-6">
                         <p className="font-semibold mb-1">Evidence of payment</p>
-                        <p>School invoice code: <span className="font-mono">{form.invoiceCode}</span></p>
+                        <p>Payment verification: <span className="font-semibold">Verified by Level Adviser</span></p>
                         <p>Registration code: <span className="font-mono font-semibold">{form.registrationCode}</span></p>
                         <p>
                             Status:{' '}
                             <span className="font-semibold">
                 {form.state === 'APPROVED'
-                    ? `APPROVED by ${form.decidedBy || 'the H.O.D'} on ${when(form.decidedAt)}`
+                    ? `ACTIVATED · payment slip verified by ${form.decidedBy || 'your Level Adviser'} on ${when(form.decidedAt)}`
                     : form.state === 'PENDING' ? 'AWAITING H.O.D APPROVAL' : 'NOT ACCEPTED: SEE THE H.O.D'}
               </span>
                         </p>
