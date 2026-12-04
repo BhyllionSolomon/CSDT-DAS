@@ -50,13 +50,16 @@ public class ReportController {
         }
 
         User user = userService.getByUsername(authentication.getName());
-        String role = user.getRole();
+        java.util.Set<String> roles = user.getRoles().stream()
+                .filter(java.util.Objects::nonNull)
+                .map(value -> value.trim().toUpperCase())
+                .collect(java.util.stream.Collectors.toSet());
 
-        if ("HOD".equalsIgnoreCase(role) || "ADMIN".equalsIgnoreCase(role)) {
+        if (roles.contains("HOD") || roles.contains("ADMIN")) {
             return;
         }
 
-        if ("LEVEL_ADVISER".equalsIgnoreCase(role)) {
+        if (roles.contains("LEVEL_ADVISER")) {
             boolean sameProgramme = user.getProgramme() != null
                     && user.getProgramme().getId().equals(programmeId);
             boolean sameLevel = user.getLevel() == null
