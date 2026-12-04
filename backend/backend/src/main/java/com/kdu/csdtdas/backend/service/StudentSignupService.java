@@ -36,7 +36,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Student sign-up uses one one-time activation code issued by an authorised Level Adviser or the H.O.D.
+ * Student sign-up accepts either the Level Adviser full-application code or the separate supervisor-issued FYP account-creation code.
  * The code is tied to the official matriculation record and creates the student login immediately.
  */
 @Service
