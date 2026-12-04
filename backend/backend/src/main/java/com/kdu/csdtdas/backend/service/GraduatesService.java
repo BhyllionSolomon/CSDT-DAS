@@ -44,7 +44,7 @@ public class GraduatesService {
 
     public List<Row> list(String username) {
         User user = userRepository.findByUsername(username).orElseThrow(() -> new IllegalArgumentException("User not found."));
-        if (!Set.of("HOD", "ADMIN").contains(String.valueOf(user.getRole()).toUpperCase())) {
+        if (user.getRoles().stream().noneMatch(Set.of("HOD", "ADMIN")::contains)) {
             throw new IllegalArgumentException("Only the H.O.D can see the graduates list.");
         }
 
