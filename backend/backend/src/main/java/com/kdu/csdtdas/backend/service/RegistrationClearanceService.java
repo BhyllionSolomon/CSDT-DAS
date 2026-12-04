@@ -438,14 +438,24 @@ public class RegistrationClearanceService {
         boolean is400Level = student.getLevel() != null && Integer.valueOf(400).equals(student.getLevel().getLevelNumber());
         boolean cleared = is400Level ? "APPROVED".equals(state) && c != null && "LEVEL_ADVISER".equals(c.getSource())
                 : (!gate || "APPROVED".equals(state));
+        String message = is400Level ? fullActivationMessage(state) : messageFor(state, gate);
 
         return new ClearanceDTOs.Status(
                 gate, session.getId(), session.getName(), state,
                 c == null || !"APPROVED".equals(state) ? null : c.getRegistrationCode(),
                 c == null ? null : c.getInvoiceCode(),
                 c == null ? null : c.getNote(),
-                cleared, messageFor(state, gate)
+                cleared, message
         );
+    }
+
+    private String fullActivationMessage(String state) {
+        return switch (state) {
+            case "APPROVED" -> "Your full CSDT-DAS application access is activated. FYP access is separate.";
+            case "PENDING" -> "Your Level Adviser has verified your payment slip and issued a full-application code. Enter it on Application Activation.";
+            case "REJECTED", "FLAGGED" -> "Your full-application activation needs attention. Please see your Level Adviser.";
+            default -> "Take your school-fees payment slip to your Level Adviser to receive a full-application activation code. Course registration is not required.";
+        };
     }
 
     private String messageFor(String state, boolean gate) {
