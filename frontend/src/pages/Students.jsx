@@ -5,7 +5,6 @@ import { getAllSessions } from '../services/sessionService'
 import { getAllProgrammes } from '../services/programmeService'
 import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
-import AdminStudentTestData from '../components/AdminStudentTestData'
 
 const EMPTY_FORM = {
     matricNumber: '',
@@ -166,8 +165,6 @@ function Students() {
 
             {success && <div role="status" className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{success}</div>}
             {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-
-            {isAdmin && <AdminStudentTestData />}
 
             {studentToUnlink && (
                 <div role="dialog" aria-modal="true" aria-labelledby="unlink-title" className="rounded-xl border border-amber-300 bg-amber-50 p-4">
