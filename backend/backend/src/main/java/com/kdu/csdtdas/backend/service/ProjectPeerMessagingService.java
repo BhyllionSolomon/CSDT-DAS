@@ -33,7 +33,7 @@ public class ProjectPeerMessagingService {
         return allocated.stream().filter(id -> !id.equals(actor.getStudent().getId()))
             .map(id -> users.findFirstByStudent_Id(id).orElse(null))
             .filter(Objects::nonNull)
-            .filter(u -> Boolean.TRUE.equals(u.getActive()) && "STUDENT".equalsIgnoreCase(u.getRole()))
+            .filter(u -> Boolean.TRUE.equals(u.getActive()) && u.getRoles().contains("STUDENT"))
             .filter(u -> u.getFullName().toLowerCase(Locale.ROOT).contains(q)
                 || u.getStudent().getMatricNumber().toLowerCase(Locale.ROOT).contains(q))
             .sorted(Comparator.comparing(User::getFullName, String.CASE_INSENSITIVE_ORDER))
@@ -75,7 +75,7 @@ public class ProjectPeerMessagingService {
                 m.getSender().getId().equals(actor.getId()))).toList());
     }
     private void validatePair(User actor,User peer,Long sessionId) {
-        if(peer.getStudent()==null||!"STUDENT".equalsIgnoreCase(peer.getRole())||!Boolean.TRUE.equals(peer.getActive())
+        if(peer.getStudent()==null||!peer.getRoles().contains("STUDENT")||!Boolean.TRUE.equals(peer.getActive())
                 || !"ACTIVE".equalsIgnoreCase(peer.getStudent().getStatus()))
             throw bad("Peer messaging is available only between active, activated project students.");
         requireAllocated(actor,sessionId); requireAllocated(peer,sessionId);
@@ -92,7 +92,7 @@ public class ProjectPeerMessagingService {
     }
     private User student(String username) {
         User u=users.findByUsername(username).orElseThrow(()->bad("User not found."));
-        if(!"STUDENT".equalsIgnoreCase(u.getRole())||u.getStudent()==null||!Boolean.TRUE.equals(u.getActive())
+        if(!u.getRoles().contains("STUDENT")||u.getStudent()==null||!Boolean.TRUE.equals(u.getActive())
                 || !"ACTIVE".equalsIgnoreCase(u.getStudent().getStatus()))
             throw bad("Only active, activated project students can use peer messaging.");
         return u;
