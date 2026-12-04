@@ -113,6 +113,7 @@ public class ResultService {
         validateScores(caScore, examScore);
 
         Result result = getResult(resultId);
+        requireCourseAssignment(result.getCourse().getId(), result.getAcademicSession().getId(), result.getSemester());
 
         result.setCaScore(caScore);
         result.setExamScore(examScore);
