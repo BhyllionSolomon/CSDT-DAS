@@ -55,9 +55,9 @@ public class CarryOverMonitorService {
 
     public Report monitor(String username) {
         User user = userRepository.findByUsername(username).orElseThrow(() -> new IllegalArgumentException("User not found."));
-        String role = String.valueOf(user.getRole()).toUpperCase();
-        boolean hod = role.equals("HOD") || role.equals("ADMIN");
-        if (!hod && !role.equals("LEVEL_ADVISER")) throw new IllegalArgumentException("Only the H.O.D or a Level Adviser can see this.");
+        Set<String> roles = user.getRoles();
+        boolean hod = roles.contains("HOD") || roles.contains("ADMIN");
+        if (!hod && !roles.contains("LEVEL_ADVISER")) throw new IllegalArgumentException("Only the H.O.D or a Level Adviser can see this.");
 
         AcademicSession session = clearanceService.currentSession();
         LocalDate today = LocalDate.now(ZoneId.of("Africa/Lagos"));
