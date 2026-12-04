@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import { getAllStudents } from '../services/studentService'
 import { getAllSessions } from '../services/sessionService'
 import { currentSessionOf } from '../utils/registrationHelpers'
-import { getStudentForm, assistedClear } from '../services/clearanceService'
+import { getStudentForm, issueAdviserRegistrationCode } from '../services/clearanceService'
 import {
     listDirectEntry, setDirectEntry, listGrants, grantExtra, revokeGrant,
 } from '../services/registrationRulesService'
@@ -39,7 +39,9 @@ function StudentPicker({ students, onPick, placeholder }) {
 
 function InPersonRegistration() {
     const { user } = useAuth()
-    const canActivate = ['HOD', 'ADMIN', 'LEVEL_ADVISER'].includes(String(user.role || '').toUpperCase())
+    const role = String(user.role || '').toUpperCase()
+    const canActivate = ['HOD', 'ADMIN', 'LEVEL_ADVISER'].includes(role)
+    const isLevelAdviser = role === 'LEVEL_ADVISER'
 
     const [tab, setTab] = useState('register')
     const [students, setStudents] = useState([])
@@ -53,7 +55,7 @@ function InPersonRegistration() {
     // register tab
     const [student, setStudent] = useState(null)
     const [form, setForm] = useState(null)
-    const [invoice, setInvoice] = useState('')
+    const [issuedCode, setIssuedCode] = useState('')
 
     // direct entry tab
     const [direct, setDirect] = useState([])
@@ -96,14 +98,17 @@ function InPersonRegistration() {
     }
 
     function pickStudent(s) {
-        setStudent(s); setForm(null); setInvoice(''); setError(null); setNotice(null)
+        setStudent(s); setForm(null); setIssuedCode(''); setError(null); setNotice(null)
         loadForm(s.id)
     }
 
-    function clearStudent(e) {
-        e.preventDefault()
-        act(async () => { await assistedClear(student.id, invoice); setInvoice(''); await loadForm() },
-            'Invoice recorded. The student can now register courses without the current unit-count and prerequisite restrictions.')
+    function issueCode() {
+        if (!student || !isLevelAdviser) return
+        act(async () => {
+            const result = await issueAdviserRegistrationCode(student.id)
+            setIssuedCode(result.registrationCode || '')
+            await loadForm()
+        }, 'Registration activation code generated. Give the code privately to the student.')
     }
 
     function markStudent(s) {
@@ -135,7 +140,7 @@ function InPersonRegistration() {
         <div className="max-w-4xl">
             <h2 className="text-2xl font-bold mb-2">Register in Person</h2>
             <p className="theme-text-muted text-sm mb-6">
-                Find a student by matric number, verify their school-fees invoice to activate temporary course registration, and manage direct-entry students.
+                Find a student, review their registered courses and outstanding carryovers, confirm the total units, and issue a registration activation code. You can also manage direct-entry students.
             </p>
 
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
@@ -177,7 +182,7 @@ function InPersonRegistration() {
                     {student && canActivate && form && (
                         <div className="card p-4 mb-6 text-sm">
                             <p className="font-semibold">Payment status: {form.state === 'NONE' ? 'Not submitted' : form.state}</p>
-                            {form.registrationCode && <p>Registration code <span className="font-mono">{form.registrationCode}</span> · invoice <span className="font-mono">{form.invoiceCode}</span></p>}
+                            {form.registrationCode && <p>Registration code <span className="font-mono">{form.registrationCode}</span></p>}
                             <p className="text-xs theme-text-muted mt-1">
                                 Registered this session: {form.courses.length ? form.courses.map((c) => c.code).join(', ') : 'none yet'}
                             </p>
@@ -188,19 +193,23 @@ function InPersonRegistration() {
                         <RegistrationPlanner staff studentId={student.id} sessionId={sessionId} semester={semester} onRegistered={() => loadForm()} />
                     )}
 
-                    {student && canActivate && (
-                        <form onSubmit={clearStudent} className="card p-4 mt-6">
-                            <p className="font-semibold mb-1">Verify invoice and activate course registration</p>
-                            <p className="text-xs theme-text-muted mb-3">Enter the invoice number shown on the student's school-fees invoice. Verify it against the school's payment records before activating registration. The student does not need to have registered any courses yet.</p>
-                            <div className="flex gap-3 flex-wrap">
-                                <input value={invoice} onChange={(e) => setInvoice(e.target.value)} required placeholder="Invoice code"
-                                       className="border theme-border rounded-lg px-3 py-2 text-sm w-72" />
-                                <button type="submit" disabled={busy}
+                    {student && canActivate && isLevelAdviser && (
+                        <div className="card p-4 mt-6">
+                            <p className="font-semibold mb-1">Review course registration and issue activation code</p>
+                            <p className="text-xs theme-text-muted mb-3">Review the student's course registration form. Check that all outstanding carryover courses have been registered, confirm the total units selected, and then generate the registration activation code. The course list, carryover status and total credit units are shown in the registration form above.</p>
+                            {form?.courses?.length > 0 ? (
+                                <button type="button" onClick={issueCode} disabled={busy || !!issuedCode}
                                         className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-medium btn-press disabled:opacity-50">
-                                    Verify & Activate
+                                    {busy ? 'Generating…' : issuedCode ? 'Code generated' : 'Generate activation code'}
                                 </button>
-                            </div>
-                        </form>
+                            ) : (
+                                <p className="text-xs theme-text-muted">The student must complete course registration before an activation code can be issued.</p>
+                            )}
+                            {issuedCode && <div className="mt-4 rounded-lg p-3" style={{ backgroundColor: 'var(--surface-soft)' }}>
+                                <p className="text-xs theme-text-muted">Give this code privately to the student</p>
+                                <p className="font-mono text-2xl font-bold tracking-wide">{issuedCode}</p>
+                            </div>}
+                        </div>
                     )}
                 </>
             )}
