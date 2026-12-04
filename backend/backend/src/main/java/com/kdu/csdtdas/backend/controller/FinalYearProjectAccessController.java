@@ -1,6 +1,8 @@
 package com.kdu.csdtdas.backend.controller;
 
 import com.kdu.csdtdas.backend.service.FinalYearProjectAccessService;
+import com.kdu.csdtdas.backend.service.StudentSignupService;
+import com.kdu.csdtdas.backend.config.ClientIp;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -14,9 +16,16 @@ import java.util.Map;
 @RequestMapping("/api/final-year-project/access")
 public class FinalYearProjectAccessController {
     private final FinalYearProjectAccessService service;
-    public FinalYearProjectAccessController(FinalYearProjectAccessService service){this.service=service;}
+    private final StudentSignupService signupService;
+    public FinalYearProjectAccessController(FinalYearProjectAccessService service, StudentSignupService signupService){
+        this.service=service; this.signupService=signupService;
+    }
 
     @GetMapping("/mine") public Map<String,Object> mine(Authentication a){return service.mine(name(a));}
+    @PostMapping("/activate") public Map<String,Object> activate(@RequestBody Map<String,String> body, Authentication a, jakarta.servlet.http.HttpServletRequest request) {
+        signupService.activateFypModuleCode(name(a), body == null ? null : body.get("code"), ClientIp.of(request));
+        return service.mine(name(a));
+    }
     @PostMapping(value="/submit",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String,Object> submit(@RequestPart("evidence") List<MultipartFile> evidence,Authentication a){return service.submit(name(a),evidence);}
     @GetMapping("/eligible") public List<Map<String,Object>> eligible(Authentication a){return service.eligibleStudents(name(a));}
