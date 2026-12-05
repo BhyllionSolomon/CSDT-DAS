@@ -7,17 +7,17 @@ function AdviserDashboard() {
 
     return (
         <div className="space-y-6">
-            <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-blue-700 to-cyan-600 p-6 text-white shadow-xl sm:p-8">
+            <section className="relative overflow-hidden rounded-3xl accent-gradient p-6 text-white shadow-xl sm:p-8">
                 <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-white/10" />
                 <div className="pointer-events-none absolute -bottom-24 right-28 h-64 w-64 rounded-full bg-cyan-300/10" />
                 <div className="relative z-10 max-w-2xl">
-                    <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-blue-50">
+                    <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-white/90">
                         <ShieldCheck size={14} /> LEVEL ADVISER WORKSPACE
                     </div>
                     <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
                         Welcome, {user.fullName}
                     </h1>
-                    <p className="mt-2 text-sm text-blue-100 sm:text-base">
+                    <p className="mt-2 text-sm text-white/85 sm:text-base">
                         Monitor academic progress and student records for {user.programmeName}.
                     </p>
                     <div className="mt-6 flex flex-wrap gap-3">
