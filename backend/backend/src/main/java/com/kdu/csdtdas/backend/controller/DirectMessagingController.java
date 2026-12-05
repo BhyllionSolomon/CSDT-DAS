@@ -13,6 +13,8 @@ public class DirectMessagingController {
     public Object search(@RequestParam String q, Authentication auth){return service.search(auth.getName(),q);}
     @GetMapping("/unread")
     public Object unread(Authentication auth){return service.unread(auth.getName());}
+    @GetMapping("/inbox")
+    public Object inbox(Authentication auth){return service.inbox(auth.getName());}
     @GetMapping("/{recipientId}")
     public Object conversation(@PathVariable Long recipientId,Authentication auth){return service.conversation(auth.getName(),recipientId);}
     @PostMapping
