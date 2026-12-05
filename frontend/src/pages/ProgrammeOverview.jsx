@@ -110,7 +110,7 @@ function ProgrammeOverview({ lockedProgrammeId }) {
                                 key={p.id}
                                 type="button"
                                 onClick={() => { setProgrammeId(String(p.id)); setStanding(null) }}
-                                className={`group relative overflow-hidden rounded-2xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 ${
+                                className={`group relative overflow-hidden rounded-2xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[var(--accent)] focus:ring-offset-2 ${
                                     selected ? 'border-[var(--accent)] bg-[var(--surface-soft)] ring-2 ring-[var(--accent)]/20' : 'theme-border bg-[var(--surface)] hover:border-[var(--accent)]'
                                 }`}
                             >
@@ -135,7 +135,7 @@ function ProgrammeOverview({ lockedProgrammeId }) {
             {programmeId && (
                 <>
                     {lockedProgrammeId && (
-                        <div className="inline-flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-800">
+                        <div className="inline-flex items-center gap-2 rounded-xl theme-border bg-[var(--surface-soft)] px-4 py-3 text-sm font-semibold text-[var(--text)]">
                             <GraduationCap size={18} /> {visibleProgrammes[0]?.name || 'Assigned programme'}
                         </div>
                     )}
@@ -148,13 +148,13 @@ function ProgrammeOverview({ lockedProgrammeId }) {
                             <span className="text-sm font-semibold theme-text-muted">{filteredStudents.length} students in view</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                            {LEVELS.map((l, index) => {
+                            {LEVELS.map((l) => {
                                 const count = students.filter((s) =>
                                     String(s.programmeId) === String(programmeId) &&
                                     String(s.levelCode).replace(/\D/g, '') === l
                                 ).length
                                 const active = level === l
-                                                                return (
+                                return (
                                     <button
                                         key={l}
                                         type="button"
@@ -163,7 +163,7 @@ function ProgrammeOverview({ lockedProgrammeId }) {
                                             active ? 'border-transparent accent-gradient text-white shadow-lg' : 'theme-border bg-[var(--surface-soft)] text-[var(--text)] hover:bg-[var(--surface)] hover:shadow-sm'
                                         }`}
                                     >
-                                        <span className={`block text-xs font-semibold ${active ? 'text-white/80' : 'text-slate-500'}`}>{l} Level</span>
+                                        <span className={`block text-xs font-semibold ${active ? 'text-white/85' : 'theme-text-muted'}`}>{l} Level</span>
                                         <span className="mt-1 block text-2xl font-extrabold tabular-nums">{count}</span>
                                         <span className={`mt-1 block text-[11px] ${active ? 'text-white/80' : 'text-slate-500'}`}>students</span>
                                     </button>
