@@ -11,15 +11,6 @@ async function getAllProgrammes() {
 }
 
 const LEVELS = ['100', '200', '300', '400']
-const PROGRAMME_STYLES = [
-    'from-blue-600 to-indigo-600',
-    'from-violet-600 to-fuchsia-600',
-    'from-emerald-600 to-teal-600',
-    'from-orange-500 to-rose-600',
-    'from-cyan-600 to-sky-600',
-    'from-amber-500 to-orange-600',
-]
-
 function ProgrammeOverview({ lockedProgrammeId }) {
     const [programmes, setProgrammes] = useState([])
     const [students, setStudents] = useState([])
@@ -83,22 +74,22 @@ function ProgrammeOverview({ lockedProgrammeId }) {
     }
 
     if (loading) {
-        return <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-sm">Loading programme overview…</div>
+        return <div className="card p-6 text-sm theme-text-muted">Loading programme overview…</div>
     }
 
     return (
-        <section className="space-y-5">
+        <section className="programme-overview space-y-5">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <div className="mb-2 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-indigo-600">
-                        <span className="h-2 w-2 rounded-full bg-indigo-500" /> Academic monitoring
+                    <div className="mb-2 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] accent-text">
+                        <span className="h-2 w-2 rounded-full bg-[var(--accent)]" /> Academic monitoring
                     </div>
-                    <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">Programme Overview</h2>
-                    <p className="mt-1 max-w-2xl text-sm text-slate-500">
+                    <h2 className="text-xl font-bold text-[var(--text)] sm:text-2xl">Programme Overview</h2>
+                    <p className="mt-1 max-w-2xl text-sm theme-text-muted">
                         Monitor student numbers and academic standing by programme and level.
                     </p>
                 </div>
-                <div className="inline-flex w-fit items-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600">
+                <div className="inline-flex w-fit items-center gap-2 rounded-xl bg-[var(--surface-soft)] px-3 py-2 text-xs font-semibold theme-text-muted">
                     <Users size={15} /> {students.length} students loaded
                 </div>
             </div>
@@ -113,7 +104,6 @@ function ProgrammeOverview({ lockedProgrammeId }) {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {visibleProgrammes.map((p, index) => {
                         const selected = String(programmeId) === String(p.id)
-                        const palette = PROGRAMME_STYLES[index % PROGRAMME_STYLES.length]
                         const count = students.filter((s) => String(s.programmeId) === String(p.id)).length
                         return (
                             <button
@@ -121,18 +111,18 @@ function ProgrammeOverview({ lockedProgrammeId }) {
                                 type="button"
                                 onClick={() => { setProgrammeId(String(p.id)); setStanding(null) }}
                                 className={`group relative overflow-hidden rounded-2xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 ${
-                                    selected ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-100' : 'border-slate-200 bg-white hover:border-slate-300'
+                                    selected ? 'border-[var(--accent)] bg-[var(--surface-soft)] ring-2 ring-[var(--accent)]/20' : 'theme-border bg-[var(--surface)] hover:border-[var(--accent)]'
                                 }`}
                             >
-                                <div className={`mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${palette} text-white shadow-md`}>
+                                <div className={`mb-4 flex h-11 w-11 items-center justify-center rounded-xl accent-gradient text-white shadow-md`}>
                                     <BookOpen size={20} />
                                 </div>
                                 <div className="flex items-end justify-between gap-2">
                                     <div>
-                                        <p className="font-bold text-slate-800">{p.name}</p>
-                                        <p className="mt-1 text-xs text-slate-500">{count} registered student{count === 1 ? '' : 's'}</p>
+                                        <p className="font-bold text-[var(--text)]">{p.name}</p>
+                                        <p className="mt-1 text-xs theme-text-muted">{count} registered student{count === 1 ? '' : 's'}</p>
                                     </div>
-                                    <span className={`rounded-full px-3 py-1 text-xs font-bold ${selected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                                    <span className={`rounded-full px-3 py-1 text-xs font-bold ${selected ? 'accent-gradient text-white' : 'bg-[var(--surface-soft)] theme-text-muted'}`}>
                                         {selected ? 'Selected' : 'View'}
                                     </span>
                                 </div>
@@ -149,13 +139,13 @@ function ProgrammeOverview({ lockedProgrammeId }) {
                             <GraduationCap size={18} /> {visibleProgrammes[0]?.name || 'Assigned programme'}
                         </div>
                     )}
-                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                    <div className="card p-4 shadow-sm sm:p-5">
                         <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                             <div>
-                                <h3 className="font-bold text-slate-900">Select student level</h3>
-                                <p className="text-xs text-slate-500">Choose a level to view its student population.</p>
+                                <h3 className="font-bold text-[var(--text)]">Select student level</h3>
+                                <p className="text-xs theme-text-muted">Choose a level to view its student population.</p>
                             </div>
-                            <span className="text-sm font-semibold text-slate-600">{filteredStudents.length} students in view</span>
+                            <span className="text-sm font-semibold theme-text-muted">{filteredStudents.length} students in view</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                             {LEVELS.map((l, index) => {
@@ -164,19 +154,13 @@ function ProgrammeOverview({ lockedProgrammeId }) {
                                     String(s.levelCode).replace(/\D/g, '') === l
                                 ).length
                                 const active = level === l
-                                const colors = [
-                                    'from-blue-600 to-cyan-500',
-                                    'from-violet-600 to-purple-500',
-                                    'from-emerald-600 to-teal-500',
-                                    'from-orange-500 to-rose-500',
-                                ]
-                                return (
+                                                                return (
                                     <button
                                         key={l}
                                         type="button"
                                         onClick={() => { setLevel(l); setStanding(null) }}
                                         className={`rounded-xl border p-3 text-left transition sm:p-4 ${
-                                            active ? 'border-transparent bg-gradient-to-br text-white shadow-lg ' + colors[index] : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white hover:shadow-sm'
+                                            active ? 'border-transparent accent-gradient text-white shadow-lg' : 'theme-border bg-[var(--surface-soft)] text-[var(--text)] hover:bg-[var(--surface)] hover:shadow-sm'
                                         }`}
                                     >
                                         <span className={`block text-xs font-semibold ${active ? 'text-white/80' : 'text-slate-500'}`}>{l} Level</span>
@@ -188,16 +172,16 @@ function ProgrammeOverview({ lockedProgrammeId }) {
                         </div>
                     </div>
 
-                    <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3 rounded-2xl theme-border bg-[var(--surface)] p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <p className="font-bold text-slate-800">{visibleProgrammes.find((p) => String(p.id) === String(programmeId))?.name || 'Programme'} · {level} Level</p>
-                            <p className="text-sm text-slate-500">{filteredStudents.length} student(s) available for monitoring</p>
+                            <p className="font-bold text-[var(--text)]">{visibleProgrammes.find((p) => String(p.id) === String(programmeId))?.name || 'Programme'} · {level} Level</p>
+                            <p className="text-sm theme-text-muted">{filteredStudents.length} student(s) available for monitoring</p>
                         </div>
                         <div className="flex flex-wrap gap-2">
                             {level === '400' && (
                                 <Link
                                     to={`/students?programmeId=${encodeURIComponent(programmeId)}&levelCode=400`}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
+                                    className="inline-flex items-center gap-2 rounded-xl accent-gradient px-4 py-2.5 text-sm font-bold text-white shadow-sm transition"
                                 >
                                     <Plus size={16} /> Add 400 Level Student
                                 </Link>
@@ -206,7 +190,7 @@ function ProgrammeOverview({ lockedProgrammeId }) {
                                 type="button"
                                 onClick={handleCheckStanding}
                                 disabled={checking || filteredStudents.length === 0}
-                                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex items-center gap-2 rounded-xl accent-gradient px-4 py-2.5 text-sm font-bold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <SearchCheck size={17} /> {checking ? 'Checking…' : 'Check Academic Standing'}
                             </button>
@@ -243,14 +227,14 @@ function StandingCard({ title, count, tone, icon: Icon, children }) {
         amber: 'border-amber-200 bg-amber-50 text-amber-800',
     }
     return (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl theme-border bg-[var(--surface)] shadow-sm">
             <div className={`flex items-center justify-between border-b px-4 py-3 ${tones[tone]}`}>
                 <div className="flex items-center gap-2 text-sm font-bold"><Icon size={17} /> {title}</div>
-                <span className="rounded-full bg-white/70 px-2.5 py-1 text-xs font-extrabold tabular-nums">{count}</span>
+                <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-1 text-xs font-extrabold tabular-nums">{count}</span>
             </div>
             <ul className="divide-y divide-slate-100">
                 {children}
-                {count === 0 && <li className="px-4 py-5 text-center text-sm text-slate-400">No students in this category.</li>}
+                {count === 0 && <li className="px-4 py-5 text-center text-sm theme-text-muted">No students in this category.</li>}
             </ul>
         </div>
     )
@@ -259,7 +243,7 @@ function StandingCard({ title, count, tone, icon: Icon, children }) {
 function StudentResult({ student, detail }) {
     return (
         <li className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-            <Link to={`/students/${student.id}/results`} className="font-semibold text-indigo-700 hover:underline">
+            <Link to={`/students/${student.id}/results`} className="font-semibold text-[var(--accent)] hover:underline">
                 {student.matricNumber}
             </Link>
             {detail && <span className="text-xs text-slate-500">{detail}</span>}
