@@ -26,20 +26,19 @@
 
 [data-theme="light"] {
     color-scheme: light;
-    --bg: #e9edf2;
-    --bg-gradient: radial-gradient(circle at 15% -10%, rgba(203, 213, 225, 0.32), transparent 42%);
-    --surface: #f8fafc;
-    --surface-soft: #f1f5f9;
-    --sidebar: #263344;
-    --sidebar-hover: #35465b;
-    --accent: #526d91;
-    --accent-2: #7187a5;
-    --accent-hover: #405a7b;
-    --text: #202b3a;
-    --text-muted: #647184;
-    --border: #d3dbe5;
+    --bg: #f1f5f9;
+    --bg-gradient: radial-gradient(circle at 15% -10%, rgba(191, 219, 254, 0.55), transparent 42%);
+    --surface: #edf2f8;
+    --surface-soft: #e8eef6;
+    --sidebar: #1e293b;
+    --sidebar-hover: #334155;
+    --accent: #2563eb;
+    --accent-2: #4f46e5;
+    --accent-hover: #1d4ed8;
+    --text: #0f172a;
+    --text-muted: #586579;
+    --border: #dbe3ee;
 }
-
 [data-theme="dark"] {
     color-scheme: dark;
     --bg: #09090b;
@@ -74,36 +73,34 @@
 
 [data-theme="purple"] {
     color-scheme: light;
-    --bg: #f1eef4;
-    --bg-gradient: radial-gradient(circle at 15% -10%, rgba(198, 183, 211, 0.24), transparent 42%);
-    --surface: #f7f0fc;
-    --surface-soft: #f5f3ff;
-    --sidebar: #332b3d;
-    --sidebar-hover: #494052;
-    --accent: #765f8d;
-    --accent-2: #9279a6;
-    --accent-hover: #624b78;
-    --text: #302a38;
-    --text-muted: #6d6477;
-    --border: #dcd4e3;
+    --bg: #faf5ff;
+    --bg-gradient: radial-gradient(circle at 15% -10%, rgba(233, 213, 255, 0.7), transparent 42%);
+    --surface: #f5eafa;
+    --surface-soft: #f1e5f8;
+    --sidebar: #2e1065;
+    --sidebar-hover: #4c1d95;
+    --accent: #7e22ce;
+    --accent-2: #c026d3;
+    --accent-hover: #6b21a8;
+    --text: #2e1065;
+    --text-muted: #6b21a8;
+    --border: #e9d5ff;
 }
-
 [data-theme="green"] {
     color-scheme: light;
-    --bg: #edf2ed;
-    --bg-gradient: radial-gradient(circle at 15% -10%, rgba(174, 198, 178, 0.24), transparent 42%);
-    --surface: #edf8f0;
-    --surface-soft: #ecfdf5;
-    --sidebar: #263b30;
-    --sidebar-hover: #385344;
-    --accent: #4d795d;
-    --accent-2: #6d9278;
-    --accent-hover: #3c664c;
-    --text: #29382e;
-    --text-muted: #627166;
-    --border: #d0dbd1;
+    --bg: #f0fdf4;
+    --bg-gradient: radial-gradient(circle at 15% -10%, rgba(187, 247, 208, 0.7), transparent 42%);
+    --surface: #e8f5eb;
+    --surface-soft: #e0f1e5;
+    --sidebar: #052e16;
+    --sidebar-hover: #14532d;
+    --accent: #15803d;
+    --accent-2: #047857;
+    --accent-hover: #166534;
+    --text: #052e16;
+    --text-muted: #166534;
+    --border: #bbf7d0;
 }
-
 /* ============================================================
    BASE: element defaults (utilities can still override these)
    ============================================================ */
@@ -261,6 +258,9 @@ html:is([data-theme="navy"], [data-theme="dark"], [data-theme="orange"]) .hover\
 /* Light-theme legacy white cards use a subtle theme-tinted surface. */
 html:is([data-theme="light"], [data-theme="purple"], [data-theme="green"]) .bg-white:not(.text-black) {
     background-color: var(--surface);
+}
+html:is([data-theme="light"], [data-theme="purple"], [data-theme="green"]) :is(.bg-slate-50, .bg-slate-100, .bg-slate-200, .bg-gray-50, .bg-gray-100) {
+    background-color: var(--surface-soft);
 }
 /* Pale highlighted table rows keep dark text so they stay readable */
 html:is([data-theme="navy"], [data-theme="dark"], [data-theme="orange"]) tr:is(.bg-red-50, .bg-yellow-50, .bg-amber-50) {
