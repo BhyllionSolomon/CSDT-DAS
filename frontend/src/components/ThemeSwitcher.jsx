@@ -1,11 +1,11 @@
 import { useTheme } from '../context/ThemeContext'
 
 const SWATCH = {
-    light: '#7187a5',
+    light: '#ffffff',
     orange: '#ff6b00',
     navy: '#0b1120',
-    purple: '#9279a6',
-    green: '#6d9278',
+    purple: '#9333ea',
+    green: '#16a34a',
 }
 
 function ThemeSwitcher() {
