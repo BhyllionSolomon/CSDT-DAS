@@ -13,6 +13,7 @@ export const API_URL = String(
 
 const api = axios.create({
     baseURL: API_URL || '/api',
+    timeout: 12000, // Fail stalled connections so the wake-up retry can continue.
     headers: { 'Content-Type': 'application/json' },
 })
 
@@ -48,19 +49,40 @@ function tidy(url, data) {
 api.interceptors.request.use((config) => {
     const token = sessionStorage.getItem('csdtdas_token')
     if (token) config.headers.Authorization = `Bearer ${token}`
+
+    // Dynamic application records must never be served from a stale browser/proxy cache.
+    if ((config.method || 'get').toLowerCase() === 'get') {
+        config.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+        config.headers.Pragma = 'no-cache'
+    }
     return config
 })
 
+// Render Free services can take time to wake after inactivity. Retry safe requests
+// when the browser receives no HTTP response, rather than immediately showing a
+// misleading internet-connection error. Never automatically replay other writes.
+const RETRYABLE_LOGIN = (config) =>
+    (config.method || 'get').toLowerCase() === 'post' &&
+    ['auth/login', '/auth/login'].includes(String(config.url || '').split('?')[0])
+
 api.interceptors.response.use(
-    (response) => {
-        if ((response.config.method || 'get').toLowerCase() === 'get') {
-            response.data = tidy(response.config.url, response.data)
+    (response) => response,
+    async (error) => {
+        const config = error.config
+        const method = (config?.method || 'get').toLowerCase()
+        const safeToRetry = method === 'get' || RETRYABLE_LOGIN(config || {})
+        const hasNoResponse = !error.response
+        const retryCount = config?._wakeRetryCount || 0
+
+        if (config && safeToRetry && hasNoResponse && retryCount < 10) {
+            config._wakeRetryCount = retryCount + 1
+            const delay = Math.min(2000 * Math.pow(1.6, retryCount), 15000)
+            await new Promise((resolve) => setTimeout(resolve, delay))
+            return api.request(config)
         }
-        return response
-    },
-    (error) => {
+
         // Expired or missing login -> back to sign-in.
-        const url = error.config?.url || ''
+        const url = config?.url || ''
         if (error.response?.status === 401 && !url.startsWith('/auth/')) {
             sessionStorage.removeItem('csdtdas_token')
             sessionStorage.removeItem('csdtdas_user')

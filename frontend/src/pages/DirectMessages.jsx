@@ -1,0 +1,41 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Search, Send, ArrowLeft, MessageSquare, Inbox, Plus, CheckCheck } from 'lucide-react'
+import api from '../services/api'
+
+const TABS = ['All', 'Unread', 'Read']
+
+export default function DirectMessages() {
+  const [query,setQuery]=useState('')
+  const [people,setPeople]=useState([])
+  const [threads,setThreads]=useState([])
+  const [filter,setFilter]=useState('All')
+  const [person,setPerson]=useState(null)
+  const [messages,setMessages]=useState([])
+  const [draft,setDraft]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const [newMessage,setNewMessage]=useState(false)
+
+  const loadInbox=async()=>{try{const r=await api.get('/messages/direct/inbox');setThreads(r.data||[])}catch(e){setError('Unable to load your inbox. Please refresh the page.')}}
+  useEffect(()=>{loadInbox()},[])
+  useEffect(()=>{let live=true;const timer=setTimeout(()=>{if(query.trim().length<2){setPeople([]);return}api.get('/messages/direct/search',{params:{q:query.trim()}}).then(r=>{if(live)setPeople(r.data||[])}).catch(()=>{if(live)setError('Unable to search the directory.')})},250);return()=>{live=false;clearTimeout(timer)}},[query])
+  const visibleThreads=useMemo(()=>threads.filter(t=>filter==='All'||(filter==='Unread'?t.unreadCount>0:t.unreadCount===0)),[threads,filter])
+  const open=async p=>{setPerson(p);setPeople([]);setQuery('');setError('');setNewMessage(false);try{const r=await api.get('/messages/direct/'+p.id);setMessages(r.data.messages||[]);await loadInbox()}catch(e){setError(e.response?.data?.message||'Unable to open conversation.')} }
+  const send=async e=>{e.preventDefault();if(!person||!draft.trim())return;setBusy(true);setError('');try{const r=await api.post('/messages/direct',{recipientId:person.id,content:draft.trim()});setMessages(r.data.messages||[]);setDraft('');await loadInbox()}catch(e){setError(e.response?.data?.message||'Message could not be sent.')}finally{setBusy(false)}}
+  const startNew=()=>{setPerson(null);setMessages([]);setQuery('');setPeople([]);setNewMessage(true);setError('')}
+  const openThread=async t=>open(t.person)
+  return <div className="max-w-5xl mx-auto space-y-4" style={{color:'var(--text)'}}>
+    <div className="flex items-center justify-between gap-3"><div><h1 className="text-2xl font-bold flex items-center gap-2"><MessageSquare/> Messages</h1><p className="text-sm mt-1" style={{color:'var(--text-muted)'}}>Your private conversations with students and staff.</p></div><button onClick={startNew} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-white" style={{background:'var(--accent)'}}><Plus size={17}/> New message</button></div>
+    {person ? <section className="rounded-xl border flex flex-col overflow-hidden" style={{background:'var(--surface)',borderColor:'var(--border)',minHeight:'65vh'}}>
+      <div className="p-4 border-b flex items-center gap-3" style={{borderColor:'var(--border)'}}><button onClick={()=>{setPerson(null);loadInbox()}} aria-label="Back to inbox"><ArrowLeft/></button><div><p className="font-bold">{person.fullName}</p><p className="text-xs" style={{color:'var(--text-muted)'}}>{person.role}{person.matricNumber?' · '+person.matricNumber:''}</p></div></div>
+      <div className="flex-1 p-4 space-y-3 overflow-y-auto">{messages.map(m=><div key={m.id} className={m.mine?'flex justify-end':'flex justify-start'}><div className="max-w-[85%] rounded-xl px-3 py-2" style={{background:m.mine?'var(--accent)':'var(--background)',color:m.mine?'white':'var(--text)'}}><p className="text-sm whitespace-pre-wrap">{m.content}</p><p className="text-[10px] mt-1 opacity-70">{new Date(m.createdAt).toLocaleString()}{m.mine?(m.readAt?' · Read':' · Sent') : ''}</p></div></div>)}{!messages.length&&<p className="text-sm text-center py-10" style={{color:'var(--text-muted)'}}>No messages yet. Start the conversation.</p>}</div>
+      <form onSubmit={send} className="p-3 border-t flex gap-2" style={{borderColor:'var(--border)'}}><textarea value={draft} onChange={e=>setDraft(e.target.value)} maxLength={2000} rows={2} placeholder="Write a message..." className="flex-1 rounded-lg border p-3 resize-y" style={{background:'var(--surface)',color:'var(--text)',borderColor:'var(--border)'}}/><button disabled={busy||!draft.trim()} className="rounded-lg px-4 text-white disabled:opacity-50" style={{background:'var(--accent)'}} aria-label="Send message"><Send size={18}/></button></form>
+    </section> : <section className="rounded-xl border p-4 space-y-4" style={{background:'var(--surface)',borderColor:'var(--border)'}}>
+      {newMessage ? <><div className="flex items-center gap-2"><button onClick={()=>{setNewMessage(false);setQuery('')}} aria-label="Back to inbox"><ArrowLeft/></button><h2 className="font-semibold">New message</h2></div><div className="relative"><Search className="absolute left-3 top-3.5" size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search name, matric number or username" className="w-full rounded-lg border py-3 pl-10 pr-3" style={{background:'var(--surface)',color:'var(--text)',borderColor:'var(--border)'}}/></div>{query.trim().length>0&&query.trim().length<2&&<p className="text-xs" style={{color:'var(--text-muted)'}}>Enter at least two characters.</p>}<div className="divide-y" style={{borderColor:'var(--border)'}}>{people.map(p=><button key={p.id} onClick={()=>open(p)} className="w-full text-left py-3 hover:opacity-75"><p className="font-semibold">{p.fullName}</p><p className="text-xs" style={{color:'var(--text-muted)'}}>{p.role}{p.matricNumber?' · '+p.matricNumber:''}{p.programme?' · '+p.programme:''}{p.level?' · '+p.level:''}</p></button>)}</div>{query.trim().length>=2&&!people.length&&<p className="text-sm" style={{color:'var(--text-muted)'}}>No matching users found.</p>}</> :
+      <><div className="flex items-center gap-2"><Inbox size={19}/><h2 className="font-semibold">Inbox</h2><span className="text-xs ml-auto" style={{color:'var(--text-muted)'}}>{threads.length} conversation{threads.length===1?'':'s'}</span></div>
+      <div className="flex gap-2 border-b pb-3" style={{borderColor:'var(--border)'}}>{TABS.map(tab=><button key={tab} onClick={()=>setFilter(tab)} className="px-4 py-2 rounded-full text-sm font-semibold" style={{background:filter===tab?'var(--accent)':'var(--background)',color:filter===tab?'white':'var(--text)'}}>{tab}{tab==='Unread'&&threads.some(t=>t.unreadCount>0)?' ('+threads.reduce((n,t)=>n+t.unreadCount,0)+')':''}</button>)}</div>
+      <div className="divide-y" style={{borderColor:'var(--border)'}}>{visibleThreads.map(t=><button key={t.person.id} onClick={()=>openThread(t)} className="w-full flex items-start gap-3 py-4 text-left hover:opacity-75"><div className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-bold" style={{background:'var(--background)'}}>{(t.person.fullName||'?').split(' ').map(s=>s[0]).slice(0,2).join('')}</div><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><p className="font-semibold truncate">{t.person.fullName}</p>{t.unreadCount>0&&<span className="rounded-full bg-red-600 text-white text-xs px-2 py-0.5">{t.unreadCount} unread</span>}</div><p className="text-xs" style={{color:'var(--text-muted)'}}>{t.person.role}{t.person.matricNumber?' · '+t.person.matricNumber:''}</p><p className="text-sm truncate mt-1" style={{fontWeight:t.unreadCount>0?600:400}}>{t.lastMessageMine?'You: ':''}{t.lastMessage}</p></div><div className="text-right shrink-0"><p className="text-[11px]" style={{color:'var(--text-muted)'}}>{new Date(t.lastMessageAt).toLocaleDateString()}</p>{t.lastMessageMine&&<p className="text-[11px] mt-1" style={{color:'var(--text-muted)'}}>{t.lastMessageReadAt?<><CheckCheck size={13} className="inline"/> Read</>:'Sent'}</p>}</div></button>)}{!visibleThreads.length&&<p className="text-sm text-center py-10" style={{color:'var(--text-muted)'}}>{filter==='All'?'No conversations yet. Select New message to contact someone.':filter==='Unread'?'No unread messages.':'No read conversations.'}</p>}</div></>}
+    </section>}
+    {error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
+  </div>
+}

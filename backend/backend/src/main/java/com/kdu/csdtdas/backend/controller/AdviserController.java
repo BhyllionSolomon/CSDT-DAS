@@ -10,7 +10,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/advisers")
-@CrossOrigin(origins = "*")
 public class AdviserController {
 
     private final AdviserService adviserService;
@@ -38,6 +37,11 @@ public class AdviserController {
     @GetMapping("/history")
     public List<AdviserDTOs.Entry> history() {
         return adviserService.history();
+    }
+
+    @GetMapping("/my-assignments")
+    public List<AdviserDTOs.Scope> myAssignments(Authentication authentication) {
+        return adviserService.myAssignments(actor(authentication));
     }
 
     @GetMapping("/mine")

@@ -37,7 +37,7 @@ function ManageAdvisers() {
     const pool = users.filter((u) => ['LECTURER', 'ADJUNCT', 'LEVEL_ADVISER'].includes(u.role))
     const term = query.trim().toLowerCase()
     const matches = term && !picked ? pool.filter((u) => u.fullName.toLowerCase().includes(term)).slice(0, 8) : []
-    const advisers = users.filter((u) => u.role === 'LEVEL_ADVISER')
+    const currentAssignments = history.filter((assignment) => !assignment.endedAt)
 
     function pick(u) {
         setPicked(u); setQuery(u.fullName); setPhone(u.phoneNumber || '')
@@ -89,8 +89,7 @@ function ManageAdvisers() {
         <div>
             <h2 className="text-2xl font-bold mb-2">Manage Level Advisers</h2>
             <p className="theme-text-muted text-sm mb-6">
-                Type a lecturer's name (they must have signed up and been activated), choose the programme and level, and
-                assign. Assigning the same level again replaces the current adviser. Nothing is ever deleted: every change is archived below.
+                Search for a lecturer, choose a programme and level, then assign. One lecturer can advise more than one programme-level group. Replacing an adviser affects only the selected group; the assignment history is retained.
             </p>
 
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
@@ -158,7 +157,7 @@ function ManageAdvisers() {
             </form>
 
             <div className="card overflow-hidden mb-8">
-                <div className="theme-sidebar text-white px-4 py-2 text-sm font-semibold">Current Level Advisers ({advisers.length})</div>
+                <div className="theme-sidebar text-white px-4 py-2 text-sm font-semibold">Current Adviser Assignments ({currentAssignments.length})</div>
                 <table className="w-full text-sm text-left">
                     <thead style={{ backgroundColor: 'var(--surface-soft)' }} className="theme-text-muted uppercase text-xs">
                     <tr>
@@ -167,26 +166,26 @@ function ManageAdvisers() {
                     </tr>
                     </thead>
                     <tbody className="divide-y theme-border">
-                    {advisers.map((u) => (
-                        <tr key={u.id}>
-                            <td className="px-4 py-2 font-medium">{u.fullName}</td>
-                            <td className="px-4 py-2">{u.programmeName || '—'}</td>
-                            <td className="px-4 py-2">{u.levelName || <span className="text-amber-600">not set</span>}</td>
-                            <td className="px-4 py-2">{u.email}</td>
-                            <td className="px-4 py-2">{u.phoneNumber || '—'}</td>
+                    {currentAssignments.map((assignment, index) => (
+                        <tr key={assignment.id}>
+                            <td className="px-4 py-2 font-medium">{assignment.fullName}</td>
+                            <td className="px-4 py-2">{assignment.programmeName}</td>
+                            <td className="px-4 py-2">{assignment.levelName}</td>
+                            <td className="px-4 py-2">{assignment.email}</td>
+                            <td className="px-4 py-2">{assignment.phoneNumber || '—'}</td>
                             <td className="px-4 py-2 text-right whitespace-nowrap">
-                                <button onClick={() => pick(u)} className="text-xs font-medium mr-3" style={{ color: 'var(--accent)' }}>Edit</button>
-                                <button onClick={() => handleRemove(u)} className="text-xs text-red-600 hover:underline">Remove</button>
+                                {currentAssignments.findIndex((row) => row.userId === assignment.userId) === index &&
+                                    <button onClick={() => handleRemove({ id: assignment.userId, fullName: assignment.fullName })} className="text-xs text-red-600 hover:underline">Remove all</button>}
                             </td>
                         </tr>
                     ))}
                     </tbody>
                 </table>
-                {advisers.length === 0 && <p className="text-center theme-text-muted py-6 text-sm">No level advisers yet.</p>}
+                {currentAssignments.length === 0 && <p className="text-center theme-text-muted py-6 text-sm">No level adviser assignments yet.</p>}
             </div>
 
             <div className="card overflow-hidden">
-                <div className="theme-sidebar text-white px-4 py-2 text-sm font-semibold">Archive — all assignments ({history.length})</div>
+                <div className="theme-sidebar text-white px-4 py-2 text-sm font-semibold">All adviser assignments — current and archived ({history.length})</div>
                 <table className="w-full text-sm text-left">
                     <thead style={{ backgroundColor: 'var(--surface-soft)' }} className="theme-text-muted uppercase text-xs">
                     <tr>

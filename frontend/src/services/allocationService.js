@@ -51,3 +51,6 @@ export async function importAllocationDoc(file, academicSessionId, semester) {
         headers: { 'Content-Type': undefined },
     })).data
 }
+export async function releaseMyClaim(allocationId) {
+    await api.delete(`/allocations/my-claim/${allocationId}`)
+}

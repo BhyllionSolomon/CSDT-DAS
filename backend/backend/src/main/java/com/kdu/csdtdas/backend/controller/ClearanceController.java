@@ -3,6 +3,7 @@ package com.kdu.csdtdas.backend.controller;
 import com.kdu.csdtdas.backend.dto.ClearanceDTOs;
 import com.kdu.csdtdas.backend.service.RegistrationClearanceService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.CacheControl;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -10,7 +11,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/clearance")
-@CrossOrigin(origins = "*")
 public class ClearanceController {
 
     private final RegistrationClearanceService service;
@@ -29,6 +29,17 @@ public class ClearanceController {
     @PostMapping("/submit")
     public ClearanceDTOs.Status submit(@RequestBody ClearanceDTOs.Submit body, Authentication authentication) {
         return service.submit(name(authentication), body.invoiceCode());
+    }
+
+    @PostMapping("/adviser/{studentId}/issue")
+    public ResponseEntity<ClearanceDTOs.Entry> issueByAdviser(@PathVariable Long studentId, Authentication authentication) {
+        ClearanceDTOs.Entry issued = service.issueByAdviser(studentId, name(authentication));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(issued);
+    }
+
+    @PostMapping("/activate")
+    public ClearanceDTOs.Status activate(@RequestBody ClearanceDTOs.Activate body, Authentication authentication) {
+        return service.activateWithRegistrationCode(name(authentication), body.registrationCode());
     }
 
     // ---- H.O.D

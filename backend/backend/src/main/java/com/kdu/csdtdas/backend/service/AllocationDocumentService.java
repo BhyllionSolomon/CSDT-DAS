@@ -184,7 +184,7 @@ public class AllocationDocumentService {
                 .orElseThrow(() -> new IllegalArgumentException("Academic session not found."));
 
         List<User> teachers = userRepository.findAll().stream()
-                .filter(u -> TEACHING.contains(String.valueOf(u.getRole()).toUpperCase()))
+                .filter(u -> u.getRoles().stream().anyMatch(TEACHING::contains))
                 .toList();
 
         Department department = null;

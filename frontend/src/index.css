@@ -26,10 +26,10 @@
 
 [data-theme="light"] {
     color-scheme: light;
-    --bg: #f1f5f9;
-    --bg-gradient: radial-gradient(circle at 15% -10%, rgba(191, 219, 254, 0.55), transparent 42%);
-    --surface: #ffffff;
-    --surface-soft: #f1f5f9;
+    --bg: #edf4fc;
+    --bg-gradient: radial-gradient(circle at 15% -10%, rgba(147, 197, 253, 0.42), transparent 46%);
+    --surface: #e5eef9;
+    --surface-soft: #dce8f6;
     --sidebar: #1e293b;
     --sidebar-hover: #334155;
     --accent: #2563eb;
@@ -39,7 +39,6 @@
     --text-muted: #586579;
     --border: #dbe3ee;
 }
-
 [data-theme="dark"] {
     color-scheme: dark;
     --bg: #09090b;
@@ -58,12 +57,12 @@
 
 [data-theme="orange"] {
     color-scheme: dark;
-    --bg: #09090b;
-    --bg-gradient: radial-gradient(circle at 15% -10%, rgba(255, 107, 0, 0.25), transparent 42%);
-    --surface: #18181b;
-    --surface-soft: #27272a;
-    --sidebar: #050505;
-    --sidebar-hover: #18181b;
+    --bg: #100d0a;
+    --bg-gradient: radial-gradient(circle at 15% -10%, rgba(255, 107, 0, 0.28), transparent 44%), radial-gradient(circle at 100% 0%, rgba(255, 147, 51, 0.12), transparent 38%);
+    --surface: #211810;
+    --surface-soft: #2b2017;
+    --sidebar: #090705;
+    --sidebar-hover: #2a1b10;
     --accent: #ff6b00;
     --accent-2: #ff9333;
     --accent-hover: #e65f00;
@@ -76,34 +75,32 @@
     color-scheme: light;
     --bg: #faf5ff;
     --bg-gradient: radial-gradient(circle at 15% -10%, rgba(233, 213, 255, 0.7), transparent 42%);
-    --surface: #ffffff;
-    --surface-soft: #f5f3ff;
-    --sidebar: #2e1065;
-    --sidebar-hover: #4c1d95;
-    --accent: #7e22ce;
-    --accent-2: #c026d3;
-    --accent-hover: #6b21a8;
-    --text: #2e1065;
-    --text-muted: #6b21a8;
-    --border: #e9d5ff;
+    --surface: #ecdef9;
+    --surface-soft: #e5d4f5;
+    --sidebar: #29104f;
+    --sidebar-hover: #482477;
+    --accent: #9333ea;
+    --accent-2: #d946ef;
+    --accent-hover: #7e22ce;
+    --text: #32104f;
+    --text-muted: #704a91;
+    --border: #d9c0ef;
 }
-
 [data-theme="green"] {
     color-scheme: light;
     --bg: #f0fdf4;
     --bg-gradient: radial-gradient(circle at 15% -10%, rgba(187, 247, 208, 0.7), transparent 42%);
-    --surface: #ffffff;
-    --surface-soft: #ecfdf5;
-    --sidebar: #052e16;
-    --sidebar-hover: #14532d;
-    --accent: #15803d;
-    --accent-2: #047857;
-    --accent-hover: #166534;
-    --text: #052e16;
-    --text-muted: #166534;
-    --border: #bbf7d0;
+    --surface: #dceadd;
+    --surface-soft: #d2e3d4;
+    --sidebar: #103b2a;
+    --sidebar-hover: #1e5a3d;
+    --accent: #16834a;
+    --accent-2: #0f766e;
+    --accent-hover: #126b3d;
+    --text: #123b2b;
+    --text-muted: #456b55;
+    --border: #bfd5c3;
 }
-
 /* ============================================================
    BASE: element defaults (utilities can still override these)
    ============================================================ */
@@ -257,6 +254,13 @@ html:is([data-theme="navy"], [data-theme="dark"], [data-theme="orange"]) .hover\
 }
 html:is([data-theme="navy"], [data-theme="dark"], [data-theme="orange"]) .hover\:bg-black\/5:hover {
     background-color: rgb(255 255 255 / 0.06);
+}
+/* Light-theme legacy white cards use a subtle theme-tinted surface. */
+html:is([data-theme="light"], [data-theme="purple"], [data-theme="green"]) .bg-white:not(.text-black) {
+    background-color: var(--surface);
+}
+html:is([data-theme="light"], [data-theme="purple"], [data-theme="green"]) :is(.bg-slate-50, .bg-slate-100, .bg-slate-200, .bg-gray-50, .bg-gray-100) {
+    background-color: var(--surface-soft);
 }
 /* Pale highlighted table rows keep dark text so they stay readable */
 html:is([data-theme="navy"], [data-theme="dark"], [data-theme="orange"]) tr:is(.bg-red-50, .bg-yellow-50, .bg-amber-50) {

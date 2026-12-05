@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Printer } from 'lucide-react'
-import { getMyClearance, getMyForm, submitInvoice } from '../services/clearanceService'
+import { getMyClearance, getMyForm, activateRegistrationCode } from '../services/clearanceService'
 
 const msg = (err) => err.response?.data?.message || err.message
 const when = (v) => (v ? new Date(v).toLocaleDateString('en-GB') : '')
@@ -14,14 +14,14 @@ const TONE = {
     FLAGGED: 'bg-red-50 text-red-700',
 }
 const LABEL = {
-    NONE: 'Not submitted', PENDING: 'Awaiting H.O.D approval', APPROVED: 'Approved',
+    NONE: 'Not submitted', PENDING: 'Awaiting your registration code', APPROVED: 'Approved',
     REJECTED: 'Not accepted', FLAGGED: 'Not accepted',
 }
 
 function MyRegistration() {
     const [status, setStatus] = useState(null)
     const [form, setForm] = useState(null)
-    const [invoice, setInvoice] = useState('')
+    const [registrationCode, setRegistrationCode] = useState('')
     const [loading, setLoading] = useState(true)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState(null)
@@ -36,16 +36,15 @@ function MyRegistration() {
         load().catch((e) => setError(msg(e))).finally(() => setLoading(false))
     }, [])
 
-    async function handleSubmit(e) {
+    async function handleActivate(e) {
         e.preventDefault()
         setError(null); setBusy(true)
         try {
-            await submitInvoice(invoice)
-            setInvoice('')
+            await activateRegistrationCode(registrationCode)
+            setRegistrationCode('')
             await load()
-        } catch (err) {
-            setError(msg(err))
-        } finally { setBusy(false) }
+        } catch (err) { setError(msg(err)) }
+        finally { setBusy(false) }
     }
 
     if (loading) return <p className="theme-text-muted">Loading…</p>
@@ -69,37 +68,27 @@ function MyRegistration() {
                 </div>
 
                 {state === 'NONE' && (
-                    <div className="card p-5 mb-6 space-y-4">
-                        <div>
-                            <p className="font-semibold">Step 1: register your courses</p>
-                            <p className="text-sm theme-text-muted">
-                                You have {form.courses.length} course(s) registered this session.{' '}
-                                <Link to="/register-courses" className="font-medium" style={{ color: 'var(--accent)' }}>Open Course Registration</Link>
-                            </p>
-                        </div>
-                        <form onSubmit={handleSubmit} className="space-y-2">
-                            <p className="font-semibold">Step 2: enter the invoice code from your school fees payment</p>
-                            <input value={invoice} onChange={(e) => setInvoice(e.target.value)} required disabled={!hasCourses}
-                                   placeholder="Invoice code exactly as printed on your invoice"
-                                   className="w-full border theme-border rounded-lg px-3 py-2 text-sm" />
-                            <p className="text-xs theme-text-muted">
-                                The H.O.D checks this code against the school's records. A code that is not genuine, or that another student has already used,
-                                locks your class materials, online classes, results and analytics until you see the H.O.D in person.
-                            </p>
-                            <button type="submit" disabled={busy || !hasCourses}
-                                    className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-medium btn-press disabled:opacity-50">
-                                {busy ? 'Please wait…' : 'Get my registration code'}
-                            </button>
-                        </form>
+                    <div className="card p-5 mb-6">
+                        <p className="font-semibold mb-2">Get your registration code</p>
+                        <p className="text-sm theme-text-muted">Complete your course registration, then take your school-fees payment slip to your Level Adviser. The adviser will check the slip and issue your registration code. You do not need to enter an invoice or payment reference code.</p>
+                        <Link to="/register-courses" className="inline-block mt-3 font-medium" style={{ color: 'var(--accent)' }}>Open Course Registration</Link>
                     </div>
                 )}
+                {state === 'PENDING' && (
+                    <form onSubmit={handleActivate} className="card p-5 mb-6 space-y-3">
+                        <p className="font-semibold">Activate your course registration</p>
+                        <p className="text-sm theme-text-muted">Your Level Adviser has verified your payment slip. Enter the registration code the adviser gave you.</p>
+                        <input value={registrationCode} onChange={e => setRegistrationCode(e.target.value)} required autoComplete="off" placeholder="Registration code issued by your Level Adviser" className="w-full border theme-border rounded-lg px-3 py-2 text-sm font-mono" />
+                        <button type="submit" disabled={busy || !registrationCode.trim()} className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-medium disabled:opacity-50">{busy ? 'Activating…' : 'Activate Registration'}</button>
+                    </form>
+                )}
 
-                {state !== 'NONE' && (
+                {state === 'APPROVED' && (
                     <div className="card p-5 mb-6 flex items-center justify-between gap-4 flex-wrap">
                         <div>
                             <p className="text-xs theme-text-muted">Your registration code</p>
                             <p className="text-2xl font-bold font-mono tracking-wide">{status.registrationCode}</p>
-                            <p className="text-xs theme-text-muted mt-1">Invoice code: {status.invoiceCode}</p>
+                            <p className="text-xs theme-text-muted mt-1">Payment slip verified by your Level Adviser</p>
                         </div>
                         {hasCourses && (
                             <button onClick={() => window.print()}
@@ -111,7 +100,7 @@ function MyRegistration() {
                 )}
             </div>
 
-            {state !== 'NONE' && hasCourses && (
+            {state === 'APPROVED' && hasCourses && (
                 <div className="bg-white text-black p-6 rounded-lg print-area">
                     <div className="text-center mb-4">
                         <p className="font-bold text-base">KOLADAISI UNIVERSITY, IBADAN</p>
@@ -154,13 +143,13 @@ function MyRegistration() {
 
                     <div className="border border-black p-3 text-sm mb-6">
                         <p className="font-semibold mb-1">Evidence of payment</p>
-                        <p>School invoice code: <span className="font-mono">{form.invoiceCode}</span></p>
+                        <p>Payment verification: <span className="font-semibold">Verified by Level Adviser</span></p>
                         <p>Registration code: <span className="font-mono font-semibold">{form.registrationCode}</span></p>
                         <p>
                             Status:{' '}
                             <span className="font-semibold">
                 {form.state === 'APPROVED'
-                    ? `APPROVED by ${form.decidedBy || 'the H.O.D'} on ${when(form.decidedAt)}`
+                    ? `ACTIVATED · payment slip verified by ${form.decidedBy || 'your Level Adviser'} on ${when(form.decidedAt)}`
                     : form.state === 'PENDING' ? 'AWAITING H.O.D APPROVAL' : 'NOT ACCEPTED: SEE THE H.O.D'}
               </span>
                         </p>

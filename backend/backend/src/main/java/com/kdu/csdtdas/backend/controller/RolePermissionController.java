@@ -10,7 +10,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/role-permissions")
-@CrossOrigin(origins = "*")
 public class RolePermissionController {
 
     private final RolePermissionService service;

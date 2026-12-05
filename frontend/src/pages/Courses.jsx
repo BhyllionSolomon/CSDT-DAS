@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Search, X } from 'lucide-react'
 import { getAllCourses, updateCourse, setCourseStatus } from '../services/courseService'
 
 const STATUS_LABEL = { C: 'Compulsory', R: 'Required', E: 'Elective' }
@@ -11,12 +12,32 @@ function Courses() {
     const [draft, setDraft] = useState({})
     const [saving, setSaving] = useState(false)
     const [saveMessage, setSaveMessage] = useState(null)
+    const [search, setSearch] = useState('')
 
     function load() {
         setLoading(true)
         getAllCourses().then(setCourses).catch((e) => setError(e.message)).finally(() => setLoading(false))
     }
     useEffect(load, [])
+
+    const filteredCourses = useMemo(() => {
+        const term = search.trim().toLowerCase().replace(/\\s+/g, ' ')
+        if (!term) return courses
+        const compactTerm = term.replace(/\\s+/g, '')
+        return courses.filter((course) => {
+            const searchable = [
+                course.code,
+                course.title,
+                course.levelCode,
+                course.semester,
+                course.status,
+                STATUS_LABEL[course.status || 'C'],
+                ...(course.programmes || []).map((p) => p.code),
+                ...(course.programmes || []).map((p) => p.name),
+            ].filter(Boolean).join(' ').toLowerCase()
+            return searchable.includes(term) || searchable.replace(/\\s+/g, '').includes(compactTerm)
+        })
+    }, [courses, search])
 
     function startEdit(course) {
         setEditingId(course.id)
@@ -68,7 +89,31 @@ function Courses() {
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
             {saveMessage && <div className="mb-4 px-4 py-3 rounded-lg bg-green-50 text-green-700 text-sm">{saveMessage}</div>}
 
-            <div className="card overflow-hidden">
+            <div className="card p-3 mb-4">
+                <label htmlFor="course-search" className="block text-sm font-semibold mb-2">Search courses</label>
+                <div className="relative">
+                    <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 theme-text-muted pointer-events-none" />
+                    <input
+                        id="course-search"
+                        type="search"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Search by course code, title, level or programme (e.g. CYB 403)"
+                        className="w-full border theme-border rounded-lg pl-10 pr-10 py-2.5 text-sm"
+                    />
+                    {search && (
+                        <button type="button" onClick={() => setSearch('')} aria-label="Clear course search"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 theme-text-muted hover:opacity-70">
+                            <X size={17} />
+                        </button>
+                    )}
+                </div>
+                <p className="text-xs theme-text-muted mt-2" aria-live="polite">
+                    Showing {filteredCourses.length} of {courses.length} courses
+                </p>
+            </div>
+
+            <div className="card overflow-x-auto">
                 <table className="w-full text-sm text-left">
                     <thead style={{ backgroundColor: 'var(--surface-soft)' }} className="theme-text-muted uppercase text-xs">
                     <tr>
@@ -83,7 +128,7 @@ function Courses() {
                     </tr>
                     </thead>
                     <tbody className="divide-y theme-border">
-                    {courses.map((course) => {
+                    {filteredCourses.map((course) => {
                         const isEditing = editingId === course.id
                         return (
                             <tr key={course.id} className={isEditing ? 'bg-blue-50/40' : ''}>
@@ -127,8 +172,8 @@ function Courses() {
                                         {course.programmes?.length > 0 ? course.programmes.map((p) => (
                                             <span key={p.id} className="px-2 py-0.5 rounded-full text-xs font-medium"
                                                   style={{ backgroundColor: 'var(--surface-soft)', color: 'var(--accent)' }}>
-                          {p.code}
-                        </span>
+                                                {p.code}
+                                            </span>
                                         )) : <span className="theme-text-muted text-xs">Unassigned</span>}
                                     </div>
                                 </td>
@@ -152,7 +197,11 @@ function Courses() {
                     })}
                     </tbody>
                 </table>
-                {courses.length === 0 && <p className="text-center theme-text-muted py-8">No courses found.</p>}
+                {filteredCourses.length === 0 && (
+                    <p className="text-center theme-text-muted py-8">
+                        {search ? `No courses match “${search}”. Try another course code or title.` : 'No courses found.'}
+                    </p>
+                )}
             </div>
         </div>
     )

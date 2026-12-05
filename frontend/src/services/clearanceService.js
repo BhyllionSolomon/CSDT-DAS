@@ -6,6 +6,12 @@ export async function getMyClearance() {
 export async function submitInvoice(invoiceCode) {
     return (await api.post('/clearance/submit', { invoiceCode })).data
 }
+export async function activateRegistrationCode(registrationCode) {
+    return (await api.post('/clearance/activate', { registrationCode })).data
+}
+export async function issueAdviserRegistrationCode(studentId) {
+    return (await api.post(`/clearance/adviser/${studentId}/issue`)).data
+}
 export async function getMyForm() {
     return (await api.get('/registration-form/mine')).data
 }

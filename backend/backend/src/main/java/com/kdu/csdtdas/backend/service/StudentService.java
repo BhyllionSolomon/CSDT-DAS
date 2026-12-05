@@ -5,6 +5,8 @@ import com.kdu.csdtdas.backend.entity.Department;
 import com.kdu.csdtdas.backend.entity.Level;
 import com.kdu.csdtdas.backend.entity.Programme;
 import com.kdu.csdtdas.backend.entity.Student;
+import com.kdu.csdtdas.backend.entity.User;
+import com.kdu.csdtdas.backend.repository.UserRepository;
 import com.kdu.csdtdas.backend.repository.AcademicSessionRepository;
 import com.kdu.csdtdas.backend.repository.DepartmentRepository;
 import com.kdu.csdtdas.backend.repository.LevelRepository;
@@ -20,6 +22,7 @@ import java.util.List;
 public class StudentService {
 
     private final StudentRepository studentRepository;
+    private final UserRepository userRepository;
     private final DepartmentRepository departmentRepository;
     private final ProgrammeRepository programmeRepository;
     private final LevelRepository levelRepository;
@@ -28,6 +31,7 @@ public class StudentService {
 
     public StudentService(
             StudentRepository studentRepository,
+            UserRepository userRepository,
             DepartmentRepository departmentRepository,
             ProgrammeRepository programmeRepository,
             LevelRepository levelRepository,
@@ -35,6 +39,7 @@ public class StudentService {
             StudentLevelHistoryService studentLevelHistoryService
     ) {
         this.studentRepository = studentRepository;
+        this.userRepository = userRepository;
         this.departmentRepository = departmentRepository;
         this.programmeRepository = programmeRepository;
         this.levelRepository = levelRepository;
@@ -199,6 +204,43 @@ public class StudentService {
         student.setAdmissionSession(admissionSession);
 
         return studentRepository.save(student);
+    }
+
+    /**
+     * Safely releases a student's login so the student can register again.
+     * The user row is retained (inactive) to preserve audit/history references;
+     * only the login links and unique email are released. Academic and FYP records
+     * are deliberately untouched.
+     */
+    public String unlinkStudentAccount(Long studentId) {
+        Student student = getStudent(studentId);
+        java.util.Map<Long, User> linkedUsers = new java.util.LinkedHashMap<>();
+        if (student.getUser() != null) linkedUsers.put(student.getUser().getId(), student.getUser());
+        userRepository.findFirstByStudent_Id(studentId)
+                .ifPresent(user -> linkedUsers.put(user.getId(), user));
+
+        if (linkedUsers.isEmpty()) {
+            throw new IllegalArgumentException("This student has no linked login account.");
+        }
+
+        for (User user : linkedUsers.values()) {
+            if (user.getStudent() != null && !user.getStudent().getId().equals(studentId)) {
+                throw new IllegalStateException("The linked login points to a different student. No changes were made.");
+            }
+        }
+
+        for (User user : linkedUsers.values()) {
+            user.setActive(false);
+            user.setStudent(null);
+            user.setEmail(null);
+            // Release the old unique username as well, so the student can reuse it.
+            // Keep the inactive user row for historical references and audit integrity.
+            user.setUsername("released_student_" + studentId + "_" + user.getId());
+            userRepository.save(user);
+        }
+        student.setUser(null);
+        studentRepository.save(student);
+        return "Login released. The old account was disabled; the official student record and academic/project records were preserved.";
     }
 
     public Student deactivateStudent(Long studentId) {

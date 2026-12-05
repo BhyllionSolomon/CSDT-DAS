@@ -101,7 +101,7 @@ public class CourseAllocationService {
     public AllocationDTOs.Entry claim(String username, Long courseId, Long sessionId, String semester) {
 
         User user = getUser(username);
-        if (!TEACHING_ROLES.contains(String.valueOf(user.getRole()).toUpperCase())) {
+        if (!isTeachingRole(user)) {
             throw new IllegalArgumentException("Only lecturers or adjunct lecturers can claim courses.");
         }
 
@@ -158,7 +158,7 @@ public class CourseAllocationService {
             User user = userRepository.findById(lecturerId)
                     .orElseThrow(() -> new IllegalArgumentException("Lecturer account not found."));
 
-            if (!TEACHING_ROLES.contains(String.valueOf(user.getRole()).toUpperCase())) {
+            if (!isTeachingRole(user)) {
                 throw new IllegalArgumentException("That account is not a lecturer.");
             }
             if (rows.stream().anyMatch(r -> isMine(r, user))) {
@@ -197,7 +197,7 @@ public class CourseAllocationService {
         if (row.getLecturer() != null) {
             throw new IllegalArgumentException("This entry is already linked to an account.");
         }
-        if (!TEACHING_ROLES.contains(String.valueOf(user.getRole()).toUpperCase())) {
+        if (!isTeachingRole(user)) {
             throw new IllegalArgumentException("That account is not a lecturer.");
         }
 
@@ -210,6 +210,22 @@ public class CourseAllocationService {
 
         link(row, user, row.getSource());
         return AllocationDTOs.Entry.from(allocationRepository.save(row));
+    }
+
+    /** Releases only the signed-in lecturer's claim and preserves the open course slot. */
+    public void releaseMyClaim(String username, Long allocationId) {
+        User user = getUser(username);
+        CourseAllocation row = allocationRepository.findByIdWithDetails(allocationId)
+                .orElseThrow(() -> new IllegalArgumentException("Course allocation not found."));
+        if (row.getLecturer() == null || !row.getLecturer().getId().equals(user.getId())) {
+            throw new IllegalArgumentException("You can release only a course claimed under your own account.");
+        }
+        row.setLecturer(null);
+        row.setLecturerName(null);
+        row.setPhoneNumber(null);
+        row.setClaimedAt(null);
+        row.setSource("RELEASED");
+        allocationRepository.save(row);
     }
 
     public void remove(Long id) {
@@ -273,6 +289,10 @@ public class CourseAllocationService {
         row.setPhoneNumber(user.getPhoneNumber());
         row.setClaimedAt(LocalDateTime.now());
         if (row.getSource() == null) row.setSource(source);
+    }
+
+    private boolean isTeachingRole(User user) {
+        return user.getRoles().stream().anyMatch(TEACHING_ROLES::contains);
     }
 
     private boolean isMine(CourseAllocation r, User user) {

@@ -21,6 +21,7 @@ public class StudentLinkService {
     public record UnlinkedAccount(Long id, String username, String fullName, String email, LocalDateTime createdAt) {}
 
     public record Result(String message) {}
+    public record StudentOption(Long id, String matricNumber, String fullName, String programme, String level) {}
 
     private final UserRepository userRepository;
     private final StudentRepository studentRepository;
@@ -34,9 +35,18 @@ public class StudentLinkService {
     @Transactional(readOnly = true)
     public List<UnlinkedAccount> listUnlinked() {
         return userRepository.findAll().stream()
-                .filter(u -> "STUDENT".equalsIgnoreCase(u.getRole()) && u.getStudent() == null)
+                .filter(u -> u.getRoles().contains("STUDENT") && u.getStudent() == null)
                 .map(u -> new UnlinkedAccount(
                         u.getId(), u.getUsername(), u.getFullName(), u.getEmail(), u.getCreatedAt()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentOption> listUnlinkedStudentRecords() {
+        return studentRepository.findAllWithDetails().stream()
+                .filter(student -> student.getUser() == null)
+                .map(student -> new StudentOption(student.getId(), student.getMatricNumber(), student.getFullName(),
+                        student.getProgramme().getName(), student.getLevel().getName()))
                 .toList();
     }
 
@@ -45,7 +55,7 @@ public class StudentLinkService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Account not found."));
 
-        if (!"STUDENT".equalsIgnoreCase(user.getRole())) {
+        if (!user.getRoles().contains("STUDENT")) {
             throw new IllegalArgumentException("Only student accounts can be linked to a student record.");
         }
         if (user.getStudent() != null) {
@@ -55,6 +65,9 @@ public class StudentLinkService {
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new IllegalArgumentException("Student record not found."));
 
+        if (student.getUser() != null) {
+            throw new IllegalArgumentException("This student record is already linked to a login account.");
+        }
         boolean taken = userRepository.findAll().stream()
                 .anyMatch(u -> u.getStudent() != null && u.getStudent().getId().equals(studentId));
         if (taken) {
@@ -64,6 +77,8 @@ public class StudentLinkService {
         }
 
         user.setStudent(student);
+        student.setUser(user);
+        studentRepository.save(student);
         userRepository.save(user);
 
         log.warn("SECURITY LINK account '{}' linked to student {} by {}", user.getUsername(), student.getMatricNumber(), actor);

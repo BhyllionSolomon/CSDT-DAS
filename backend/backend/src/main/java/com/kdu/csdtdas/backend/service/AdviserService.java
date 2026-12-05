@@ -49,8 +49,7 @@ public class AdviserService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found."));
-
-        if (!ELIGIBLE.contains(String.valueOf(user.getRole()).toUpperCase())) {
+        if (user.getRoles().stream().noneMatch(ELIGIBLE::contains)) {
             throw new IllegalArgumentException("Only an existing lecturer account can be made a Level Adviser.");
         }
 
@@ -59,42 +58,75 @@ public class AdviserService {
         Level level = levelRepository.findById(levelId)
                 .orElseThrow(() -> new IllegalArgumentException("Level not found."));
 
-        // A programme and level has one adviser: whoever holds it now is replaced and archived.
+        // Replace only the adviser for this programme/level. An adviser may hold
+        // several groups at the same time (for example, Cybersecurity and IT).
         String replaced = null;
-        for (User other : userRepository.findAll()) {
-            if (other.getId().equals(userId)) continue;
-            if (!"LEVEL_ADVISER".equalsIgnoreCase(other.getRole())) continue;
-            if (other.getProgramme() == null || !other.getProgramme().getId().equals(programmeId)) continue;
-            if (other.getLevel() == null || !other.getLevel().getId().equals(levelId)) continue;
-
-            endAdviser(other, actor, "Replaced by " + user.getFullName());
-            replaced = other.getFullName();
+        for (AdviserAssignment current : assignmentRepository.findActiveForGroup(programmeId, levelId)) {
+            if (current.getUser().getId().equals(userId)) continue;
+            User previous = current.getUser();
+            close(current, actor, "Replaced by " + user.getFullName());
+            syncAdviserRole(previous);
+            replaced = previous.getFullName();
         }
 
-        // If this person already advises somewhere else, that post is closed and archived.
-        for (AdviserAssignment current : assignmentRepository.findActiveByUser(userId)) {
-            close(current, actor, "Moved to " + level.getName() + " " + programme.getName());
+        boolean alreadyAssigned = assignmentRepository.findActiveByUser(userId).stream()
+                .anyMatch(a -> a.getProgramme().getId().equals(programmeId)
+                        && a.getLevel() != null && a.getLevel().getId().equals(levelId));
+        if (!alreadyAssigned) {
+            AdviserAssignment record = new AdviserAssignment();
+            record.setUser(user);
+            record.setProgramme(programme);
+            record.setLevel(level);
+            record.setStartedAt(LocalDateTime.now());
+            record.setAssignedBy(actor);
+            assignmentRepository.save(record);
         }
-
-        AdviserAssignment record = new AdviserAssignment();
-        record.setUser(user);
-        record.setProgramme(programme);
-        record.setLevel(level);
-        record.setStartedAt(LocalDateTime.now());
-        record.setAssignedBy(actor);
-        assignmentRepository.save(record);
 
         user.setRole("LEVEL_ADVISER");
+        // Retain a primary group for older screens; permissions use all active assignments.
         user.setProgramme(programme);
         user.setLevel(level);
         userRepository.save(user);
 
-        String message = user.getFullName() + " is now the Level Adviser for "
-                + level.getName() + " " + programme.getName() + ".";
-        if (replaced != null) {
-            message += " " + replaced + " was replaced and their record has been archived.";
-        }
+        String message = alreadyAssigned
+                ? user.getFullName() + " is already assigned to " + level.getName() + " " + programme.getName() + "."
+                : user.getFullName() + " is now the Level Adviser for " + level.getName() + " " + programme.getName() + ".";
+        if (replaced != null) message += " " + replaced + " was replaced for this group; their other adviser assignments were kept.";
         return new AdviserDTOs.Message(message);
+    }
+
+    private void syncAdviserRole(User adviser) {
+        List<AdviserAssignment> remaining = assignmentRepository.findActiveByUser(adviser.getId());
+        if (remaining.isEmpty()) {
+            adviser.setRole("LECTURER");
+            adviser.setProgramme(null);
+            adviser.setLevel(null);
+        } else {
+            AdviserAssignment primary = remaining.get(0);
+            adviser.setRole("LEVEL_ADVISER");
+            adviser.setProgramme(primary.getProgramme());
+            adviser.setLevel(primary.getLevel());
+        }
+        userRepository.save(adviser);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdviserDTOs.Scope> myAssignments(String username) {
+        User adviser = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found."));
+        if (!adviser.getRoles().contains("LEVEL_ADVISER")) {
+            throw new SecurityException("Only Level Advisers can view their assigned groups.");
+        }
+        List<AdviserAssignment> active = assignmentRepository.findActiveByUser(adviser.getId()).stream()
+                .filter(a -> a.getLevel() != null && "400".equalsIgnoreCase(a.getLevel().getCode()))
+                .toList();
+        if (active.isEmpty() && adviser.getProgramme() != null && adviser.getLevel() != null
+                && "400".equalsIgnoreCase(adviser.getLevel().getCode())) {
+            return List.of(new AdviserDTOs.Scope(adviser.getProgramme().getId(), adviser.getProgramme().getName(),
+                    adviser.getLevel().getId(), adviser.getLevel().getName()));
+        }
+        return active.stream().map(a -> new AdviserDTOs.Scope(a.getProgramme().getId(), a.getProgramme().getName(),
+                a.getLevel().getId(), a.getLevel().getName())).toList();
     }
 
     public AdviserDTOs.Message remove(Long userId, String reason, String actor) {
@@ -102,7 +134,7 @@ public class AdviserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found."));
 
-        if (!"LEVEL_ADVISER".equalsIgnoreCase(user.getRole())) {
+        if (!user.getRoles().contains("LEVEL_ADVISER")) {
             throw new IllegalArgumentException("This person is not a Level Adviser.");
         }
 
@@ -118,7 +150,7 @@ public class AdviserService {
 
         // Advisers created before history tracking get a starting record so nobody is missing.
         for (User u : userRepository.findAll()) {
-            if ("LEVEL_ADVISER".equalsIgnoreCase(u.getRole()) && u.getProgramme() != null
+            if (u.getRoles().contains("LEVEL_ADVISER") && u.getProgramme() != null
                     && assignmentRepository.findActiveByUser(u.getId()).isEmpty()) {
                 assignmentRepository.save(legacyRecord(u));
             }
@@ -156,15 +188,24 @@ public class AdviserService {
         Long programmeId = student.getProgramme().getId();
         Long levelId = student.getLevel().getId();
 
+        Optional<AdviserDTOs.Contact> assigned = assignmentRepository.findActiveForGroup(programmeId, levelId).stream()
+                .filter(a -> Boolean.TRUE.equals(a.getUser().getActive()))
+                .findFirst()
+                .map(a -> {
+                    User adviser = a.getUser();
+                    return new AdviserDTOs.Contact(adviser.getFullName(), adviser.getEmail(), adviser.getPhoneNumber(),
+                            a.getProgramme().getName(), a.getLevel() == null ? "All levels" : a.getLevel().getName());
+                });
+        if (assigned.isPresent()) return assigned;
+
+        // Older adviser records may predate the assignment-history table.
         return userRepository.findAll().stream()
-                .filter(u -> "LEVEL_ADVISER".equalsIgnoreCase(u.getRole()) && Boolean.TRUE.equals(u.getActive()))
+                .filter(u -> u.getRoles().contains("LEVEL_ADVISER") && Boolean.TRUE.equals(u.getActive()))
                 .filter(u -> u.getProgramme() != null && u.getProgramme().getId().equals(programmeId))
                 .filter(u -> u.getLevel() != null && u.getLevel().getId().equals(levelId))
                 .findFirst()
-                .map(u -> new AdviserDTOs.Contact(
-                        u.getFullName(), u.getEmail(), u.getPhoneNumber(),
-                        u.getProgramme().getName(), u.getLevel().getName()
-                ));
+                .map(u -> new AdviserDTOs.Contact(u.getFullName(), u.getEmail(), u.getPhoneNumber(),
+                        u.getProgramme().getName(), u.getLevel().getName()));
     }
 
     private void endAdviser(User adviser, String actor, String reason) {

@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { getAllSessions } from '../services/sessionService'
 import { getRegistrationStatus } from '../services/registrationStatusService'
 import api from '../services/api'
+import { issueAdviserRegistrationCode } from '../services/clearanceService'
 
 async function getAllProgrammes() { return (await api.get('/programmes')).data }
 async function getAllLevels() { return (await api.get('/levels')).data }
@@ -32,6 +33,8 @@ function RegistrationStatus() {
     const [registered, setRegistered] = useState(null)
     const [allStudents, setAllStudents] = useState([])
     const [loadingStatus, setLoadingStatus] = useState(false)
+    const [issuingId, setIssuingId] = useState(null)
+    const [issued, setIssued] = useState(null)
 
     useEffect(() => {
         Promise.all([getAllProgrammes(), getAllLevels(), getAllSessions()])
@@ -39,6 +42,15 @@ function RegistrationStatus() {
             .catch((err) => setError(err.message))
             .finally(() => setLoading(false))
     }, [])
+
+    async function issueCode(student) {
+        setError(null); setIssued(null); setIssuingId(student.studentId)
+        try {
+            const result = await issueAdviserRegistrationCode(student.studentId)
+            setIssued({ studentId: student.studentId, name: student.fullName, code: result.registrationCode })
+        } catch (err) { setError(err.response?.data?.message || err.message) }
+        finally { setIssuingId(null) }
+    }
 
     async function handleLoad() {
         if (!programmeId || !levelId || !academicSessionId) return
@@ -71,6 +83,7 @@ function RegistrationStatus() {
             </p>
 
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
+            {issued && <div className="mb-4 card p-4 border border-green-300"><p className="font-semibold">Registration code issued for {issued.name}</p><p className="font-mono text-2xl my-2">{issued.code}</p><p className="text-xs theme-text-muted">Give this code privately to the student. It is required to activate course registration.</p></div>}
 
             <div className="card p-4 mb-6 flex gap-4 items-end flex-wrap">
                 {!isAdviser && (
@@ -130,6 +143,7 @@ function RegistrationStatus() {
                                     </td>
                                     <td className="px-4 py-2">{r.fullName}</td>
                                     <td className="px-4 py-2 text-right theme-text-muted">{r.coursesRegistered} courses · {r.totalUnits} units</td>
+                                    {isAdviser && <td className="px-4 py-2 text-right"><button disabled={!!issuingId} onClick={() => issueCode(r)} className="accent-gradient text-white rounded-lg px-3 py-1.5 text-xs disabled:opacity-50">{issuingId === r.studentId ? 'Issuing…' : 'Verify slip & issue code'}</button></td>}
                                 </tr>
                             ))}
                             </tbody>

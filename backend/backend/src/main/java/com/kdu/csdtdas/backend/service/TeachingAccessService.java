@@ -22,7 +22,7 @@ public class TeachingAccessService {
     }
 
     public boolean isPrivileged(User user) {
-        return "HOD".equalsIgnoreCase(user.getRole()) || "ADMIN".equalsIgnoreCase(user.getRole());
+        return user.getRoles().contains("HOD") || user.getRoles().contains("ADMIN");
     }
 
     /** True for the H.O.D/admin, or any lecturer who has claimed this exact course slot. */

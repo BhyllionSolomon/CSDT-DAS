@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/unit-limits")
-@CrossOrigin(origins = "*")
 public class SemesterUnitLimitController {
 
     private final SemesterUnitLimitService unitLimitService;

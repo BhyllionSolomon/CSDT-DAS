@@ -47,4 +47,23 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
         ORDER BY c.level.id, c.code
     """)
     List<Course> findByProgrammeId(@Param("programmeId") Long programmeId);
+
+    @Query("""
+        SELECT DISTINCT c
+        FROM Course c
+        JOIN FETCH c.department d
+        JOIN FETCH c.level l
+        JOIN FETCH c.programmes p
+        WHERE p.id = :programmeId
+          AND d.id = :departmentId
+          AND l.levelNumber = :levelNumber
+          AND UPPER(c.semester) = UPPER(:semester)
+        ORDER BY c.code
+    """)
+    List<Course> findCatalogueForProgrammeLevelSemester(
+            @Param("programmeId") Long programmeId,
+            @Param("departmentId") Long departmentId,
+            @Param("levelNumber") Integer levelNumber,
+            @Param("semester") String semester
+    );
 }

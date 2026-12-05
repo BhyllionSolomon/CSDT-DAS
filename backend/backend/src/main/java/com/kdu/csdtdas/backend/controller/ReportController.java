@@ -4,20 +4,23 @@ import com.kdu.csdtdas.backend.dto.ReportDTOs;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.service.ReportService;
 import com.kdu.csdtdas.backend.service.UserService;
+import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/reports")
-@CrossOrigin(origins = "*")
 public class ReportController {
 
     private final ReportService reportService;
     private final UserService userService;
+    private final AdviserAssignmentRepository adviserAssignmentRepository;
 
-    public ReportController(ReportService reportService, UserService userService) {
+    public ReportController(ReportService reportService, UserService userService,
+                            AdviserAssignmentRepository adviserAssignmentRepository) {
         this.reportService = reportService;
         this.userService = userService;
+        this.adviserAssignmentRepository = adviserAssignmentRepository;
     }
 
     @GetMapping("/broadsheet")
@@ -51,21 +54,29 @@ public class ReportController {
         }
 
         User user = userService.getByUsername(authentication.getName());
-        String role = user.getRole();
+        java.util.Set<String> roles = user.getRoles().stream()
+                .filter(java.util.Objects::nonNull)
+                .map(value -> value.trim().toUpperCase())
+                .collect(java.util.stream.Collectors.toSet());
 
-        if ("HOD".equalsIgnoreCase(role) || "ADMIN".equalsIgnoreCase(role)) {
+        if (roles.contains("HOD") || roles.contains("ADMIN")) {
             return;
         }
 
-        if ("LEVEL_ADVISER".equalsIgnoreCase(role)) {
-            boolean sameProgramme = user.getProgramme() != null
-                    && user.getProgramme().getId().equals(programmeId);
-            boolean sameLevel = user.getLevel() == null
-                    || user.getLevel().getId().equals(levelId);
-
-            if (sameProgramme && sameLevel) return;
-
-            throw new IllegalArgumentException("You can only view reports for your own programme and level.");
+        if (roles.contains("LEVEL_ADVISER")) {
+            var assignments = adviserAssignmentRepository.findActiveByUser(user.getId());
+            boolean assigned = assignments.stream().anyMatch(a ->
+                    a.getProgramme().getId().equals(programmeId)
+                            && (a.getLevel() == null || a.getLevel().getId().equals(levelId)));
+            if (!assigned && assignments.isEmpty()) {
+                boolean sameProgramme = user.getProgramme() != null
+                        && user.getProgramme().getId().equals(programmeId);
+                boolean sameLevel = user.getLevel() == null
+                        || user.getLevel().getId().equals(levelId);
+                assigned = sameProgramme && sameLevel;
+            }
+            if (assigned) return;
+            throw new IllegalArgumentException("You can only view reports for your assigned programme and level.");
         }
 
         throw new IllegalArgumentException("You do not have permission to view reports.");
