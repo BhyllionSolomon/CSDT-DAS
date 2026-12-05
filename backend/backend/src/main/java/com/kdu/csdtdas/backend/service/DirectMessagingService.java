@@ -5,6 +5,7 @@ import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.DirectMessageRepository;
 import com.kdu.csdtdas.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -28,12 +29,7 @@ public class DirectMessagingService {
         User actor = current(username);
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         if (q.length() < 2) return List.of();
-        return users.findAll().stream()
-            .filter(u -> Boolean.TRUE.equals(u.getActive()) && !u.getId().equals(actor.getId()))
-            .filter(u -> {
-                String matric = u.getStudent() == null ? "" : u.getStudent().getMatricNumber();
-                return contains(u.getFullName(),q) || contains(u.getUsername(),q) || contains(matric,q);
-            }).limit(20).map(this::person).toList();
+        return users.searchActiveUsers(actor.getId(), q, PageRequest.of(0,20)).stream().map(this::person).toList();
     }
     public ThreadView conversation(String username, Long recipientId) {
         User actor=current(username); User other=users.findById(recipientId).orElseThrow(()->bad("Recipient not found."));
