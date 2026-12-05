@@ -211,14 +211,16 @@ function Layout() {
         let active = true
         const checkMessages = async () => {
             try {
-                const [coordinatorRows, studentRows] = await Promise.all([
+                const [coordinatorRows, studentRows, directRows] = await Promise.all([
                     getUnreadCoordinatorMessages().catch(() => []),
                     getUnreadStudentProjectMessages().catch(() => []),
+                    api.get('/messages/direct/unread').then(response => response.data || []).catch(() => []),
                 ])
                 if (!active) return
                 const unread = [
                     ...(Array.isArray(coordinatorRows) ? coordinatorRows.map(message => ({ ...message, kind: 'COORDINATOR' })) : []),
                     ...(Array.isArray(studentRows) ? studentRows.map(message => ({ ...message, kind: 'STUDENT_PROJECT' })) : []),
+                    ...(Array.isArray(directRows) ? directRows.map(message => ({ ...message, kind: 'DIRECT', recipient: user?.fullName })) : []),
                 ].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
                 setUnreadMessageCount(unread.length)
                 setMessageAlerts(unread.filter(message => !dismissedMessageIds.current.has(`${message.kind}-${message.id}`)).slice(0, 5))
@@ -338,9 +340,9 @@ function Layout() {
                 <div className="no-print flex justify-end mb-3">
                     <button
                         type="button"
-                        onClick={() => navigate(user?.role === 'STUDENT' ? '/my-project?openMessages=1' : '/project-coordinator?view=messages')}
+                        onClick={() => navigate('/messages')}
                         aria-label={unreadMessageCount ? `Inbox, ${unreadMessageCount} unread messages` : 'Open inbox'}
-                        title="Open project message inbox"
+                        title="Open messages and search recipients"
                         className="relative inline-flex items-center gap-2 rounded-xl border px-3 py-2 shadow-sm hover:shadow-md"
                         style={{ background: 'var(--surface)', color: 'var(--text)', borderColor: 'var(--border)' }}
                     >
@@ -363,7 +365,8 @@ function Layout() {
                         <div className="max-h-72 overflow-y-auto divide-y" style={{ borderColor: 'var(--border)' }}>
                             {messageAlerts.map(message => (
                                 <button key={`${message.kind}-${message.id}`} onClick={() => {
-                                    if (message.kind === 'STUDENT_PROJECT') {
+                                    if (message.kind === 'DIRECT') navigate('/messages')
+                                    else if (message.kind === 'STUDENT_PROJECT') {
                                         if (user?.role === 'STUDENT') navigate('/my-project?openMessages=1')
                                         else navigate(`/my-project-students?openMessagesFor=${message.studentUserId}&sessionId=${message.sessionId}`)
                                     } else navigate('/project-coordinator?view=messages')
