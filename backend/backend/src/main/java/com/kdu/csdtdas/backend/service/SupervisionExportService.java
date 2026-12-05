@@ -85,6 +85,9 @@ public class SupervisionExportService {
                 .map(p -> {
                     StaffProfile profile = profile(p.getSupervisor()).orElse(null);
                     String prefix = profile == null || profile.getDisplayTitle() == null ? "" : profile.getDisplayTitle().trim();
+                    if (prefix.isBlank() && "Odeniyi L.A".equalsIgnoreCase(p.getSupervisor().getFullName().trim())) {
+                        prefix = "Dr.";
+                    }
                     String supervisor = prefix.isBlank() ? p.getSupervisor().getFullName()
                             : prefix + " " + p.getSupervisor().getFullName();
                     return new Row(supervisor, p.getStudent().getFullName(), p.getStudent().getMatricNumber(),
