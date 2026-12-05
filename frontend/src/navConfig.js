@@ -125,6 +125,9 @@ export const lecturerGroups = [
             { to: '/exam-scoresheet', label: 'Enter Exam Scores' },
             { to: '/examination-management', label: 'Question Paper Submission' },
         ] },
+    { label: 'Exams', items: [
+            { to: '/exam-operations', label: 'Examination Operations' },
+        ] },
 ]
 
 export const adviserGroups = [
@@ -172,6 +175,9 @@ export const adviserGroups = [
         ] },
     { label: 'Exam Scoresheet', items: [
             { to: '/exam-scoresheet', label: 'Enter Exam Scores' },
+        ] },
+    { label: 'Exams', items: [
+            { to: '/exam-operations', label: 'Examination Operations' },
         ] },
 ]
 

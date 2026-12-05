@@ -10,7 +10,7 @@ public class ExamOperationsController{
  @PostMapping("/tasks/{taskId}/publish") public Object publish(@PathVariable Long taskId,Authentication a){return service.publishSitting(name(a),taskId);}
  @GetMapping("/my-timetable") public Object studentTimetable(Authentication a){return service.studentTimetable(name(a));}
  @PostMapping("/tasks/{taskId}/dispatch") public Object assign(@PathVariable Long taskId,@RequestBody DispatchRequest r,Authentication a){return service.assignDispatch(name(a),taskId,r.userId(),r.venue());}
- @PostMapping("/dispatch/{id}/custody") public Object custody(@PathVariable Long id,@RequestBody CustodyRequest r,Authentication a){return service.custody(name(a),id,r.action(),r.scriptsCount(),r.returnedByName(),r.returnedByUnit(),r.returnedByRole(),r.notes());}
+ @PostMapping("/dispatch/{id}/custody") public Object custody(@PathVariable Long id,@RequestBody CustodyRequest r,Authentication a){return service.custody(name(a),id,r.action(),r.scriptsCount(),r.returnedByName(),r.returnedByUnit(),r.returnedByRole(),r.returnedBySignature(),r.receivedBySignature(),r.notes());}
  @GetMapping("/dispatch") public Object dispatchBoard(Authentication a){return service.dispatchBoard(name(a));}
  @GetMapping("/reports/dispatch") public Object dispatchSummary(Authentication a){return service.dispatchSummary(name(a));}
  @PostMapping("/tasks/{taskId}/scripts-ready") public Object scriptsReady(@PathVariable Long taskId,Authentication a){return service.notifyScriptsReady(name(a),taskId);}
@@ -20,7 +20,7 @@ public class ExamOperationsController{
  @GetMapping("/reports/marking") public Object markingReport(Authentication a){return service.markingReport(name(a));}
  public record SittingRequest(String venue,LocalTime startTime,LocalTime endTime){}
  public record DispatchRequest(Long userId,String venue){}
- public record CustodyRequest(String action,Integer scriptsCount,String returnedByName,String returnedByUnit,String returnedByRole,String notes){}
+ public record CustodyRequest(String action,Integer scriptsCount,String returnedByName,String returnedByUnit,String returnedByRole,String returnedBySignature,String receivedBySignature,String notes){}
  public record CollectRequest(Long lecturerId,Integer quantity,String notes){}
  public record ReturnRequest(Integer quantity,String notes){}
 }

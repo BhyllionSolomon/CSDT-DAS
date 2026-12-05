@@ -12,6 +12,8 @@ public class ExamDispatchRecord{
  @Column(length=150) private String returnedByName;
  @Column(length=120) private String returnedByUnit;
  @Column(length=120) private String returnedByRole;
+ @Column(length=500) private String returnedBySignature;
+ @Column(length=500) private String receivedBySignature;
  @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="received_by_id") private User receivedBy;
  @Column(length=2000) private String notes;
  public ExamDispatchRecord(){} @PrePersist void init(){if(assignedAt==null)assignedAt=LocalDateTime.now();}
@@ -21,6 +23,8 @@ public class ExamDispatchRecord{
  public LocalDateTime getDeliveredAt(){return deliveredAt;} public void setDeliveredAt(LocalDateTime v){deliveredAt=v;} public LocalDateTime getScriptsReceivedAt(){return scriptsReceivedAt;} public void setScriptsReceivedAt(LocalDateTime v){scriptsReceivedAt=v;}
  public String getVenue(){return venue;} public void setVenue(String v){venue=v;} public Integer getScriptsCount(){return scriptsCount;} public void setScriptsCount(Integer v){scriptsCount=v;}
  public String getReturnedByName(){return returnedByName;} public void setReturnedByName(String v){returnedByName=v;} public String getReturnedByUnit(){return returnedByUnit;} public void setReturnedByUnit(String v){returnedByUnit=v;}
- public String getReturnedByRole(){return returnedByRole;} public void setReturnedByRole(String v){returnedByRole=v;} public User getReceivedBy(){return receivedBy;} public void setReceivedBy(User v){receivedBy=v;}
+ public String getReturnedByRole(){return returnedByRole;} public void setReturnedByRole(String v){returnedByRole=v;}
+ public String getReturnedBySignature(){return returnedBySignature;} public void setReturnedBySignature(String v){returnedBySignature=v;}
+ public String getReceivedBySignature(){return receivedBySignature;} public void setReceivedBySignature(String v){receivedBySignature=v;} public User getReceivedBy(){return receivedBy;} public void setReceivedBy(User v){receivedBy=v;}
  public String getNotes(){return notes;} public void setNotes(String v){notes=v;}
 }
