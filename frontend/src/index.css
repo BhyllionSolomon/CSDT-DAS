@@ -29,7 +29,7 @@
     --bg: #e9edf2;
     --bg-gradient: radial-gradient(circle at 15% -10%, rgba(203, 213, 225, 0.32), transparent 42%);
     --surface: #f8fafc;
-    --surface-soft: #eef2f6;
+    --surface-soft: #f1f5f9;
     --sidebar: #263344;
     --sidebar-hover: #35465b;
     --accent: #526d91;
@@ -76,8 +76,8 @@
     color-scheme: light;
     --bg: #f1eef4;
     --bg-gradient: radial-gradient(circle at 15% -10%, rgba(198, 183, 211, 0.24), transparent 42%);
-    --surface: #faf9fb;
-    --surface-soft: #eeeaf2;
+    --surface: #f7f0fc;
+    --surface-soft: #f5f3ff;
     --sidebar: #332b3d;
     --sidebar-hover: #494052;
     --accent: #765f8d;
@@ -92,8 +92,8 @@
     color-scheme: light;
     --bg: #edf2ed;
     --bg-gradient: radial-gradient(circle at 15% -10%, rgba(174, 198, 178, 0.24), transparent 42%);
-    --surface: #f8faf8;
-    --surface-soft: #e9efe9;
+    --surface: #edf8f0;
+    --surface-soft: #ecfdf5;
     --sidebar: #263b30;
     --sidebar-hover: #385344;
     --accent: #4d795d;
@@ -257,6 +257,10 @@ html:is([data-theme="navy"], [data-theme="dark"], [data-theme="orange"]) .hover\
 }
 html:is([data-theme="navy"], [data-theme="dark"], [data-theme="orange"]) .hover\:bg-black\/5:hover {
     background-color: rgb(255 255 255 / 0.06);
+}
+/* Light-theme legacy white cards use a subtle theme-tinted surface. */
+html:is([data-theme="light"], [data-theme="purple"], [data-theme="green"]) .bg-white:not(.text-black) {
+    background-color: var(--surface);
 }
 /* Pale highlighted table rows keep dark text so they stay readable */
 html:is([data-theme="navy"], [data-theme="dark"], [data-theme="orange"]) tr:is(.bg-red-50, .bg-yellow-50, .bg-amber-50) {
