@@ -20,11 +20,11 @@ public class ExamOperationsService {
  }
  public Map<String,Object> publishSitting(String actor,Long taskId){User hod=hod(actor);ExamSitting s=sittings.findByTaskId(taskId).orElseThrow(()->bad("Sitting not found."));
   if(!s.isConfirmed())throw bad("Confirm timetable entry before publication.");s.setPublished(true);log(hod,"SITTING_PUBLISHED","EXAM_TASK",taskId,"Published confirmed exam sitting");return sittingMap(s);}
- public List<Map<String,Object>> studentTimetable(String username){User u=user(username);if(u.getStudent()==null)throw bad("Student account is not linked to a student record.");
-  Student st=u.getStudent();List<CourseRegistration> regs=registrations.findByStudentIdAndAcademicSessionId(st.getId(),st.getAcademicSession().getId());
-  Set<String> registered=new HashSet<>();for(CourseRegistration cr:regs)if("REGISTERED".equalsIgnoreCase(cr.getStatus()))registered.add(cr.getCourse().getId()+"|"+cr.getSemester().toUpperCase());
-  List<Map<String,Object>> out=new ArrayList<>();for(ExamSitting s:sittings.findByPublishedTrue())if(registered.contains(s.getTask().getCourse().getId()+"|"+s.getTask().getCycle().getSemester().toUpperCase())&&s.getTask().getCycle().getAcademicSession().getId().equals(st.getAcademicSession().getId())){
-   Map<String,Object> m=sittingMap(s);m.put("semester",s.getTask().getCycle().getSemester());out.add(m);}return out;
+ public List<Map<String,Object>> studentTimetable(String username){User u=user(username);List<Map<String,Object>> out=new ArrayList<>();
+  if(u.getStudent()!=null){Student st=u.getStudent();List<CourseRegistration> regs=registrations.findByStudentIdAndAcademicSessionId(st.getId(),st.getAcademicSession().getId());Set<String> registered=new HashSet<>();for(CourseRegistration cr:regs)if("REGISTERED".equalsIgnoreCase(cr.getStatus()))registered.add(cr.getCourse().getId()+"|"+cr.getSemester().toUpperCase());
+   for(ExamSitting s:sittings.findByPublishedTrue())if(registered.contains(s.getTask().getCourse().getId()+"|"+s.getTask().getCycle().getSemester().toUpperCase())&&s.getTask().getCycle().getAcademicSession().getId().equals(st.getAcademicSession().getId())){Map<String,Object> m=sittingMap(s);m.put("semester",s.getTask().getCycle().getSemester());out.add(m);}return out;}
+  for(ExamSitting s:sittings.findByPublishedTrue()){ExamCourseTask t=s.getTask();if(allocationsFor(t).contains(u.getId())){Map<String,Object> m=sittingMap(s);m.put("semester",t.getCycle().getSemester());m.put("staffCourse",true);out.add(m);}}
+  return out;
  }
  public Map<String,Object> notifyScriptsReady(String actor,Long taskId){User hod=hod(actor);ExamCourseTask t=task(taskId);int count=0;
   for(CourseAllocation ca:allocationRepository.findForCourse(t.getCourse().getId(),t.getCycle().getAcademicSession().getId(),t.getCycle().getSemester())){User lecturer=ca.getLecturer();if(lecturer==null)continue;String key="SCRIPTS_READY_"+LocalDate.now(LAGOS);
