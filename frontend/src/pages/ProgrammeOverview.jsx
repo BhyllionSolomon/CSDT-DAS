@@ -49,7 +49,7 @@ function ProgrammeOverview({ lockedProgrammeId }) {
     )
 
     const filteredStudents = students.filter(
-        (s) => String(s.programmeId) === String(programmeId) && String(s.levelCode).replace(/\\D/g, '') === level
+        (s) => String(s.programmeId) === String(programmeId) && String(s.levelCode).replace(/\D/g, '') === level
     )
 
     async function handleCheckStanding() {
@@ -161,7 +161,7 @@ function ProgrammeOverview({ lockedProgrammeId }) {
                             {LEVELS.map((l, index) => {
                                 const count = students.filter((s) =>
                                     String(s.programmeId) === String(programmeId) &&
-                                    String(s.levelCode).replace(/\\D/g, '') === l
+                                    String(s.levelCode).replace(/\D/g, '') === l
                                 ).length
                                 const active = level === l
                                 const colors = [
