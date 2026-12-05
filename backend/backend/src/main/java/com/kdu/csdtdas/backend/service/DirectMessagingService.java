@@ -9,7 +9,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -22,6 +21,7 @@ public class DirectMessagingService {
     public record Person(Long id, String fullName, String username, String role, String matricNumber, String programme, String level) {}
     public record MessageView(Long id, Long senderId, String sender, Long recipientId, String content, String createdAt, String readAt, boolean mine) {}
     public record ThreadView(Person person, List<MessageView> messages) {}
+    public record InboxView(Person person, String lastMessage, String lastMessageAt, boolean lastMessageMine, String lastMessageReadAt, long unreadCount) {}
     public record SendRequest(Long recipientId, String content) {}
 
     @Transactional(readOnly=true)
@@ -30,6 +30,24 @@ public class DirectMessagingService {
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         if (q.length() < 2) return List.of();
         return users.searchActiveUsers(actor.getId(), q, PageRequest.of(0,20)).stream().map(this::person).toList();
+    }
+    @Transactional(readOnly=true)
+    public List<InboxView> inbox(String username) {
+        User actor=current(username);
+        Map<Long, List<DirectMessage>> grouped=new LinkedHashMap<>();
+        for (DirectMessage m : messages.allForUser(actor.getId())) {
+            Long otherId=m.getSender().getId().equals(actor.getId())?m.getRecipient().getId():m.getSender().getId();
+            grouped.computeIfAbsent(otherId,k->new ArrayList<>()).add(m);
+        }
+        List<InboxView> result=new ArrayList<>();
+        for (List<DirectMessage> thread : grouped.values()) {
+            DirectMessage latest=thread.get(0);
+            User other=latest.getSender().getId().equals(actor.getId())?latest.getRecipient():latest.getSender();
+            long unread=thread.stream().filter(m->m.getRecipient().getId().equals(actor.getId())&&m.getReadAt()==null).count();
+            result.add(new InboxView(person(other),latest.getContent(),latest.getCreatedAt().toString(),
+                latest.getSender().getId().equals(actor.getId()),latest.getReadAt()==null?null:latest.getReadAt().toString(),unread));
+        }
+        return result;
     }
     public ThreadView conversation(String username, Long recipientId) {
         User actor=current(username); User other=users.findById(recipientId).orElseThrow(()->bad("Recipient not found."));
@@ -59,6 +77,5 @@ public class DirectMessagingService {
     private MessageView view(DirectMessage m,User actor){return new MessageView(m.getId(),m.getSender().getId(),m.getSender().getFullName(),m.getRecipient().getId(),m.getContent(),m.getCreatedAt().toString(),m.getReadAt()==null?null:m.getReadAt().toString(),m.getSender().getId().equals(actor.getId()));}
     private Person person(User u){String matric=u.getStudent()==null?null:u.getStudent().getMatricNumber();String programme=u.getProgramme()==null?(u.getStudent()!=null&&u.getStudent().getProgramme()!=null?u.getStudent().getProgramme().getName():null):u.getProgramme().getName();String level=u.getLevel()==null?(u.getStudent()!=null&&u.getStudent().getLevel()!=null?u.getStudent().getLevel().getName():null):u.getLevel().getName();return new Person(u.getId(),u.getFullName(),u.getUsername(),u.getRole(),matric,programme,level);}
     private User current(String name){return users.findByUsername(name).orElseThrow(()->bad("Signed-in user not found."));}
-    private boolean contains(String value,String q){return value!=null&&value.toLowerCase(Locale.ROOT).contains(q);}
     private IllegalArgumentException bad(String m){return new IllegalArgumentException(m);}
 }
