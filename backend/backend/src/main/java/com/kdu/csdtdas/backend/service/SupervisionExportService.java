@@ -88,13 +88,24 @@ public class SupervisionExportService {
                     String supervisor = prefix.isBlank() ? p.getSupervisor().getFullName()
                             : prefix + " " + p.getSupervisor().getFullName();
                     return new Row(supervisor, p.getStudent().getFullName(), p.getStudent().getMatricNumber(),
-                            "Computing Science and Digital Technology",
+                            programmeFromMatric(p.getStudent().getMatricNumber()),
                             profile == null ? 9999 : profile.getDisplayOrder(), includeCgpa ? p.getCgpa() : null);
                 }).toList();
     }
 
     private java.util.Optional<StaffProfile> profile(User user) {
         return profileRepository.findByUserId(user.getId());
+    }
+
+    /** Resolve the student's programme from the official matriculation prefix. */
+    private String programmeFromMatric(String matric) {
+        String normalized = matric == null ? "" : matric.toUpperCase().replaceAll("[^A-Z0-9]", "");
+        if (normalized.startsWith("KDUCSC") || normalized.startsWith("CSC")) return "Computer Science";
+        if (normalized.startsWith("KDUSEN") || normalized.startsWith("SEN")) return "Software Engineering";
+        if (normalized.startsWith("KDUCYB") || normalized.startsWith("CYB")) return "Cybersecurity";
+        if (normalized.startsWith("KDUIFT") || normalized.startsWith("IFT")) return "Information Technology";
+        if (normalized.startsWith("KDUPH") || normalized.startsWith("PHY")) return "Physics";
+        return DEFAULT_PROGRAMME;
     }
 
 
@@ -172,7 +183,7 @@ public class SupervisionExportService {
 
     private String studentTable(List<Row> rows) {
         int[] widths = {700, 3900, 2800, 4200};
-        String[] heads = {"S/N", "Student name", "Matriculation number", "Department"};
+        String[] heads = {"S/N", "Student name", "Matriculation number", "Programme"};
         StringBuilder x = new StringBuilder("<w:tbl><w:tblPr><w:tblW w:w=\"12350\" w:type=\"dxa\"/><w:tblBorders>");
         for (String side : new String[]{"top", "left", "bottom", "right", "insideH", "insideV"}) {
             x.append("<w:").append(side).append(" w:val=\"single\" w:sz=\"4\" w:color=\"C7D5DF\"/>");
