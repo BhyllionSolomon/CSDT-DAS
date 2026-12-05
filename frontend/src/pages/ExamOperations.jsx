@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 import {
  importOfficialTimetable, confirmImportedTimetableRow, getMyExamTimetable,
  assignExamDispatch, updateExamCustody, getExamDispatchBoard,
@@ -8,6 +9,9 @@ import {
 } from '../services/examService'
 
 export default function ExamOperations() {
+ const { user } = useAuth()
+ const assignedRoles = user?.roles?.length ? user.roles : [user?.role]
+ const canManageExams = assignedRoles.some(role => ['HOD', 'ADMIN'].includes(role))
  const [cycleId,setCycleId]=useState('');const [taskId,setTaskId]=useState('');const [file,setFile]=useState(null)
  const [importResult,setImportResult]=useState(null);const [venueByRow,setVenueByRow]=useState({});const [rowEdits,setRowEdits]=useState({})
  const [dispatch,setDispatch]=useState([]);const [dispatchUser,setDispatchUser]=useState('');const [dispatchVenue,setDispatchVenue]=useState('')
@@ -17,7 +21,7 @@ export default function ExamOperations() {
  const [sitting,setSitting]=useState({venue:'',startTime:'',endTime:''});const [message,setMessage]=useState('');const [busy,setBusy]=useState(false)
  const fail=e=>setMessage(e.response?.data?.message||e.response?.data?.error||'The request could not be completed.')
  const refresh=async()=>{try{setDispatch(await getExamDispatchBoard())}catch{}try{setMyBatches(await getMyExamScripts())}catch{}try{setNotifications(await getExamNotifications())}catch{}try{setMyTimetable(await getMyExamTimetable())}catch{}}
- useEffect(()=>{refresh()},[])
+ useEffect(()=>{if(canManageExams)refresh()},[canManageExams])
  const importTimetable=async()=>{if(!file||!cycleId)return;setBusy(true);try{setImportResult(await importOfficialTimetable(cycleId,file));setMessage('Timetable extracted. Confirm each matched row; nothing is published yet.')}catch(e){fail(e)}finally{setBusy(false)}}
  const confirmRow=async row=>{try{await confirmImportedTimetableRow(row.rowId,{venue:venueByRow[row.rowId]||'',examDate:rowEdits[row.rowId]?.date||row.date,startTime:rowEdits[row.rowId]?.start||row.start,endTime:rowEdits[row.rowId]?.end||row.end});setMessage(`${row.courseCode} confirmed. Publish it separately when ready.`)}catch(e){fail(e)}}
  const assign=async()=>{try{await assignExamDispatch(Number(taskId),Number(dispatchUser),dispatchVenue);setMessage('Dispatch assignment saved.');await refresh()}catch(e){fail(e)}}
@@ -28,6 +32,7 @@ export default function ExamOperations() {
  const loadReports=async()=>{try{setMarkingReport(await getExamMarkingReport());setDispatchReport(await getExamDispatchReport())}catch(e){fail(e)}}
  const loadMyTimetable=async()=>{try{setMyTimetable(await getMyExamTimetable())}catch(e){fail(e)}}
  const publish=async()=>{try{await confirmExamSitting(Number(taskId),sitting);await publishExamSitting(Number(taskId));setMessage('Confirmed sitting published.');await refresh()}catch(e){fail(e)}}
+ if (!canManageExams) return <main className="mx-auto max-w-3xl p-4"><section className="rounded-xl border p-5"><h1 className="text-xl font-bold">Access restricted</h1><p className="mt-2 text-sm opacity-75">Examination Operations is available only to the Head of Department and system administrators.</p></section></main>
  return <main className="mx-auto max-w-6xl space-y-5 p-4">
   <header><h1 className="text-2xl font-bold">Examination Operations</h1><p className="text-sm opacity-70">Official timetable review, exam-day custody, script marking and personal exam notices.</p></header>
   {message&&<div role="status" className="rounded border p-3 text-sm">{message}</div>}
