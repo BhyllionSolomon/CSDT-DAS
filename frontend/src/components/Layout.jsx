@@ -338,9 +338,9 @@ function Layout() {
                 <div className="no-print flex justify-end mb-3">
                     <button
                         type="button"
-                        onClick={() => navigate(user?.role === 'STUDENT' ? '/my-project?openMessages=1' : '/project-coordinator?view=messages')}
+                        onClick={() => navigate('/messages')}
                         aria-label={unreadMessageCount ? `Inbox, ${unreadMessageCount} unread messages` : 'Open inbox'}
-                        title="Open project message inbox"
+                        title="Open messages and search recipients"
                         className="relative inline-flex items-center gap-2 rounded-xl border px-3 py-2 shadow-sm hover:shadow-md"
                         style={{ background: 'var(--surface)', color: 'var(--text)', borderColor: 'var(--border)' }}
                     >
