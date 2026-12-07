@@ -52,6 +52,10 @@ export async function getMyCa(sessionId, semester) {
     return (await api.get('/academic-sessions/ca/mine', { params: { sessionId, semester } })).data
 }
 
+export async function getMyPresentations(sessionId, semester) {
+    return (await api.get('/academic-sessions/ca/presentations/mine', { params: { sessionId, semester } })).data
+}
+
 export const CA_CATEGORIES = [
     ['PRACTICAL', 'Practical'],
     ['ASSIGNMENT', 'Assignment'],

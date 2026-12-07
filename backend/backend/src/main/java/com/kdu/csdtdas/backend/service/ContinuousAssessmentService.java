@@ -490,6 +490,46 @@ public class ContinuousAssessmentService {
         return new CaDTOs.Mine(CAP.doubleValue(), courses);
     }
 
+    /** Students can view only released class-presentation marks for their own course cohort.
+     * This read-only view does not require Level Adviser activation or course registration.
+     */
+    @Transactional(readOnly = true)
+    public CaDTOs.Mine minePresentations(String username, Long sessionId, String semester) {
+        Student student = userRepository.findByUsername(username).map(User::getStudent).orElse(null);
+        if (student == null) throw bad("Your account is not linked to a student record.");
+        String sem = clean(semester);
+        List<CaDTOs.MyCourse> courses = new ArrayList<>();
+        List<Course> cohortCourses = courseRepository.findCatalogueForProgrammeLevelSemester(
+                student.getProgramme().getId(), student.getDepartment().getId(),
+                student.getLevel().getLevelNumber(), sem);
+        for (Course course : cohortCourses) {
+            boolean inCohort = roster(course.getId(), sessionId, sem).stream()
+                    .anyMatch(s -> s.getId().equals(student.getId()));
+            if (!inCohort) continue;
+            List<CaDTOs.MyItem> items = new ArrayList<>();
+            BigDecimal earned = BigDecimal.ZERO;
+            BigDecimal available = BigDecimal.ZERO;
+            for (CaItem item : itemRepository.findByCourseIdAndAcademicSessionIdAndSemesterOrderByIdAsc(
+                    course.getId(), sessionId, sem)) {
+                if (!"PRESENTATION".equalsIgnoreCase(item.getCategory()) || !item.isReleased()) continue;
+                CaScore score = scoreRepository.findByItemId(item.getId()).stream()
+                        .filter(mark -> mark.getStudent().getId().equals(student.getId())).findFirst().orElse(null);
+                items.add(new CaDTOs.MyItem(item.getId(), item.getCategory(), item.getTitle(),
+                        item.getMaxMark().doubleValue(), score == null ? null : score.getScore().doubleValue(),
+                        item.getInstructions(), item.getDueAt(), item.getAssignmentFileName(),
+                        "NOT_SUBMITTED", null, null, null));
+                available = available.add(item.getMaxMark());
+                if (score != null) earned = earned.add(score.getScore());
+            }
+            if (!items.isEmpty()) {
+                courses.add(new CaDTOs.MyCourse(course.getId(), course.getCode(), course.getTitle(), items,
+                        earned.doubleValue(), available.doubleValue(), false, null, null));
+            }
+        }
+        courses.sort(Comparator.comparing(CaDTOs.MyCourse::code));
+        return new CaDTOs.Mine(CAP.doubleValue(), courses);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     /** Marks already given out to assessments in this course and semester, leaving one item out. */

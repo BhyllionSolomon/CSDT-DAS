@@ -121,6 +121,11 @@ public class ContinuousAssessmentController {
         return service.mine(name(a), sessionId, semester);
     }
 
+    @GetMapping("/academic-sessions/ca/presentations/mine")
+    public CaDTOs.Mine myPresentations(@RequestParam Long sessionId, @RequestParam String semester, Authentication a) {
+        return service.minePresentations(name(a), sessionId, semester);
+    }
+
     private String name(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()
                 || "anonymousUser".equals(authentication.getPrincipal())) {

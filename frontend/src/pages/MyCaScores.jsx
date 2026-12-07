@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Upload, Clock, CheckCircle2, AlertCircle } from 'lucide-react'
 import SessionSemesterBar from '../components/SessionSemesterBar'
-import { getMyCa, submitCaFile, caLabel, downloadAssignmentBrief } from '../services/caService'
+import { getMyCa, getMyPresentations, submitCaFile, caLabel, downloadAssignmentBrief } from '../services/caService'
 
 const msg = (err) => err.response?.data?.message || err.message
 const dateText = (v) => v ? new Date(v).toLocaleString() : 'No deadline'
@@ -11,6 +11,7 @@ const isSoon = (v) => v && !isPast(v) && new Date(v).getTime() - Date.now() < 48
 function MyCaScores() {
     const [sel, setSel] = useState(null)
     const [data, setData] = useState(null)
+    const [presentationData, setPresentationData] = useState(null)
     const [error, setError] = useState(null)
     const [notice, setNotice] = useState(null)
     const [busy, setBusy] = useState({})
@@ -21,8 +22,11 @@ function MyCaScores() {
     }
     useEffect(() => {
         if (!sel) return
-        setData(null); setError(null); setNotice(null)
-        getMyCa(sel.sessionId, sel.semester).then(setData).catch((e) => setError(msg(e)))
+        setData(null); setPresentationData(null); setError(null); setNotice(null)
+        // Full CA remains protected by Level Adviser activation. The separate
+        // presentation endpoint is intentionally available before activation.
+        getMyCa(sel.sessionId, sel.semester).then(setData).catch(() => setData({ courses: [] }))
+        getMyPresentations(sel.sessionId, sel.semester).then(setPresentationData).catch((e) => setError(msg(e)))
     }, [sel])
 
     async function downloadBrief(item) {
@@ -56,7 +60,31 @@ function MyCaScores() {
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
             {notice && <div role="status" className="mb-4 px-4 py-3 rounded-lg bg-green-50 text-green-700 text-sm">{notice}</div>}
             <SessionSemesterBar onChange={setSel} />
-            {data && data.courses.length === 0 && <div className="card p-6 text-sm theme-text-muted">You have no registered course for this semester.</div>}
+            {data && data.courses.length === 0 && (!presentationData || presentationData.courses.length === 0) && <div className="card p-6 text-sm theme-text-muted">You have no continuous assessment or class-presentation scores available for this semester.</div>}
+            {presentationData?.courses?.length > 0 && <section className="card p-4 mb-5">
+                <div className="mb-3">
+                    <h3 className="font-bold text-lg">Class presentation scores</h3>
+                    <p className="text-xs theme-text-muted">Your lecturer's five-criterion class presentation assessment is shown here, even while full application activation is pending.</p>
+                </div>
+                <div className="space-y-3">
+                    {presentationData.courses.map(course => {
+                        const total = course.items.reduce((sum, item) => sum + (Number(item.score) || 0), 0)
+                        const maximum = course.items.reduce((sum, item) => sum + Number(item.max || 0), 0)
+                        return <article key={course.courseId} className="rounded-xl border theme-border p-3">
+                            <div className="flex justify-between gap-3 items-center mb-2">
+                                <b>{course.code} · {course.title}</b>
+                                <span className="text-lg font-bold">{total} / {maximum}</span>
+                            </div>
+                            <div className="space-y-2">
+                                {course.items.map(item => <div key={item.id} className="flex justify-between gap-3 text-sm">
+                                    <span>{item.title.replace('Class Presentation — ', '')}</span>
+                                    <b>{item.score == null ? 'Not marked' : `${item.score} / ${item.max}`}</b>
+                                </div>)}
+                            </div>
+                        </article>
+                    })}
+                </div>
+            </section>}
             <div className="space-y-5">
                 {data && data.courses.map((course) => (
                     <section key={course.courseId} className="card p-4">

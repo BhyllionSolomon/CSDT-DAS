@@ -83,12 +83,13 @@ function ContinuousAssessment() {
         const missingCriteria = criteria.filter(criterion => !existingTitles.has(`Class Presentation — ${criterion}`))
         act(async () => {
             for (const criterion of missingCriteria) {
-                await createCaItem({
+                const created = await createCaItem({
                     courseId: Number(courseId), sessionId: Number(sel.sessionId), semester: sel.semester,
                     category: 'PRESENTATION', title: `Class Presentation — ${criterion}`,
                     maxMark: 2, instructions: `Lecturer's in-class grading criterion. Score out of 2. Five criteria make 10 marks in total.`,
                     dueAt: null,
                 })
+                await updateCaItem(created.id, { released: true })
             }
         }, 'Presentation marking sheet is complete. You can now grade students directly in class.')
     }
