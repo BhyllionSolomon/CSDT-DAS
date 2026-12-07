@@ -93,7 +93,8 @@ public class RegistrationGateFilter extends OncePerRequestFilter {
                 || "/api/clearance/mine".equals(uri)
                 || "/api/clearance/activate".equals(uri)
                 || "/api/final-year-project/access/mine".equals(uri)
-                || "/api/final-year-project/access/activate".equals(uri);
+                || "/api/final-year-project/access/activate".equals(uri)
+                || "/api/academic-sessions/ca/presentations/mine".equals(uri);
     }
 
     private boolean isFypArea(String uri) {
