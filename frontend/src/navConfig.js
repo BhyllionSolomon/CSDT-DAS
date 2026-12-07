@@ -113,7 +113,7 @@ export const lecturerGroups = [
             { to: '/lecturer-performance', label: 'My Performance' },
         ] },
     { label: 'Students', items: [
-            { to: '/lecturer-students', label: 'My Students' },
+            { to: '/lecturer-students', label: 'My Courses & Students' },
         ] },
     { label: 'Attendance', items: [
             { to: '/attendance', label: 'Take Attendance' },
