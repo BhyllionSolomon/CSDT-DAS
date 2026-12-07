@@ -36,6 +36,7 @@ export const hodGroups = [
         ] },
     { label: 'Students', items: [
             { to: '/students', label: 'All Students' },
+            { to: '/lecturer-students', label: 'My Courses & Students' },
             { to: '/graduates', label: 'Graduates' },
             { to: '/bulk-upload-students', label: 'Bulk Upload Students' },
             { to: '/registration-approvals', label: 'Registration Approvals' },
@@ -146,7 +147,7 @@ export const adviserGroups = [
             { to: '/final-year-project-access-review', label: 'Final Year Project Registration Review' },
             { to: '/register-courses', label: 'Register in Person' },
             { to: '/registration-status', label: 'Registration Status' },
-            { to: '/lecturer-students', label: 'My Students' },
+            { to: '/lecturer-students', label: 'My Courses & Students' },
             { to: '/activation-codes', label: 'Activation Codes' },
         ] },
     { label: 'Results', items: [{ to: '/verification', label: 'Result Verification' }] },
