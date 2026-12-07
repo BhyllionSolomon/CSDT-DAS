@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import api from '../services/api'
 
 const categories=['CARRYOVER','REGISTRATION_CHALLENGE','MISSING_COURSE','TIMETABLE_CLASH','POOR_TEST_RESULT','MISSING_RESULT','ATTENDANCE','OTHER']
-const label=s=>String(s||'').replaceAll('_',' ').toLowerCase().replace(/\\b\\w/g,c=>c.toUpperCase())
+const label=s=>String(s||'').replaceAll('_',' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())
 
 export default function AdviserStudentMonitoring(){
  const [students,setStudents]=useState([]),[notes,setNotes]=useState([])
