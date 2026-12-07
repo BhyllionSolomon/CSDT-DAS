@@ -36,6 +36,7 @@ export const hodGroups = [
         ] },
     { label: 'Students', items: [
             { to: '/students', label: 'All Students' },
+            { to: '/adviser-monitoring', label: 'Carry-Over & Registration Challenges' },
             { to: '/lecturer-students', label: 'My Courses & Students' },
             { to: '/graduates', label: 'Graduates' },
             { to: '/bulk-upload-students', label: 'Bulk Upload Students' },
