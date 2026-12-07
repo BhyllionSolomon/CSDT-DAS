@@ -62,7 +62,7 @@ public class AdviserStudentMonitoringController {
         AdviserStudentNote n=new AdviserStudentNote(); n.setStudent(student);
         n.setAcademicSession(body.academicSession()==null || body.academicSession().isBlank() ? "2026/2027" : body.academicSession().trim());
         String category=body.category()==null ? "OTHER" : body.category().trim().toUpperCase();
-        if (!Set.of("MISSING_COURSE","CARRYOVER","TIMETABLE_CLASH","POOR_TEST_RESULT","MISSING_RESULT","ATTENDANCE","OTHER").contains(category))
+        if (!Set.of("MISSING_COURSE","CARRYOVER","REGISTRATION_CHALLENGE","TIMETABLE_CLASH","POOR_TEST_RESULT","MISSING_RESULT","ATTENDANCE","OTHER").contains(category))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid monitoring category.");
         String status=body.status()==null ? "OPEN" : body.status().trim().toUpperCase();
         if (!Set.of("OPEN","IN_PROGRESS","RESOLVED").contains(status))
