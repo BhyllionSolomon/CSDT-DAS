@@ -15,6 +15,15 @@ async function getRegistrationsForCourse(courseId, sessionId, semester) {
     return response.data
 }
 
+// The existing CA sheet uses the authorised lecturer roster, which includes
+// active students in the course's programme/level cohort as well as registrants.
+async function getCourseCohort(courseId, sessionId, semester) {
+    const response = await api.get('/ca/sheet', {
+        params: { courseId, sessionId, semester },
+    })
+    return response.data?.students || []
+}
+
 function LecturerStudents() {
     const { user } = useAuth()
     const [groups, setGroups] = useState([])
@@ -31,10 +40,24 @@ function LecturerStudents() {
                 const allocations = await getMyAllocations(user.id)
                 const withStudents = await Promise.all(
                     allocations.map(async (allocation) => {
-                        const students = await getRegistrationsForCourse(
-                            allocation.courseId, allocation.academicSessionId, allocation.semester
+                        const [cohort, registrations] = await Promise.all([
+                            getCourseCohort(allocation.courseId, allocation.academicSessionId, allocation.semester),
+                            getRegistrationsForCourse(allocation.courseId, allocation.academicSessionId, allocation.semester),
+                        ])
+                        const registeredIds = new Set(
+                            (Array.isArray(registrations) ? registrations : [])
+                                .filter(registration => String(registration.status || '').toUpperCase() === 'REGISTERED')
+                                .map(registration => String(registration.studentId))
                         )
-                        return { ...allocation, students: Array.isArray(students) ? students : [] }
+                        const students = (Array.isArray(cohort) ? cohort : []).map(student => ({
+                            studentId: student.studentId,
+                            matricNumber: student.matricNumber,
+                            studentName: student.fullName,
+                            registrationStatus: registeredIds.has(String(student.studentId))
+                                ? 'REGISTERED'
+                                : 'COHORT ONLY',
+                        }))
+                        return { ...allocation, students }
                     })
                 )
                 withStudents.sort((a, b) =>
@@ -54,7 +77,10 @@ function LecturerStudents() {
         return () => { active = false }
     }, [user?.id])
 
-    const totalEnrolments = groups.reduce((sum, group) => sum + group.students.length, 0)
+    const totalCohortPlaces = groups.reduce((sum, group) => sum + group.students.length, 0)
+    const totalRegistrations = groups.reduce(
+        (sum, group) => sum + group.students.filter(student => student.registrationStatus === 'REGISTERED').length, 0
+    )
     const uniqueStudents = new Set(groups.flatMap(group => group.students.map(student => student.studentId))).size
     const filteredGroups = useMemo(() => {
         const term = query.trim().toLowerCase()
@@ -62,7 +88,7 @@ function LecturerStudents() {
         return groups.map(group => ({
             ...group,
             students: group.students.filter(student =>
-                [student.studentName, student.matricNumber, group.courseCode, group.courseTitle,
+                [student.studentName, student.matricNumber, student.registrationStatus, group.courseCode, group.courseTitle,
                     group.academicSessionName, group.semester]
                     .some(value => String(value || '').toLowerCase().includes(term))
             ),
@@ -81,7 +107,7 @@ function LecturerStudents() {
                 <div>
                     <h2 className="text-2xl font-bold">My Courses & Students</h2>
                     <p className="theme-text-muted text-sm mt-1">
-                        Every course allocated to your lecturer account and the students registered for it.
+                        Temporary lecturer cohort lists, with confirmed course registrations shown separately.
                     </p>
                 </div>
                 <Link to="/my-courses" className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>
@@ -97,12 +123,12 @@ function LecturerStudents() {
                     <p className="text-2xl font-bold mt-1">{groups.length}</p>
                 </div>
                 <div className="card p-4">
-                    <p className="text-xs theme-text-muted">Course registrations</p>
-                    <p className="text-2xl font-bold mt-1">{totalEnrolments}</p>
+                    <p className="text-xs theme-text-muted">Students in course cohorts</p>
+                    <p className="text-2xl font-bold mt-1">{totalCohortPlaces}</p>
                 </div>
                 <div className="card p-4">
-                    <p className="text-xs theme-text-muted">Unique students</p>
-                    <p className="text-2xl font-bold mt-1">{uniqueStudents}</p>
+                    <p className="text-xs theme-text-muted">Confirmed course registrations</p>
+                    <p className="text-2xl font-bold mt-1">{totalRegistrations}</p>
                 </div>
             </div>
 
@@ -148,7 +174,7 @@ function LecturerStudents() {
                             </div>
                         </div>
                         {group.students.length === 0 ? (
-                            <p className="p-4 text-sm theme-text-muted">No students have registered for this course offering yet.</p>
+                            <p className="p-4 text-sm theme-text-muted">No students are currently listed in this course cohort.</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm text-left">
@@ -157,14 +183,24 @@ function LecturerStudents() {
                                             <th className="px-4 py-3">S/N</th>
                                             <th className="px-4 py-3">Matriculation number</th>
                                             <th className="px-4 py-3">Student name</th>
+                                            <th className="px-4 py-3">Course status</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y theme-border">
                                         {group.students.map((student, index) => (
-                                            <tr key={student.id || student.studentId || student.matricNumber}>
+                                            <tr key={student.studentId || student.matricNumber}>
                                                 <td className="px-4 py-3 theme-text-muted">{index + 1}</td>
                                                 <td className="px-4 py-3 font-medium">{student.matricNumber}</td>
                                                 <td className="px-4 py-3">{student.studentName}</td>
+                                                <td className="px-4 py-3">
+                                                    <span className={student.registrationStatus === 'REGISTERED'
+                                                        ? 'rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-800'
+                                                        : 'rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800'}>
+                                                        {student.registrationStatus === 'REGISTERED'
+                                                            ? 'Registered'
+                                                            : 'Cohort member — registration not confirmed'}
+                                                    </span>
+                                                </td>
                                             </tr>
                                         ))}
                                     </tbody>
