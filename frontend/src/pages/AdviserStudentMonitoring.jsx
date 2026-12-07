@@ -11,7 +11,7 @@ export default function AdviserStudentMonitoring(){
  const [session,setSession]=useState('2026/2027'),[semester,setSemester]=useState('FIRST')
  const [hasChallenge,setHasChallenge]=useState('NO'),[challenge,setChallenge]=useState('')
  const [action,setAction]=useState(''),[note,setNote]=useState(''),[status,setStatus]=useState('OPEN')
- const [error,setError]=useState(''),[busy,setBusy]=useState(false),[filter,setFilter]=useState('')
+ const [error,setError]=useState(''),[busy,setBusy]=useState(false),[search,setSearch]=useState(''),[categoryFilter,setCategoryFilter]=useState('')
 
  async function load(){
   const [s,n]=await Promise.all([api.get('/adviser-monitoring/students'),api.get('/adviser-monitoring')])
@@ -46,7 +46,7 @@ export default function AdviserStudentMonitoring(){
   try{await api.put('/adviser-monitoring/'+row.id,{status:next});await load()}
   catch(e){setError(e.response?.data?.message||'Could not update record.')}
  }
- const shown=notes.filter(n=>!filter||n.studentName.toLowerCase().includes(filter.toLowerCase())||n.matricNumber.toLowerCase().includes(filter.toLowerCase())||n.category===filter)
+ const shown=notes.filter(n=>(!search||n.studentName.toLowerCase().includes(search.toLowerCase())||n.matricNumber.toLowerCase().includes(search.toLowerCase()))&&(!categoryFilter||n.category===categoryFilter))
 
  return <div className="max-w-5xl">
   <h1 className="text-2xl font-bold mb-1">Carry-Over & Registration Challenges</h1>
@@ -72,8 +72,8 @@ export default function AdviserStudentMonitoring(){
    <div className="flex flex-wrap justify-between items-center gap-3"><span className="text-xs theme-text-muted">Each course is saved as a separate record. Updating its status does not alter academic records.</span><button disabled={busy||!studentId||!courseCode.trim()||!courseTitle.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm disabled:opacity-50">{busy?'Saving…':'Save course record'}</button></div>
   </form>
   <div className="card p-4 mb-4 flex flex-wrap gap-3">
-   <input value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Search by student name or matric number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1"/>
-   <select value={filter} onChange={e=>setFilter(e.target.value)} className="border theme-border rounded-lg px-3 py-2 text-sm"><option value="">All records</option>{categories.map(c=><option value={c} key={c}>{label(c)}</option>)}</select>
+   <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by student name or matric number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1"/>
+   <select value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)} className="border theme-border rounded-lg px-3 py-2 text-sm"><option value="">All records</option>{categories.map(c=><option value={c} key={c}>{label(c)}</option>)}</select>
   </div>
   <div className="space-y-3">
    {shown.map(n=><article key={n.id} className="card p-4">
