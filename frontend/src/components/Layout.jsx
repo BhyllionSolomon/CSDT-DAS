@@ -234,7 +234,7 @@ function Layout() {
                     if (seenMessageIds.current.has(messageKey)) return
                     seenMessageIds.current.add(messageKey)
                     playMessageBell()
-                    if (message.kind !== 'DIRECT' && 'Notification' in window && Notification.permission === 'granted') {
+                    if (message.kind !== 'DIRECT' && message.kind !== 'COORDINATOR' && 'Notification' in window && Notification.permission === 'granted') {
                         new Notification(`New message from ${message.sender}`, {
                             body: message.content,
                             tag: `csdtdas-message-${message.kind}-${message.id}`
