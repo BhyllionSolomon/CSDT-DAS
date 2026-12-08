@@ -27,11 +27,11 @@ export default function DirectMessages() {
   const open=async p=>{setPerson(p);setPeople([]);setQuery('');setError('');setNewMessage(false);setFile(null);try{const r=await api.get('/messages/direct/'+p.id);setMessages(r.data.messages||[]);await loadInbox()}catch(e){setError(e.response?.data?.message||'Unable to open conversation.')} }
   const send=async e=>{e.preventDefault();if(!person||(!draft.trim()&&!file))return;setBusy(true);setError('');try{
     let r
-    if(file){const form=new FormData();form.append('file',file);if(draft.trim())form.append('content',draft.trim());r=await api.post('/messages/direct/'+person.id+'/attachment',form,{headers:{'Content-Type':'multipart/form-data'}})}
+    if(file){const form=new FormData();form.append('file',file);if(draft.trim())form.append('content',draft.trim());r=await api.post('/messages/direct/'+person.id+'/attachment',form,{headers:{'Content-Type':undefined}})}
     else r=await api.post('/messages/direct',{recipientId:person.id,content:draft.trim()})
     setMessages(r.data.messages||[]);setDraft('');setFile(null);if(fileInput.current)fileInput.current.value='';await loadInbox()
   }catch(e){setError(e.response?.data?.message||'Message could not be sent.')}finally{setBusy(false)}}
-  const download=async a=>{try{const r=await api.get('/messages/direct/attachments/'+a.id,{responseType:'blob'});const url=URL.createObjectURL(r.data);const link=document.createElement('a');link.href=url;link.download=a.name;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url)}catch(e){setError('Unable to download this attachment. Please try again.')}}
+  const download=async a=>{try{const r=await api.get('/messages/direct/attachments/'+a.id,{responseType:'blob'});const url=URL.createObjectURL(r.data);const link=document.createElement('a');link.href=url;link.download=a.name;document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){setError('Unable to download this attachment. Please try again.')}}
   const startNew=()=>{setPerson(null);setMessages([]);setQuery('');setPeople([]);setNewMessage(true);setError('')}
   const openThread=async t=>open(t.person)
   return <div className="max-w-5xl mx-auto space-y-4" style={{color:'var(--text)'}}>
