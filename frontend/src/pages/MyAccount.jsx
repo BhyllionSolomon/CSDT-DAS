@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
-import PushNotificationSettings from '../components/PushNotificationSettings'
 import { useAuth } from '../context/AuthContext'
 import { getProfile, requestChange, confirmChange } from '../services/authService'
 
@@ -122,8 +121,6 @@ function MyAccount() {
 
             {done && <div className="mb-4 px-4 py-3 rounded-lg bg-green-50 text-green-700 text-sm">{done}</div>}
             {error && !open && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
-
-            <PushNotificationSettings />
 
             <div className="card divide-y theme-border">
                 {FIELDS.map((field) => (
