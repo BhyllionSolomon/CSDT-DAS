@@ -93,7 +93,7 @@ function PushNotificationSettings() {
                         Your browser or device controls whether the notification makes a sound.
                     </p>
                     {!supported && <p className="text-sm text-amber-700 mt-2">This browser does not support Web Push notifications.</p>}
-                    {Notification.permission === 'denied' && <p className="text-sm text-amber-700 mt-2">Notifications are blocked in browser settings. Allow them there before enabling.</p>}
+                    {typeof Notification !== 'undefined' && Notification.permission === 'denied' && <p className="text-sm text-amber-700 mt-2">Notifications are blocked in browser settings. Allow them there before enabling.</p>}
                     {message && <p className="text-sm text-green-700 mt-2">{message}</p>}
                     {error && <p className="text-sm text-red-700 mt-2">{error}</p>}
                     <div className="mt-3">
