@@ -39,11 +39,12 @@ function PushNotificationSettings() {
         setBusy(true); setError(''); setMessage('')
         try {
             if (!supported) throw new Error('This browser does not support background push notifications.')
+            // Request permission immediately from this button click, before any network await.
+            const permission = await Notification.requestPermission()
+            if (permission !== 'granted') throw new Error('Notification permission was not granted. Check your browser or device settings.')
             const configResponse = await api.get('/push/public-key')
             const { enabled: serverEnabled, publicKey } = configResponse.data || {}
             if (!serverEnabled || !publicKey) throw new Error('The server push keys have not been configured yet.')
-            const permission = await Notification.requestPermission()
-            if (permission !== 'granted') throw new Error('Notification permission was not granted. Check your browser or device settings.')
             const registration = await navigator.serviceWorker.ready
             let subscription = await registration.pushManager.getSubscription()
             if (!subscription) {
