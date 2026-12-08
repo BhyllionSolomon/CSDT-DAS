@@ -92,7 +92,7 @@ public class WebPushNotificationService {
         subscriptions.deleteByEndpointHashAndUser_Id(sha256(endpoint), user.getId());
     }
 
-    public void notifyUser(Long recipientId, String senderName) {
+    public void notifyUser(Long recipientId, String senderName, Long messageId) {
         if (!configured() || recipientId == null) return;
         List<WebPushSubscription> rows = subscriptions.findAllByUser_Id(recipientId);
         if (rows.isEmpty()) return;
@@ -102,7 +102,7 @@ public class WebPushNotificationService {
             payload.put("title", "New CSDT-DAS message");
             payload.put("body", "You have a new private message from " + safeName(senderName) + ". Open CSDT-DAS to read it.");
             payload.put("url", "/messages");
-            payload.put("tag", "csdtdas-direct-message");
+            payload.put("tag", "csdtdas-direct-message-" + messageId);
             String json = mapper.writeValueAsString(payload);
             for (WebPushSubscription row : rows) {
                 try {
