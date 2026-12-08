@@ -131,7 +131,9 @@ public class DirectMessagingService {
         return other;
     }
     private MessageView view(DirectMessage m,User actor){
-        AttachmentView a=m.getAttachmentName()==null?null:new AttachmentView(m.getId(),m.getAttachmentName(),m.getAttachmentType(),m.getAttachmentSize()==null?0:m.getAttachmentSize());
+        AttachmentView a=m.getAttachmentName()==null?null:attachments.findByMessage_Id(m.getId())
+            .map(file->new AttachmentView(file.getId(),m.getAttachmentName(),m.getAttachmentType(),m.getAttachmentSize()==null?0:m.getAttachmentSize()))
+            .orElse(null);
         return new MessageView(m.getId(),m.getSender().getId(),m.getSender().getFullName(),m.getRecipient().getId(),m.getContent(),m.getCreatedAt().toString(),m.getReadAt()==null?null:m.getReadAt().toString(),m.getSender().getId().equals(actor.getId()),a);
     }
     private Person person(User u){String matric=u.getStudent()==null?null:u.getStudent().getMatricNumber();String programme=u.getProgramme()==null?(u.getStudent()!=null&&u.getStudent().getProgramme()!=null?u.getStudent().getProgramme().getName():null):u.getProgramme().getName();String level=u.getLevel()==null?(u.getStudent()!=null&&u.getStudent().getLevel()!=null?u.getStudent().getLevel().getName():null):u.getLevel().getName();return new Person(u.getId(),u.getFullName(),u.getUsername(),u.getRole(),matric,programme,level);}
