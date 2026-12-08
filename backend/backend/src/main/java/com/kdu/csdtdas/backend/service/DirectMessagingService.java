@@ -108,7 +108,7 @@ public class DirectMessagingService {
             DirectMessage m=new DirectMessage(); m.setSender(actor); m.setRecipient(other); m.setContent(message);
             m.setAttachmentName(safeName); m.setAttachmentType(type); m.setAttachmentSize((long)data.length);
             messages.save(m); attachments.save(new DirectMessageAttachment(m,data));
-            pushNotifications.notifyUser(other.getId(), actor.getFullName());
+            pushNotifications.notifyUser(other.getId(), actor.getFullName(), m.getId());
         } catch(IOException e) { throw bad("The attachment could not be read."); }
         return conversation(username,other.getId());
     }
