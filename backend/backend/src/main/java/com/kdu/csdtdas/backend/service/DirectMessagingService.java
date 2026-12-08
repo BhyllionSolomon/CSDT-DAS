@@ -26,8 +26,9 @@ public class DirectMessagingService {
     private final UserRepository users;
     private final DirectMessageRepository messages;
     private final DirectMessageAttachmentRepository attachments;
-    public DirectMessagingService(UserRepository users, DirectMessageRepository messages, DirectMessageAttachmentRepository attachments) {
-        this.users=users; this.messages=messages; this.attachments=attachments;
+    private final WebPushNotificationService pushNotifications;
+    public DirectMessagingService(UserRepository users, DirectMessageRepository messages, DirectMessageAttachmentRepository attachments, WebPushNotificationService pushNotifications) {
+        this.users=users; this.messages=messages; this.attachments=attachments; this.pushNotifications=pushNotifications;
     }
     public record Person(Long id, String fullName, String username, String role, String matricNumber, String programme, String level) {}
     public record AttachmentView(Long id, String name, String type, long size) {}
@@ -78,6 +79,7 @@ public class DirectMessagingService {
         if(content.isBlank() || content.length()>2000) throw bad("Message must contain 1 to 2,000 characters.");
         User other=activeRecipient(actor,request.recipientId());
         DirectMessage m=new DirectMessage(); m.setSender(actor); m.setRecipient(other); m.setContent(content); messages.save(m);
+        pushNotifications.notifyUser(other.getId(), actor.getFullName(), m.getId());
         return conversation(username,other.getId());
     }
     public ThreadView sendAttachment(String username, Long recipientId, String content, MultipartFile file) {
@@ -106,6 +108,7 @@ public class DirectMessagingService {
             DirectMessage m=new DirectMessage(); m.setSender(actor); m.setRecipient(other); m.setContent(message);
             m.setAttachmentName(safeName); m.setAttachmentType(type); m.setAttachmentSize((long)data.length);
             messages.save(m); attachments.save(new DirectMessageAttachment(m,data));
+            pushNotifications.notifyUser(other.getId(), actor.getFullName(), m.getId());
         } catch(IOException e) { throw bad("The attachment could not be read."); }
         return conversation(username,other.getId());
     }

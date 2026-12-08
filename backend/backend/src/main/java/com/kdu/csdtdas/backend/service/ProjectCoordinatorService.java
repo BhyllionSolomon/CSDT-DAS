@@ -26,15 +26,17 @@ public class ProjectCoordinatorService {
     private final ProjectPresentationRepository presentations;
     private final ProjectCoordinatorMessageRepository messages;
     private final ProjectCoordinatorStudentRatingRepository coordinatorRatings;
+    private final WebPushNotificationService pushNotifications;
 
     public ProjectCoordinatorService(UserRepository users, StaffProfileRepository profiles,
             AcademicSessionRepository sessions, ProjectSupervisionRepository supervisions,
             ProjectStageRepository stages, ProjectMeetingRepository meetings,
             ProjectAssessmentRepository assessments, ProjectPresentationRepository presentations,
-            ProjectCoordinatorMessageRepository messages, ProjectCoordinatorStudentRatingRepository coordinatorRatings) {
+            ProjectCoordinatorMessageRepository messages, ProjectCoordinatorStudentRatingRepository coordinatorRatings,
+            WebPushNotificationService pushNotifications) {
         this.users = users; this.profiles = profiles; this.sessions = sessions;
         this.supervisions = supervisions; this.stages = stages; this.meetings = meetings;
-        this.assessments = assessments; this.presentations = presentations; this.messages = messages; this.coordinatorRatings = coordinatorRatings;
+        this.assessments = assessments; this.presentations = presentations; this.messages = messages; this.coordinatorRatings = coordinatorRatings; this.pushNotifications = pushNotifications;
     }
 
     public record AccessView(boolean allowed, boolean departmentWide) {}
@@ -354,6 +356,7 @@ public class ProjectCoordinatorService {
         message.setRecipient(recipient);
         message.setContent(content);
         messages.save(message);
+        pushNotifications.notifyUser(recipient.getId(), actor.getFullName(), message.getId());
         return conversation(username, session.getId(), supervisor.getId());
     }
 
