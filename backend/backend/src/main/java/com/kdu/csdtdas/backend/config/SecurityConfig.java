@@ -100,7 +100,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/**").denyAll()
 
                         // Every signed-in person (all roles) manages their own account.
-                        .requestMatchers("/api/account/**").authenticated()
+                        .requestMatchers("/api/account/**", "/api/push/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/academic-sessions/ca/presentations/mine").hasRole("STUDENT")
 
                         // Destructive test-data cleanup is ADMIN-only.
