@@ -131,8 +131,8 @@ public class DirectMessagingService {
         return other;
     }
     private MessageView view(DirectMessage m,User actor){
-        AttachmentView a=m.getAttachmentName()==null?null:attachments.findByMessage_Id(m.getId())
-            .map(file->new AttachmentView(file.getId(),m.getAttachmentName(),m.getAttachmentType(),m.getAttachmentSize()==null?0:m.getAttachmentSize()))
+        AttachmentView a=m.getAttachmentName()==null?null:attachments.findAttachmentIdByMessageId(m.getId())
+            .map(id->new AttachmentView(id,m.getAttachmentName(),m.getAttachmentType(),m.getAttachmentSize()==null?0:m.getAttachmentSize()))
             .orElse(null);
         return new MessageView(m.getId(),m.getSender().getId(),m.getSender().getFullName(),m.getRecipient().getId(),m.getContent(),m.getCreatedAt().toString(),m.getReadAt()==null?null:m.getReadAt().toString(),m.getSender().getId().equals(actor.getId()),a);
     }
