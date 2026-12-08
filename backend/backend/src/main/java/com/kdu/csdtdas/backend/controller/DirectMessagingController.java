@@ -1,8 +1,11 @@
 package com.kdu.csdtdas.backend.controller;
 
 import com.kdu.csdtdas.backend.service.DirectMessagingService;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/messages/direct")
@@ -19,4 +22,16 @@ public class DirectMessagingController {
     public Object conversation(@PathVariable Long recipientId,Authentication auth){return service.conversation(auth.getName(),recipientId);}
     @PostMapping
     public Object send(@RequestBody DirectMessagingService.SendRequest request,Authentication auth){return service.send(auth.getName(),request);}
+    @PostMapping(value="/{recipientId}/attachment",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Object sendAttachment(@PathVariable Long recipientId,@RequestParam(required=false) String content,
+            @RequestPart("file") MultipartFile file,Authentication auth){
+        return service.sendAttachment(auth.getName(),recipientId,content,file);
+    }
+    @GetMapping("/attachments/{attachmentId}")
+    public ResponseEntity<ByteArrayResource> attachment(@PathVariable Long attachmentId,Authentication auth){
+        var a=service.attachment(auth.getName(),attachmentId);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(a.type()))
+            .header(HttpHeaders.CONTENT_DISPOSITION,ContentDisposition.attachment().filename(a.name()).build().toString())
+            .body(new ByteArrayResource(a.data()));
+    }
 }
