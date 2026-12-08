@@ -92,7 +92,6 @@ public class WebPushNotificationService {
         subscriptions.deleteByEndpointHashAndUser_Id(sha256(endpoint), user.getId());
     }
 
-    @Transactional(readOnly = true)
     public void notifyUser(Long recipientId, String senderName) {
         if (!configured() || recipientId == null) return;
         List<WebPushSubscription> rows = subscriptions.findAllByUser_Id(recipientId);
