@@ -400,3 +400,27 @@ html[data-theme="green"] {
     .card-hover:hover { transform: none; }
     .animate-in { animation-duration: .01ms; }
 }
+
+/* Jelly-glass application chrome */
+.csdt-app-shell{position:relative;isolation:isolate}
+.csdt-app-shell:before,.csdt-app-shell:after{content:'';position:fixed;z-index:-1;width:24rem;height:24rem;border-radius:999px;pointer-events:none;filter:blur(90px);opacity:.12}
+.csdt-app-shell:before{top:-12rem;right:8%;background:var(--jelly-blue)}
+.csdt-app-shell:after{bottom:-14rem;left:28%;background:var(--jelly-orange)}
+.csdt-sidebar{background:radial-gradient(ellipse at 12% 0%,rgba(32,217,255,.13),transparent 46%),radial-gradient(ellipse at 100% 100%,rgba(255,146,46,.10),transparent 42%),linear-gradient(155deg,#0b1830,#080f20 52%,#080b16)!important;border-right:1px solid rgba(112,190,255,.18);box-shadow:12px 0 42px rgba(0,0,0,.16),inset -1px 0 0 rgba(255,255,255,.035)}
+.csdt-brand{margin:.85rem .8rem .7rem;padding:1rem!important;border:1px solid rgba(118,196,255,.16);border-radius:1.15rem;background:linear-gradient(135deg,rgba(255,255,255,.085),rgba(255,255,255,.018));box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 10px 26px rgba(0,0,0,.16)}
+.csdt-nav-group>button:hover{background:linear-gradient(100deg,rgba(32,217,255,.11),rgba(255,146,46,.055));border-color:rgba(118,196,255,.13)}
+.csdt-nav-link-active{border:1px solid rgba(115,211,255,.24);box-shadow:0 7px 22px rgba(10,120,180,.18),inset 0 1px 0 rgba(255,255,255,.18)}
+.csdt-account-panel{border:1px solid rgba(128,190,255,.16);background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 10px 25px rgba(0,0,0,.14);backdrop-filter:blur(16px)}
+.csdt-mobile-header{background:radial-gradient(ellipse at 0% 0%,rgba(32,217,255,.18),transparent 55%),linear-gradient(110deg,#0b1830,#080f20 75%)!important;border-bottom:1px solid rgba(112,190,255,.2);box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.csdt-main{position:relative;min-height:100dvh}
+.csdt-inbox-trigger{border-color:var(--jelly-panel-border,var(--border))!important;background:var(--jelly-panel),var(--surface)!important;box-shadow:0 8px 22px rgba(0,0,0,.09),inset 0 1px 0 rgba(255,255,255,.12)!important;backdrop-filter:blur(16px)}
+.csdt-alert-panel{box-shadow:0 12px 28px rgba(127,29,29,.10),inset 0 1px 0 rgba(255,255,255,.08)}
+.csdt-bottom-nav{background:radial-gradient(ellipse at 50% 0%,rgba(32,217,255,.12),transparent 65%),linear-gradient(110deg,#0b1830,#080f20 75%)!important;border-top:1px solid rgba(112,190,255,.22);box-shadow:0 -10px 30px rgba(0,0,0,.18);backdrop-filter:blur(18px)}
+.csdt-bottom-nav a[aria-current=page]{color:#7ce8ff!important;text-shadow:0 0 14px rgba(32,217,255,.24)}
+.csdt-bottom-nav a[aria-current=page] svg{filter:drop-shadow(0 0 5px rgba(32,217,255,.42))}
+.csdt-app-shell :is(.card,.theme-surface){box-shadow:0 12px 30px rgba(0,0,0,.075),inset 0 1px 0 rgba(255,255,255,.11)}
+.csdt-app-shell :is(input,select,textarea):focus-visible{outline:2px solid var(--jelly-blue);outline-offset:1px}
+[data-theme=light] .csdt-sidebar,[data-theme=purple] .csdt-sidebar,[data-theme=green] .csdt-sidebar{background:radial-gradient(ellipse at 12% 0%,rgba(32,217,255,.15),transparent 46%),radial-gradient(ellipse at 100% 100%,rgba(255,146,46,.11),transparent 42%),linear-gradient(155deg,#10223a,#0b172a 55%,#08111f)!important}
+@media(max-width:1023px){.csdt-main{min-height:calc(100dvh - 3.5rem)}.csdt-brand{margin-top:.65rem}}
+@media(max-width:640px){.csdt-main{padding-left:.85rem!important;padding-right:.85rem!important}.csdt-inbox-trigger{width:100%;justify-content:center}.csdt-app-shell :is(.card,.theme-surface){border-radius:1rem}}
+@media(prefers-reduced-motion:reduce){.csdt-app-shell:before,.csdt-app-shell:after{display:none}}
