@@ -249,18 +249,23 @@ function Layout() {
         return () => { active = false; window.clearInterval(timer) }
     }, [user?.id, user?.username])
 
-    // Keep the launcher badge visible only while CSDT-DAS is in the background.
-    // Opening the installed app clears the launcher badge; the in-app unread count remains.
+    // Keep the installed-app badge and OS push notifications aligned with
+    // the real unread count. Do not clear the badge merely because the app opens.
     useEffect(() => {
         if (!user) return
         const syncLauncherBadge = () => {
-            if (!('clearAppBadge' in navigator)) return
-            if (document.visibilityState === 'visible') {
-                navigator.clearAppBadge().catch(() => {})
-            } else if (unreadMessageCount > 0 && 'setAppBadge' in navigator) {
-                navigator.setAppBadge(unreadMessageCount).catch(() => {})
+            if (unreadMessageCount > 0) {
+                navigator.setAppBadge?.(unreadMessageCount).catch(() => {})
             } else {
-                navigator.clearAppBadge().catch(() => {})
+                navigator.clearAppBadge?.().catch(() => {})
+            }
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.ready
+                    .then(registration => registration.active?.postMessage({
+                        type: 'CSDT_SYNC_UNREAD_COUNT',
+                        unreadCount: unreadMessageCount,
+                    }))
+                    .catch(() => {})
             }
         }
         syncLauncherBadge()
