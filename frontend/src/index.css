@@ -554,3 +554,150 @@ html[data-theme="green"] {
 @media(prefers-reduced-motion:reduce){
   .csdt-auth-card input,.csdt-auth-card .accent-gradient,.csdt-auth-links button{transition:none!important}
 }
+
+
+/* ============================================================
+   DYNAMIC JELLY PALETTES
+   All glass highlights, gradients, focus rings and navigation
+   accents follow the selected theme instead of fixed blue/cyan.
+   ============================================================ */
+html[data-theme="navy"] {
+  --jelly-primary:#22d3ee;
+  --jelly-secondary:#ff922e;
+  --jelly-glow:rgba(34,211,238,.24);
+  --jelly-warm-glow:rgba(255,146,46,.20);
+  --jelly-panel-border:rgba(34,211,238,.25);
+  --jelly-glass-highlight:rgba(255,255,255,.13);
+  --jelly-glass-shadow:0 14px 34px rgba(1,8,24,.20);
+  --jelly-panel:linear-gradient(145deg,rgba(34,211,238,.105),rgba(255,255,255,.025) 48%,rgba(255,146,46,.065));
+  --jelly-control:rgba(34,211,238,.075);
+}
+html[data-theme="orange"] {
+  --jelly-primary:#ff7a18;
+  --jelly-secondary:#ffc15a;
+  --jelly-glow:rgba(255,122,24,.28);
+  --jelly-warm-glow:rgba(255,193,90,.22);
+  --jelly-panel-border:rgba(255,153,61,.32);
+  --jelly-glass-highlight:rgba(255,236,211,.15);
+  --jelly-glass-shadow:0 14px 36px rgba(20,9,1,.28);
+  --jelly-panel:linear-gradient(145deg,rgba(255,122,24,.16),rgba(255,255,255,.035) 48%,rgba(255,193,90,.095));
+  --jelly-control:rgba(255,146,46,.10);
+}
+html[data-theme="light"] {
+  --jelly-primary:#1677d2;
+  --jelly-secondary:#ed8a24;
+  --jelly-glow:rgba(22,119,210,.19);
+  --jelly-warm-glow:rgba(237,138,36,.15);
+  --jelly-panel-border:rgba(48,117,183,.24);
+  --jelly-glass-highlight:rgba(255,255,255,.88);
+  --jelly-glass-shadow:0 12px 30px rgba(33,74,120,.11);
+  --jelly-panel:linear-gradient(145deg,rgba(255,255,255,.91),rgba(220,237,255,.62) 54%,rgba(237,138,36,.075));
+  --jelly-control:rgba(255,255,255,.72);
+}
+html[data-theme="purple"] {
+  --jelly-primary:#9333ea;
+  --jelly-secondary:#ec4899;
+  --jelly-glow:rgba(147,51,234,.22);
+  --jelly-warm-glow:rgba(236,72,153,.18);
+  --jelly-panel-border:rgba(147,51,234,.26);
+  --jelly-glass-highlight:rgba(255,255,255,.78);
+  --jelly-glass-shadow:0 12px 30px rgba(91,33,140,.12);
+  --jelly-panel:linear-gradient(145deg,rgba(255,255,255,.84),rgba(235,216,255,.68) 54%,rgba(236,72,153,.09));
+  --jelly-control:rgba(255,255,255,.72);
+}
+html[data-theme="green"] {
+  --jelly-primary:#159653;
+  --jelly-secondary:#e99a24;
+  --jelly-glow:rgba(21,150,83,.21);
+  --jelly-warm-glow:rgba(233,154,36,.17);
+  --jelly-panel-border:rgba(21,130,78,.25);
+  --jelly-glass-highlight:rgba(255,255,255,.82);
+  --jelly-glass-shadow:0 12px 30px rgba(22,101,52,.11);
+  --jelly-panel:linear-gradient(145deg,rgba(255,255,255,.86),rgba(211,239,220,.68) 54%,rgba(233,154,36,.075));
+  --jelly-control:rgba(255,255,255,.72);
+}
+html[data-theme="dark"] {
+  --jelly-primary:#9b8cff;
+  --jelly-secondary:#36c9e8;
+  --jelly-glow:rgba(155,140,255,.24);
+  --jelly-warm-glow:rgba(54,201,232,.17);
+  --jelly-panel-border:rgba(155,140,255,.26);
+  --jelly-glass-highlight:rgba(255,255,255,.11);
+  --jelly-glass-shadow:0 14px 34px rgba(0,0,0,.28);
+  --jelly-panel:linear-gradient(145deg,rgba(155,140,255,.12),rgba(255,255,255,.025) 52%,rgba(54,201,232,.065));
+  --jelly-control:rgba(155,140,255,.075);
+}
+
+/* Use the active palette for every shared interactive accent. */
+@layer components {
+  .accent-gradient {
+    background-image:linear-gradient(118deg,var(--jelly-primary,var(--accent)),var(--jelly-secondary,var(--accent-2)))!important;
+    box-shadow:0 7px 20px var(--jelly-glow,rgba(32,217,255,.18)),inset 0 1px 0 rgba(255,255,255,.34);
+    border-color:color-mix(in srgb,var(--jelly-primary,var(--accent)) 42%,transparent);
+  }
+  .accent-text {
+    background-image:linear-gradient(118deg,var(--jelly-primary,var(--accent)),var(--jelly-secondary,var(--accent-2)));
+  }
+  .card-top-accent:before {
+    background:linear-gradient(90deg,var(--jelly-primary,var(--accent)),var(--jelly-secondary,var(--accent-2)));
+    box-shadow:0 0 13px var(--jelly-glow,rgba(32,217,255,.2));
+  }
+}
+@layer base {
+  :focus-visible { outline-color:var(--jelly-primary,var(--accent)); }
+  input:not([type=checkbox]):not([type=radio]):focus,
+  select:focus,textarea:focus {
+    border-color:var(--jelly-primary,var(--accent));
+    box-shadow:0 0 0 3px var(--jelly-glow,rgba(32,217,255,.12)),0 0 18px var(--jelly-glow,rgba(32,217,255,.08));
+  }
+  input[type=checkbox],input[type=radio]{accent-color:var(--jelly-primary,var(--accent))}
+}
+.csdt-sidebar {
+  background:
+    radial-gradient(ellipse at 12% 0%,var(--jelly-glow,rgba(32,217,255,.13)),transparent 48%),
+    radial-gradient(ellipse at 100% 100%,var(--jelly-warm-glow,rgba(255,146,46,.10)),transparent 44%),
+    linear-gradient(155deg,#102039 0%,#0b1425 54%,#080d18 100%)!important;
+  border-right-color:var(--jelly-panel-border);
+}
+.csdt-brand,.csdt-account-panel {
+  border-color:var(--jelly-panel-border);
+  background-image:linear-gradient(140deg,var(--jelly-glow),rgba(255,255,255,.035) 62%,var(--jelly-warm-glow));
+}
+.csdt-nav-group>button:hover {
+  background:linear-gradient(100deg,var(--jelly-glow),var(--jelly-warm-glow));
+  border-color:var(--jelly-panel-border);
+}
+.csdt-nav-link-active {
+  background-image:linear-gradient(118deg,var(--jelly-primary),var(--jelly-secondary))!important;
+  border-color:rgba(255,255,255,.28);
+  box-shadow:0 7px 22px var(--jelly-glow),inset 0 1px 0 rgba(255,255,255,.24);
+}
+.csdt-mobile-header,.csdt-bottom-nav {
+  background:
+    radial-gradient(ellipse at 0% 0%,var(--jelly-glow),transparent 56%),
+    radial-gradient(ellipse at 100% 100%,var(--jelly-warm-glow),transparent 55%),
+    linear-gradient(110deg,#102039,#0a1425 78%)!important;
+  border-color:var(--jelly-panel-border);
+}
+.csdt-bottom-nav a[aria-current=page] {
+  color:var(--jelly-primary)!important;
+  text-shadow:0 0 14px var(--jelly-glow);
+}
+.csdt-bottom-nav a[aria-current=page] svg {filter:drop-shadow(0 0 5px var(--jelly-glow))}
+.csdt-inbox-trigger {
+  background:var(--jelly-panel),var(--surface)!important;
+  border-color:var(--jelly-panel-border)!important;
+}
+.csdt-app-shell :is(.card,.theme-surface) {
+  border-color:var(--jelly-panel-border);
+  background-image:var(--jelly-panel);
+}
+.csdt-app-shell tbody tr:hover {background-color:var(--jelly-glow)}
+.theme-switcher button {transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease}
+.theme-switcher button[aria-pressed=true] {
+  border-color:var(--jelly-primary)!important;
+  box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--jelly-primary),0 0 16px var(--jelly-glow)!important;
+  opacity:1!important;
+  transform:scale(1.14);
+}
+@media(prefers-reduced-motion:reduce){.theme-switcher button{transition:none}}
