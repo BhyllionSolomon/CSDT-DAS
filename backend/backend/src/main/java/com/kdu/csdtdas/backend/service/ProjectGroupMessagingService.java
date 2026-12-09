@@ -28,10 +28,10 @@ public class ProjectGroupMessagingService {
     @Transactional(readOnly=true)
     public GroupView group(String username, Long sessionId) {
         User actor=user(username); ProjectSupervision p=resolve(actor,sessionId);
-        List<ProjectGroupMessage> rows=messages.findBySupervision_IdOrderByCreatedAtAsc(p.getId());
-        List<String> members=supervisions.findForSession(sessionId).stream()
-            .filter(x->x.getSupervisor().getId().equals(p.getSupervisor().getId()))
-            .map(x->x.getStudent().getFullName()).sorted().toList();
+        List<ProjectSupervision> groupRows=groupSupervisions(sessionId,p.getSupervisor().getId());
+        List<Long> supervisionIds=groupRows.stream().map(ProjectSupervision::getId).toList();
+        List<ProjectGroupMessage> rows=messages.findBySupervision_IdInOrderByCreatedAtAsc(supervisionIds);
+        List<String> members=groupRows.stream().map(x->x.getStudent().getFullName()).distinct().sorted().toList();
         return new GroupView(sessionId,p.getAcademicSession().getName(),p.getSupervisor().getFullName(),members,
             rows.stream().map(m->dto(m,actor)).toList());
     }
@@ -58,10 +58,14 @@ public class ProjectGroupMessagingService {
     @Transactional(readOnly=true)
     public Attachment attachment(String username, Long messageId) {
         User actor=user(username); ProjectGroupMessage m=messages.findById(messageId).orElseThrow(()->bad("Attachment not found."));
-        resolve(actor,m.getSupervision().getAcademicSession().getId());
+        ProjectSupervision own=resolve(actor,m.getSupervision().getAcademicSession().getId());
+        if(!own.getSupervisor().getId().equals(m.getSupervision().getSupervisor().getId())) throw bad("You are not a member of this project group.");
         byte[] data=attachments.findByMessage_Id(messageId).map(ProjectGroupMessageAttachment::getData)
             .orElseThrow(()->bad("This message has no attachment."));
         return new Attachment(m.getAttachmentName(),m.getAttachmentType(),data);
+    }
+    private List<ProjectSupervision> groupSupervisions(Long sessionId, Long supervisorId) {
+        return supervisions.findForSession(sessionId).stream().filter(x->x.getSupervisor().getId().equals(supervisorId)).toList();
     }
     private ProjectSupervision resolve(User actor, Long sessionId) {
         if(sessionId==null) throw bad("Select an academic session.");
