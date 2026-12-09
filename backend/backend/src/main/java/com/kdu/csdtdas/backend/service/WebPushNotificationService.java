@@ -11,6 +11,8 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.apache.http.HttpResponse;
@@ -27,6 +29,7 @@ import java.util.Map;
 @Service
 @Transactional
 public class WebPushNotificationService {
+    private static final Logger log = LoggerFactory.getLogger(WebPushNotificationService.class);
     private final UserRepository users;
     private final WebPushSubscriptionRepository subscriptions;
     private final ObjectMapper mapper;
@@ -97,10 +100,15 @@ public class WebPushNotificationService {
     }
 
     public void notifyUser(Long recipientId, String senderName, Long messageId, String targetUrl) {
-        if (!configured() || recipientId == null) return;
+        if (!configured() || recipientId == null) {
+            log.warn("Push skipped: configured={}, recipientPresent={}", configured(), recipientId != null);
+            return;
+        }
         List<WebPushSubscription> rows = subscriptions.findAllByUser_Id(recipientId);
-        if (rows.isEmpty()) return;
-
+        if (rows.isEmpty()) {
+            log.info("Push skipped: no registered subscriptions for recipientId={}", recipientId);
+            return;
+        }
         try {
             Map<String, String> payload = new LinkedHashMap<>();
             payload.put("title", "New CSDT-DAS message");
@@ -110,19 +118,53 @@ public class WebPushNotificationService {
             String json = mapper.writeValueAsString(payload);
             for (WebPushSubscription row : rows) {
                 try {
-                    PushService push = new PushService(publicKey, privateKey, subject);
-                    Notification notification = new Notification(
-                            row.getEndpoint(), row.getP256dh(), row.getAuth(),
-                            json.getBytes(StandardCharsets.UTF_8), 3600);
-                    HttpResponse response = push.send(notification);
-                    int status = response.getStatusLine().getStatusCode();
+                    Notification notification = new Notification(row.getEndpoint(), row.getP256dh(), row.getAuth(), json.getBytes(StandardCharsets.UTF_8), 3600);
+                    int status = new PushService(publicKey, privateKey, subject).send(notification).getStatusLine().getStatusCode();
+                    log.info("Push provider response: recipientId={}, subscriptionId={}, status={}", recipientId, row.getId(), status);
                     if (status == 404 || status == 410) subscriptions.deleteById(row.getId());
+                    else if (status < 200 || status >= 300) log.warn("Push provider rejected notification: recipientId={}, status={}", recipientId, status);
                 } catch (Exception ex) {
-                    // A push-provider failure must never prevent the message itself from being saved.
+                    log.warn("Push send failed: recipientId={}, subscriptionId={}, exceptionType={}", recipientId, row.getId(), ex.getClass().getSimpleName());
                 }
             }
         } catch (Exception ex) {
-            // Push delivery is best-effort; normal inbox polling remains available.
+            log.error("Push payload preparation failed: recipientId={}, exceptionType={}", recipientId, ex.getClass().getSimpleName());
+        }
+    }
+
+    public Map<String, Object> testCurrentDevice(String username, String endpoint) {
+        if (!configured()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Push delivery is not configured on the server.");
+        String validEndpoint = validateEndpoint(endpoint);
+        User user = users.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Signed-in user not found."));
+        WebPushSubscription row = subscriptions.findByEndpointHash(sha256(validEndpoint))
+                .filter(item -> item.getUser().getId().equals(user.getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "This device's subscription is not saved on the server. Please register this device again."));
+        try {
+            Map<String, String> payload = new LinkedHashMap<>();
+            payload.put("title", "CSDT-DAS test notification");
+            payload.put("body", "Your device accepted a CSDT-DAS background notification test.");
+            payload.put("url", "/");
+            payload.put("tag", "csdtdas-push-test");
+            Notification notification = new Notification(row.getEndpoint(), row.getP256dh(), row.getAuth(), mapper.writeValueAsBytes(payload), 3600);
+            int status = new PushService(publicKey, privateKey, subject).send(notification).getStatusLine().getStatusCode();
+            log.info("Push test provider response: userId={}, subscriptionId={}, status={}", user.getId(), row.getId(), status);
+            if (status == 404 || status == 410) {
+                subscriptions.deleteById(row.getId());
+                throw new ResponseStatusException(HttpStatus.GONE, "This device subscription has expired. Enable notifications again on this device.");
+            }
+            if (status < 200 || status >= 300) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The push provider rejected the test notification (HTTP " + status + ").");
+            }
+            return Map.of("accepted", true, "providerStatus", status,
+                    "message", "The push provider accepted the test notification. Check your phone's notification shade; acceptance does not guarantee display.");
+        } catch (ResponseStatusException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            log.warn("Push test failed: userId={}, subscriptionId={}, exceptionType={}", user.getId(), row.getId(), ex.getClass().getSimpleName());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "The server could not send the test notification (" + ex.getClass().getSimpleName() + ").");
         }
     }
 
