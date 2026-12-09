@@ -93,6 +93,10 @@ public class WebPushNotificationService {
     }
 
     public void notifyUser(Long recipientId, String senderName, Long messageId) {
+        notifyUser(recipientId, senderName, messageId, "/messages");
+    }
+
+    public void notifyUser(Long recipientId, String senderName, Long messageId, String targetUrl) {
         if (!configured() || recipientId == null) return;
         List<WebPushSubscription> rows = subscriptions.findAllByUser_Id(recipientId);
         if (rows.isEmpty()) return;
@@ -101,7 +105,7 @@ public class WebPushNotificationService {
             Map<String, String> payload = new LinkedHashMap<>();
             payload.put("title", "New CSDT-DAS message");
             payload.put("body", "You have a new private message from " + safeName(senderName) + ". Open CSDT-DAS to read it.");
-            payload.put("url", "/messages");
+            payload.put("url", safeTargetUrl(targetUrl));
             payload.put("tag", "csdtdas-direct-message-" + messageId);
             String json = mapper.writeValueAsString(payload);
             for (WebPushSubscription row : rows) {
@@ -149,6 +153,11 @@ public class WebPushNotificationService {
     }
 
     private boolean blank(String value) { return value == null || value.isBlank(); }
+    private String safeTargetUrl(String value) {
+        if (value == null || value.isBlank() || !value.startsWith("/") || value.startsWith("//")) return "/messages";
+        return value.replaceAll("[\\r\\n\\t]", "");
+    }
+
     private String safeName(String value) {
         if (blank(value)) return "a CSDT-DAS user";
         return value.replaceAll("[\\r\\n\\t]", " ").trim();

@@ -17,9 +17,11 @@ public class ProjectGroupMessagingService {
     private final ProjectSupervisionRepository supervisions;
     private final ProjectGroupMessageRepository messages;
     private final ProjectGroupMessageAttachmentRepository attachments;
+    private final WebPushNotificationService pushNotifications;
     public ProjectGroupMessagingService(UserRepository users, ProjectSupervisionRepository supervisions, ProjectGroupMessageRepository messages,
-            ProjectGroupMessageAttachmentRepository attachments) {
+            ProjectGroupMessageAttachmentRepository attachments, WebPushNotificationService pushNotifications) {
         this.users=users; this.supervisions=supervisions; this.messages=messages; this.attachments=attachments;
+        this.pushNotifications=pushNotifications;
     }
     public record MessageDto(Long id, Long senderId, String sender, String content, String createdAt, String attachmentName, String attachmentType, boolean mine) {}
     public record GroupView(Long sessionId, String session, String supervisor, List<String> members, List<MessageDto> messages) {}
@@ -53,6 +55,16 @@ public class ProjectGroupMessagingService {
         }
         messages.save(m);
         if(file!=null && !file.isEmpty()) attachments.save(new ProjectGroupMessageAttachment(m, attachmentBytes));
+        for (ProjectSupervision member : groupSupervisions(sessionId, p.getSupervisor().getId())) {
+            User recipient = users.findFirstByStudent_Id(member.getStudent().getId()).orElse(null);
+            if (recipient != null && !recipient.getId().equals(actor.getId())) {
+                pushNotifications.notifyUser(recipient.getId(), actor.getFullName(), m.getId(), "/my-project?openMessages=1");
+            }
+        }
+        User supervisor = p.getSupervisor();
+        if (!supervisor.getId().equals(actor.getId())) {
+            pushNotifications.notifyUser(supervisor.getId(), actor.getFullName(), m.getId(), "/my-project-students");
+        }
         return group(username,sessionId);
     }
     @Transactional(readOnly=true)

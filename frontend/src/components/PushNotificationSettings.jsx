@@ -12,6 +12,8 @@ function decodeVapidKey(value) {
 function PushNotificationSettings() {
     const [supported, setSupported] = useState(false)
     const [enabled, setEnabled] = useState(false)
+    const [permission, setPermission] = useState('default')
+    const [serverReady, setServerReady] = useState(false)
     const [busy, setBusy] = useState(false)
     const [message, setMessage] = useState('')
     const [error, setError] = useState('')
@@ -23,7 +25,10 @@ function PushNotificationSettings() {
             if (!active) return
             setSupported(canPush)
             if (!canPush) return
+            setPermission(Notification.permission)
             try {
+                const config = await api.get('/push/public-key')
+                if (active) setServerReady(Boolean(config.data?.enabled && config.data?.publicKey))
                 const registration = await navigator.serviceWorker.ready
                 const subscription = await registration.pushManager.getSubscription()
                 if (active) setEnabled(Boolean(subscription))
@@ -40,11 +45,14 @@ function PushNotificationSettings() {
         try {
             if (!supported) throw new Error('This browser does not support background push notifications.')
             // Request permission immediately from this button click, before any network await.
-            const permission = await Notification.requestPermission()
-            if (permission !== 'granted') throw new Error('Notification permission was not granted. Check your browser or device settings.')
+            const currentPermission = Notification.permission === 'granted'
+                ? 'granted'
+                : await Notification.requestPermission()
+            setPermission(currentPermission)
+            if (currentPermission !== 'granted') throw new Error('Notification permission was not granted. Check your browser or device settings.')
             const configResponse = await api.get('/push/public-key')
             const { enabled: serverEnabled, publicKey } = configResponse.data || {}
-            if (!serverEnabled || !publicKey) throw new Error('The server push keys have not been configured yet.')
+            if (!serverEnabled || !publicKey) throw new Error('Background notifications are not configured on the CSDT-DAS server yet. Please contact the administrator.')
             const registration = await navigator.serviceWorker.ready
             let subscription = await registration.pushManager.getSubscription()
             if (!subscription) {
@@ -55,6 +63,7 @@ function PushNotificationSettings() {
             }
             await api.post('/push/subscriptions', subscription.toJSON())
             setEnabled(true)
+            setServerReady(true)
             setMessage('This device is registered. New private messages can now alert you when CSDT-DAS is not open.')
         } catch (err) {
             setError(err.response?.data?.message || err.message || 'Could not enable notifications.')
@@ -94,7 +103,9 @@ function PushNotificationSettings() {
                         Your browser or device controls whether the notification makes a sound.
                     </p>
                     {!supported && <p className="text-sm text-amber-700 mt-2">This browser does not support Web Push notifications.</p>}
-                    {typeof Notification !== 'undefined' && Notification.permission === 'denied' && <p className="text-sm text-amber-700 mt-2">Notifications are blocked in browser settings. Allow them there before enabling.</p>}
+                    {permission === 'denied' && <p className="text-sm text-amber-700 mt-2">Notifications are blocked in browser settings. Allow them in Android app/site settings before enabling.</p>}
+                    {permission === 'granted' && !enabled && <p className="text-sm mt-2" style={{color:'var(--text-muted)'}}>Permission is already granted. Complete device registration below; you will not be asked for permission again.</p>}
+                    {!serverReady && supported && <p className="text-sm text-amber-700 mt-2">The server has not confirmed that push delivery is ready. You can check again after the administrator configures it.</p>}
                     {message && <p className="text-sm text-green-700 mt-2">{message}</p>}
                     {error && <p className="text-sm text-red-700 mt-2">{error}</p>}
                     <div className="mt-3">
@@ -107,12 +118,12 @@ function PushNotificationSettings() {
                         ) : (
                             <button type="button" onClick={enableNotifications} disabled={busy || !supported}
                                 className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-medium btn-press disabled:opacity-50">
-                                {busy ? 'Please wait…' : 'Enable notifications on this device'}
+                                {busy ? 'Please wait…' : permission === 'granted' ? 'Finish enabling on this device' : 'Enable notifications on this device'}
                             </button>
                         )}
                     </div>
                     <p className="text-xs theme-text-muted mt-2">
-                        Enable this separately on each phone or computer. On iPhone/iPad, install CSDT-DAS to the Home Screen first, then open it from that icon.
+                        Enable this once on each phone or computer. On iPhone/iPad, install CSDT-DAS to the Home Screen first, then open it from that icon.
                     </p>
                 </div>
             </div>
