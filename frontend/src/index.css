@@ -286,3 +286,117 @@ html:is([data-theme="navy"], [data-theme="dark"], [data-theme="orange"]) tr:is(.
     .card { box-shadow: none !important; }
     .print-only { display: inline !important; }
 }
+
+/* ============================================================
+   CSDT-DAS JELLY-GLASS DESIGN FOUNDATION
+   Visual-only layer: preserves existing routes, data and behaviour.
+   ============================================================ */
+:root {
+    --jelly-blue: #20d9ff;
+    --jelly-blue-soft: rgba(32, 217, 255, 0.14);
+    --jelly-orange: #ff922e;
+    --jelly-orange-soft: rgba(255, 146, 46, 0.13);
+    --jelly-glass-highlight: rgba(255, 255, 255, 0.12);
+    --jelly-glass-shadow: 0 14px 34px rgba(1, 8, 24, 0.16);
+}
+
+html[data-theme="navy"],
+html[data-theme="dark"],
+html[data-theme="orange"] {
+    --jelly-panel: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.018) 48%, rgba(32,217,255,.035));
+    --jelly-panel-border: rgba(126, 190, 255, .19);
+    --jelly-control: rgba(255,255,255,.055);
+}
+html[data-theme="light"],
+html[data-theme="purple"],
+html[data-theme="green"] {
+    --jelly-panel: linear-gradient(145deg, rgba(255,255,255,.78), rgba(255,255,255,.34) 54%, rgba(32,145,210,.055));
+    --jelly-panel-border: rgba(75, 125, 175, .2);
+    --jelly-control: rgba(255,255,255,.48);
+}
+
+/* Soft depth and reflected light, without sacrificing contrast. */
+@layer components {
+    .card,
+    .theme-surface {
+        background-color: var(--surface);
+        background-image: var(--jelly-panel);
+        border-color: var(--jelly-panel-border, var(--border));
+        box-shadow: var(--jelly-glass-shadow), inset 0 1px 0 var(--jelly-glass-highlight);
+        backdrop-filter: blur(14px) saturate(1.16);
+        -webkit-backdrop-filter: blur(14px) saturate(1.16);
+    }
+
+    .card {
+        border-radius: 1.15rem;
+        position: relative;
+        isolation: isolate;
+    }
+
+    .card-top-accent::before {
+        height: 2px;
+        background: linear-gradient(90deg, var(--jelly-blue), var(--accent) 48%, var(--jelly-orange));
+        box-shadow: 0 0 12px rgba(32,217,255,.28);
+    }
+
+    .accent-gradient {
+        background-image: linear-gradient(115deg, #087fc4 0%, #19c8ec 48%, #ff922e 112%);
+        box-shadow: 0 7px 20px rgba(20, 166, 220, .2), inset 0 1px 0 rgba(255,255,255,.38);
+        border: 1px solid rgba(255,255,255,.2);
+    }
+
+    .btn-press {
+        -webkit-tap-highlight-color: transparent;
+    }
+    .btn-press:active {
+        transform: translateY(1px) scale(.975);
+        filter: brightness(1.08);
+    }
+}
+
+/* Inputs feel tactile but remain familiar and accessible. */
+@layer base {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+        border-radius: .75rem;
+        border: 1px solid var(--jelly-panel-border, var(--border));
+        background-image: linear-gradient(145deg, var(--jelly-control, transparent), transparent);
+        box-shadow: inset 0 1px 2px rgba(0,0,0,.045);
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]):focus,
+    select:focus,
+    textarea:focus {
+        border-color: var(--jelly-blue);
+        box-shadow: 0 0 0 3px rgba(32,217,255,.13), 0 0 18px rgba(32,217,255,.08);
+        outline: none;
+    }
+
+    button {
+        -webkit-tap-highlight-color: transparent;
+    }
+}
+
+/* Table surfaces gain subtle depth; status colours remain untouched. */
+@layer components {
+    table {
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    thead th {
+        background-image: linear-gradient(100deg, rgba(32,217,255,.075), rgba(255,146,46,.045));
+    }
+    tbody tr {
+        transition: background-color .18s ease;
+    }
+    tbody tr:hover {
+        background-color: rgba(32,217,255,.045);
+    }
+}
+
+/* Honour users who request reduced motion outside the startup identity. */
+@media (prefers-reduced-motion: reduce) {
+    .card-hover:hover { transform: none; }
+    .animate-in { animation-duration: .01ms; }
+}
