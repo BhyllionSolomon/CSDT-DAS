@@ -1,5 +1,5 @@
-const CACHE = 'csdt-shell-v4'
-const SHELL = ['/offline.html', '/icon.svg']
+const CACHE = 'csdt-shell-v5'
+const SHELL = ['/offline.html', '/icon.svg', '/notification-badge.svg']
 
 self.addEventListener('install', (event) => {
     event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)))
@@ -31,18 +31,35 @@ self.addEventListener('push', (event) => {
     } catch {
         data = { body: event.data ? event.data.text() : 'Open CSDT-DAS to check your messages.' }
     }
-    const title = data.title || 'New CSDT-DAS message'
+
+    const unreadCount = Number(data.unreadCount)
+    const updateBadge = Number.isFinite(unreadCount) && unreadCount >= 0
+        ? (unreadCount > 0 && self.navigator?.setAppBadge
+            ? self.navigator.setAppBadge(unreadCount)
+            : self.navigator?.clearAppBadge?.())
+        : Promise.resolve()
+
+    // Unique message tags keep separate incoming messages visible to Android launchers.
+    const messageKey = data.messageId ?? data.message_id ?? data.id
+    const notificationTag = data.tag && data.tag !== 'csdtdas-message'
+        ? data.tag
+        : 'csdtdas-message-' + (messageKey ?? Date.now())
+
     const options = {
         body: data.body || 'You have a new message. Open CSDT-DAS to read it.',
         icon: '/icon.svg',
-        badge: '/icon.svg',
-        tag: data.tag || 'csdtdas-message',
+        badge: '/notification-badge.svg',
+        tag: notificationTag,
         renotify: true,
         silent: false,
         vibrate: [180, 90, 180],
-        data: { url: data.url || '/messages' },
+        data: { url: data.url || '/messages', messageId: messageKey ?? null },
     }
-    event.waitUntil(self.registration.showNotification(title, options))
+
+    event.waitUntil(Promise.all([
+        Promise.resolve(updateBadge).catch(() => {}),
+        self.registration.showNotification(data.title || 'New CSDT-DAS message', options),
+    ]))
 })
 
 self.addEventListener('notificationclick', (event) => {
