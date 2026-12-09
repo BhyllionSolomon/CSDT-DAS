@@ -152,7 +152,8 @@ public class WebPushNotificationService {
             log.info("Push test provider response: userId={}, subscriptionId={}, status={}", user.getId(), row.getId(), status);
             if (status == 404 || status == 410) {
                 subscriptions.deleteById(row.getId());
-                throw new ResponseStatusException(HttpStatus.GONE, "This device subscription has expired. Enable notifications again on this device.");
+                return Map.of("accepted", false, "expired", true,
+                        "message", "The push provider says this subscription has expired. Use Disable on this device, then enable notifications again.");
             }
             if (status < 200 || status >= 300) {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The push provider rejected the test notification (HTTP " + status + ").");
