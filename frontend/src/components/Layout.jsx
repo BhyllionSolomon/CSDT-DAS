@@ -221,9 +221,11 @@ function Layout() {
                 const unread = [
                     ...(Array.isArray(coordinatorRows) ? coordinatorRows.map(message => ({ ...message, kind: 'COORDINATOR' })) : []),
                     ...(Array.isArray(studentRows) ? studentRows.map(message => ({ ...message, kind: 'STUDENT_PROJECT' })) : []),
-                    ...(Array.isArray(directRows) ? directRows.map(message => ({ ...message, kind: 'DIRECT', recipient: user?.fullName })) : []),
+                    ...(Array.isArray(directRows) ? directRows.map(message => ({ ...message, kind: 'DIRECT', recipient: user?.fullName, unread: true })) : []),
                 ].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
-                setUnreadMessageCount(unread.length)
+                // The reminder feed also includes read conversations awaiting a reply.
+                // Only unread messages should contribute to the red count and launcher badge.
+                setUnreadMessageCount(unread.filter(message => message.kind === 'DIRECT' || message.unread === true).length)
                 setMessageAlerts(unread.filter(message => !dismissedMessageIds.current.has(`${message.kind}-${message.id}`)).slice(0, 5))
                 if (initialMessageLoad.current) {
                     unread.forEach(message => seenMessageIds.current.add(`${message.kind}-${message.id}`))
@@ -382,7 +384,7 @@ function Layout() {
                 {messageAlerts.length > 0 && (
                     <section className="csdt-alert-panel no-print mb-5 rounded-xl border shadow-sm overflow-hidden" style={{ borderColor: '#dc2626', background: 'var(--surface)', color: 'var(--text)' }} aria-live="polite">
                         <div className="flex items-center justify-between gap-3 px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
-                            <div className="flex items-center gap-2"><Bell size={18} style={{ color: '#dc2626' }} /><div><p className="font-bold text-sm">Messages needing your attention</p><p className="text-xs" style={{ color: 'var(--text-muted)' }}>{unreadMessageCount} message{unreadMessageCount === 1 ? '' : 's'} unread or awaiting your reply</p></div></div>
+                            <div className="flex items-center gap-2"><Bell size={18} style={{ color: '#dc2626' }} /><div><p className="font-bold text-sm">Messages needing your attention</p><p className="text-xs" style={{ color: 'var(--text-muted)' }}>Unread messages and conversations awaiting your reply</p></div></div>
                             <button onClick={() => { messageAlerts.forEach(message => dismissedMessageIds.current.add(`${message.kind}-${message.id}`)); setMessageAlerts([]) }} className="text-xs underline">Dismiss</button>
                         </div>
                         <div className="max-h-72 overflow-y-auto divide-y" style={{ borderColor: 'var(--border)' }}>
