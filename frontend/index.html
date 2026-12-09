@@ -53,10 +53,7 @@
     @keyframes csdt-orbit { to { transform:rotate(360deg); } }
     @keyframes csdt-orbit-dot { to { transform:translateX(-50%) rotate(360deg); } }
         @keyframes csdt-progress { from { transform:translateX(-110%); } to { transform:translateX(260%); } }
-    @media (prefers-reduced-motion: reduce) {
-      #csdt-startup .startup-orbit, #csdt-startup .startup-logo, #csdt-startup .startup-track::after { animation:none; }
-      #csdt-startup .startup-orbit { border:3px solid #16d9ff; background:transparent; }
-    }
+    /* Keep the requested startup indicator animated even when the device reduces other motion. */
   </style>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon.svg" />
@@ -83,12 +80,35 @@
 </div>
 <div id="root"></div>
 <script>
-  window.addEventListener('csdt-app-ready', () => {
-    const splash = document.getElementById('csdt-startup')
-    if (!splash) return
-    splash.classList.add('is-hidden')
-    window.setTimeout(() => splash.remove(), 500)
-  }, { once: true })
+  (() => {
+    const splashStartedAt = performance.now()
+    let reactMounted = false
+    let pageLoaded = document.readyState === 'complete'
+    let dismissed = false
+
+    function tryDismissSplash() {
+      if (!reactMounted || !pageLoaded || dismissed) return
+      dismissed = true
+      // Keep the animation visible long enough to see at least one complete orbit.
+      const minimumVisibleMs = 5400
+      const remaining = Math.max(0, minimumVisibleMs - (performance.now() - splashStartedAt))
+      window.setTimeout(() => {
+        if (!splash) return
+        splash.classList.add('is-hidden')
+        window.setTimeout(() => splash.remove(), 500)
+      }, remaining)
+    }
+
+    window.addEventListener('csdt-app-ready', () => {
+      reactMounted = true
+      tryDismissSplash()
+    }, { once: true })
+    window.addEventListener('load', () => {
+      pageLoaded = true
+      tryDismissSplash()
+    }, { once: true })
+    tryDismissSplash()
+  })()
 </script>
 <script type="module" src="/src/main.jsx"></script>
 <script>
