@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { ThemeProvider } from './context/ThemeContext'
 import { AuthProvider } from './context/AuthContext'
@@ -187,6 +188,11 @@ const protectedRoutes = [
 ]
 
 function App() {
+    useEffect(() => {
+        // Let the native HTML splash screen know React has mounted.
+        window.dispatchEvent(new Event('csdt-app-ready'))
+    }, [])
+
     return (
         <ThemeProvider>
             <AuthProvider>
