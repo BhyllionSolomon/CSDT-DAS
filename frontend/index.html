@@ -8,6 +8,53 @@
 
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#111a3d" />
+  <style>
+    #csdt-startup {
+      position: fixed; inset: 0; z-index: 99999;
+      display: grid; place-items: center; overflow: hidden;
+      background: radial-gradient(ellipse at 50% 42%, #182b57 0%, #0b1430 42%, #050916 100%);
+      color: #f4f8ff; opacity: 1; visibility: visible;
+      transition: opacity .45s ease, visibility .45s ease;
+    }
+    #csdt-startup.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    #csdt-startup .startup-content { display:flex; flex-direction:column; align-items:center; gap:22px; }
+    #csdt-startup .startup-orbit {
+      width: 148px; height: 148px; position:relative; display:grid; place-items:center;
+      border-radius:50%;
+      background: conic-gradient(from 0deg, transparent 0 18%, #16d9ff 34%, #4c7dff 52%, transparent 67%, #ff8a24 82%, #ffb347 91%, transparent 100%);
+      animation: csdt-orbit 1.45s linear infinite;
+      filter: drop-shadow(0 0 9px rgba(22,217,255,.65)) drop-shadow(0 0 17px rgba(255,138,36,.35));
+    }
+    #csdt-startup .startup-orbit::before {
+      content:""; position:absolute; inset:7px; border-radius:50%;
+      background:#0b1430; box-shadow: inset 0 0 18px rgba(35,100,190,.25);
+    }
+    #csdt-startup .startup-orbit::after {
+      content:""; position:absolute; width:13px; height:13px; border-radius:50%;
+      top:2px; left:50%; transform:translateX(-50%);
+      background:#8ff3ff; box-shadow:0 0 8px #16d9ff, 0 0 18px #16d9ff;
+    }
+    #csdt-startup .startup-logo {
+      position:absolute; z-index:1; width:86px; height:86px; object-fit:contain;
+      border-radius:22px; filter:drop-shadow(0 0 13px rgba(65,150,255,.45));
+      animation: csdt-breathe 2.2s ease-in-out infinite;
+    }
+    #csdt-startup .startup-name { font:800 21px/1.2 system-ui,sans-serif; letter-spacing:.18em; }
+    #csdt-startup .startup-caption { margin-top:-14px; color:#a9c5e9; font:500 12px/1.4 system-ui,sans-serif; letter-spacing:.12em; }
+    #csdt-startup .startup-track { width:112px; height:3px; border-radius:99px; background:rgba(150,190,255,.18); overflow:hidden; }
+    #csdt-startup .startup-track::after {
+      content:""; display:block; width:42%; height:100%; border-radius:99px;
+      background:linear-gradient(90deg,#16d9ff,#ff982f); box-shadow:0 0 10px #16d9ff;
+      animation:csdt-progress 1.35s ease-in-out infinite;
+    }
+    @keyframes csdt-orbit { to { transform:rotate(360deg); } }
+    @keyframes csdt-breathe { 50% { transform:scale(1.055); filter:drop-shadow(0 0 20px rgba(65,150,255,.75)); } }
+    @keyframes csdt-progress { from { transform:translateX(-110%); } to { transform:translateX(260%); } }
+    @media (prefers-reduced-motion: reduce) {
+      #csdt-startup .startup-orbit, #csdt-startup .startup-logo, #csdt-startup .startup-track::after { animation:none; }
+      #csdt-startup .startup-orbit { border:3px solid #16d9ff; background:transparent; }
+    }
+  </style>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon.svg" />
   <meta name="mobile-web-app-capable" content="yes" />
