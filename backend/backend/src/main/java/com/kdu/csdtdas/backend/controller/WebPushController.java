@@ -30,7 +30,7 @@ public class WebPushController {
     @PostMapping("/test")
     public Map<String, Object> test(@RequestBody WebPushNotificationService.SubscriptionRequest request,
                                     Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
+        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.UNAUTHORIZED, "You must be signed in.");
         }
