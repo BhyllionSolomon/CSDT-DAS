@@ -20,24 +20,26 @@
     #csdt-startup .startup-content { display:flex; flex-direction:column; align-items:center; gap:22px; }
     #csdt-startup .startup-orbit {
       width: 178px; height: 178px; position:relative; display:grid; place-items:center;
-      border-radius:50%;
-      background: conic-gradient(from 0deg, transparent 0 7%, #13dfff 18%, #477dff 34%, transparent 46%, transparent 58%, #ff7a1a 73%, #ffc15a 84%, transparent 94%);
-      animation: csdt-orbit 1.25s linear infinite;
-      filter: drop-shadow(0 0 5px rgba(22,217,255,.9)) drop-shadow(0 0 13px rgba(22,217,255,.75)) drop-shadow(0 0 23px rgba(255,112,25,.55));
+      border-radius:50%; background:transparent;
     }
     #csdt-startup .startup-orbit::before {
-      content:""; position:absolute; inset:8px; border-radius:50%;
-      background:#0b1430; box-shadow: inset 0 0 22px rgba(35,100,190,.28), 0 0 18px rgba(22,217,255,.13);
+      content:""; position:absolute; inset:0; border-radius:50%;
+      background:conic-gradient(from 0deg, transparent 0 72%, #16dfff 82%, #477dff 89%, #ff8a2a 95%, transparent 100%);
+      -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+      mask:radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+      animation:csdt-orbit 4.8s linear infinite;
+      filter:drop-shadow(0 0 5px rgba(22,217,255,.95)) drop-shadow(0 0 13px rgba(22,217,255,.8)) drop-shadow(0 0 22px rgba(255,112,25,.6));
     }
     #csdt-startup .startup-orbit::after {
-      content:""; position:absolute; width:16px; height:16px; border-radius:50%;
-      top:1px; left:50%; transform:translateX(-50%);
-      background:#fff; box-shadow:0 0 6px 3px #16d9ff, 0 0 17px 7px #16d9ff, 0 0 28px 10px rgba(255,132,34,.8);
+      content:""; position:absolute; width:12px; height:12px; border-radius:50%;
+      top:2px; left:50%; transform:translateX(-50%);
+      background:#fff; box-shadow:0 0 6px 3px #16d9ff, 0 0 15px 6px #16d9ff, 0 0 25px 9px rgba(255,132,34,.85);
+      transform-origin:50% 86px;
+      animation:csdt-orbit 4.8s linear infinite;
     }
     #csdt-startup .startup-logo {
       position:absolute; z-index:1; width:116px; height:116px; object-fit:contain;
       border-radius:27px; filter:drop-shadow(0 0 11px rgba(65,150,255,.7)) drop-shadow(0 0 18px rgba(255,132,34,.35));
-      animation: csdt-breathe 2.2s ease-in-out infinite;
     }
     #csdt-startup .startup-name { font:800 21px/1.2 system-ui,sans-serif; letter-spacing:.18em; }
     #csdt-startup .startup-caption { margin-top:-14px; color:#a9c5e9; font:600 13px/1.4 system-ui,sans-serif; letter-spacing:.15em; text-shadow:0 0 10px rgba(22,217,255,.6); }
@@ -49,8 +51,7 @@
       animation:csdt-progress 1.35s ease-in-out infinite;
     }
     @keyframes csdt-orbit { to { transform:rotate(360deg); } }
-    @keyframes csdt-breathe { 50% { transform:scale(1.055); filter:drop-shadow(0 0 20px rgba(65,150,255,.75)); } }
-    @keyframes csdt-progress { from { transform:translateX(-110%); } to { transform:translateX(260%); } }
+        @keyframes csdt-progress { from { transform:translateX(-110%); } to { transform:translateX(260%); } }
     @media (prefers-reduced-motion: reduce) {
       #csdt-startup .startup-orbit, #csdt-startup .startup-logo, #csdt-startup .startup-track::after { animation:none; }
       #csdt-startup .startup-orbit { border:3px solid #16d9ff; background:transparent; }
