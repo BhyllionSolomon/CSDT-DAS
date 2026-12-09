@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.apache.http.HttpResponse;
 
 import java.net.URI;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.Security;
@@ -119,8 +120,9 @@ public class WebPushNotificationService {
             for (WebPushSubscription row : rows) {
                 try {
                     Notification notification = new Notification(row.getEndpoint(), row.getP256dh(), row.getAuth(), json.getBytes(StandardCharsets.UTF_8), 3600);
-                    int status = new PushService(publicKey, privateKey, subject).send(notification).getStatusLine().getStatusCode();
-                    log.info("Push provider response: recipientId={}, subscriptionId={}, status={}", recipientId, row.getId(), status);
+                    HttpResponse providerResponse = new PushService(publicKey, privateKey, subject).send(notification);
+                    int status = providerResponse.getStatusLine().getStatusCode();
+                    logProviderResponse("message", recipientId, row.getId(), providerResponse);
                     if (status == 404 || status == 410) subscriptions.deleteById(row.getId());
                     else if (status < 200 || status >= 300) log.warn("Push provider rejected notification: recipientId={}, status={}", recipientId, status);
                 } catch (Exception ex) {
@@ -148,8 +150,9 @@ public class WebPushNotificationService {
             payload.put("url", "/");
             payload.put("tag", "csdtdas-push-test");
             Notification notification = new Notification(row.getEndpoint(), row.getP256dh(), row.getAuth(), mapper.writeValueAsBytes(payload), 3600);
-            int status = new PushService(publicKey, privateKey, subject).send(notification).getStatusLine().getStatusCode();
-            log.info("Push test provider response: userId={}, subscriptionId={}, status={}", user.getId(), row.getId(), status);
+            HttpResponse providerResponse = new PushService(publicKey, privateKey, subject).send(notification);
+            int status = providerResponse.getStatusLine().getStatusCode();
+            logProviderResponse("test", user.getId(), row.getId(), providerResponse);
             if (status == 404 || status == 410) {
                 subscriptions.deleteById(row.getId());
                 return Map.of("accepted", false, "expired", true,
@@ -166,6 +169,36 @@ public class WebPushNotificationService {
             log.warn("Push test failed: userId={}, subscriptionId={}, exceptionType={}", user.getId(), row.getId(), ex.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "The server could not send the test notification (" + ex.getClass().getSimpleName() + ").");
+        }
+    }
+
+    /** Logs only provider diagnostics; never logs endpoint URLs, subscription keys, or payloads. */
+    private void logProviderResponse(String operation, Long userId, Long subscriptionId, HttpResponse response) {
+        int status = response.getStatusLine().getStatusCode();
+        String reason = response.getStatusLine().getReasonPhrase();
+        String authChallenge = response.getFirstHeader("WWW-Authenticate") == null
+                ? "" : response.getFirstHeader("WWW-Authenticate").getValue();
+        String body = "";
+        try {
+            if (response.getEntity() != null) {
+                try (InputStream in = response.getEntity().getContent()) {
+                    byte[] bytes = in.readNBytes(513);
+                    body = new String(bytes, StandardCharsets.UTF_8);
+                    if (bytes.length > 512) body = body.substring(0, 512) + "[truncated]";
+                }
+            }
+        } catch (Exception ex) {
+            body = "[unavailable:" + ex.getClass().getSimpleName() + "]";
+        }
+        // Provider error bodies are diagnostic text. Strip control characters and cap length.
+        body = body.replaceAll("[\\r\\n\\t\\p{Cntrl}]", " ").trim();
+        if (body.length() > 512) body = body.substring(0, 512);
+        if (status >= 200 && status < 300) {
+            log.info("Push provider accepted {}: userId={}, subscriptionId={}, status={}",
+                    operation, userId, subscriptionId, status);
+        } else {
+            log.warn("Push provider rejected {}: userId={}, subscriptionId={}, status={}, reason={}, authChallenge={}, responseBody={}",
+                    operation, userId, subscriptionId, status, reason, authChallenge, body);
         }
     }
 
