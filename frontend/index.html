@@ -35,7 +35,7 @@
       top:2px; left:50%; transform:translateX(-50%);
       background:#fff; box-shadow:0 0 6px 3px #16d9ff, 0 0 15px 6px #16d9ff, 0 0 25px 9px rgba(255,132,34,.85);
       transform-origin:50% 86px;
-      animation:csdt-orbit 4.8s linear infinite;
+      animation:csdt-orbit-dot 4.8s linear infinite;
     }
     #csdt-startup .startup-logo {
       position:absolute; z-index:1; width:116px; height:116px; object-fit:contain;
@@ -51,6 +51,7 @@
       animation:csdt-progress 1.35s ease-in-out infinite;
     }
     @keyframes csdt-orbit { to { transform:rotate(360deg); } }
+    @keyframes csdt-orbit-dot { to { transform:translateX(-50%) rotate(360deg); } }
         @keyframes csdt-progress { from { transform:translateX(-110%); } to { transform:translateX(260%); } }
     @media (prefers-reduced-motion: reduce) {
       #csdt-startup .startup-orbit, #csdt-startup .startup-logo, #csdt-startup .startup-track::after { animation:none; }
