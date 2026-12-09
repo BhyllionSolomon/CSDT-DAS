@@ -32,8 +32,11 @@ public class ProjectStudentMessage {
     @JoinColumn(name = "recipient_id", nullable = false)
     private User recipient;
 
-    @Column(nullable = false, length = 2000)
+    @Column(length = 2000)
     private String content;
+
+    @Column(length = 255) private String attachmentName;
+    @Column(length = 120) private String attachmentType;
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
@@ -53,6 +56,10 @@ public class ProjectStudentMessage {
     public void setRecipient(User value) { recipient = value; }
     public String getContent() { return content; }
     public void setContent(String value) { content = value; }
+    public String getAttachmentName() { return attachmentName; }
+    public void setAttachmentName(String value) { attachmentName = value; }
+    public String getAttachmentType() { return attachmentType; }
+    public void setAttachmentType(String value) { attachmentType = value; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getReadAt() { return readAt; }
     public void setReadAt(LocalDateTime value) { readAt = value; }

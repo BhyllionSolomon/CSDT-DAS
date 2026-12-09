@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface ProjectGroupMessageRepository extends JpaRepository<ProjectGroupMessage, Long> {
     List<ProjectGroupMessage> findBySupervision_IdOrderByCreatedAtAsc(Long supervisionId);
+    List<ProjectGroupMessage> findBySupervision_IdInOrderByCreatedAtAsc(List<Long> supervisionIds);
 }

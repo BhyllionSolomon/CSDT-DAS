@@ -16,7 +16,15 @@ export const addFeedback = (presentationId, body) => data(api.post(`/project-sui
 export const getMyProject = () => data(api.get('/project-suite/mine'))
 export const getMyStudentProjectThread = (sessionId) => data(api.get('/project-suite/student-messages/mine', { params: { sessionId } }))
 export const getStudentProjectThread = (sessionId, studentUserId) => data(api.get(`/project-suite/student-messages/${studentUserId}`, { params: { sessionId } }))
-export const sendStudentProjectMessage = (body) => data(api.post('/project-suite/student-messages', body))
+export const sendStudentProjectMessage = ({ sessionId, studentUserId, content, file }) => {
+    const body = new FormData()
+    body.append('sessionId', sessionId)
+    if (studentUserId) body.append('studentUserId', studentUserId)
+    if (content) body.append('content', content)
+    if (file) body.append('file', file)
+    return data(api.post('/project-suite/student-messages', body, { headers: { 'Content-Type': 'multipart/form-data' } }))
+}
+export const downloadStudentProjectAttachment = (messageId) => api.get(`/project-suite/student-messages/messages/${messageId}/attachment`, { responseType: 'blob' })
 export const getCoordinatorAccess = () => data(api.get('/project-suite/coordinator-access'))
 export const getCoordinatorDashboard = (sessionId) => data(api.get('/project-suite/coordinator-dashboard', { params: { sessionId } }))
 export const getCoordinatorInbox = () => data(api.get('/project-suite/messages/inbox'))
