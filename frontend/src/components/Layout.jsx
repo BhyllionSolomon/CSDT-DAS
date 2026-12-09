@@ -41,7 +41,7 @@ function NavGroup({ group, locked, onNavigate }) {
     const Icon = GROUP_ICONS[group.label] || Settings
 
     return (
-        <div className="mb-1 px-3">
+        <div className="csdt-nav-group mb-1 px-3">
             <button
                 onClick={() => setOpen(!open)}
                 className="w-full flex items-center gap-2 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-white/50 hover:text-white btn-press rounded-lg hover:bg-white/5"
@@ -68,7 +68,7 @@ function NavGroup({ group, locked, onNavigate }) {
                                      className={({ isActive }) =>
                                          `flex items-center justify-between px-4 py-1.5 rounded-lg text-sm font-medium transition-all btn-press ${
                                              isLocked ? 'text-white/35 hover:bg-white/5'
-                                                 : isActive ? 'accent-gradient text-white shadow-lg shadow-black/20'
+                                                 : isActive ? 'csdt-nav-link-active accent-gradient text-white shadow-lg shadow-black/20'
                                                      : 'text-white/60 hover:bg-white/5 hover:text-white'
                                          }`}>
                                 {item.label}
@@ -86,8 +86,8 @@ function Sidebar({ groups, locked, user, isLab, logout, onNavigate }) {
     const initials = (user?.fullName || '?').split(' ').map((n) => n[0]).slice(0, 2).join('')
 
     return (
-        <aside className="w-72 theme-sidebar text-white flex flex-col h-full">
-            <div className="p-6 flex items-center gap-3 shrink-0">
+        <aside className="csdt-sidebar w-72 theme-sidebar text-white flex flex-col h-full">
+            <div className="csdt-brand p-6 flex items-center gap-3 shrink-0">
                 <Logo className="w-10 h-10" />
                 <div>
                     <h1 className="text-lg font-bold">CSDT-DAS</h1>
@@ -110,7 +110,7 @@ function Sidebar({ groups, locked, user, isLab, logout, onNavigate }) {
                 </div>
             )}
 
-            <div className="p-4 mx-3 mb-3 rounded-xl bg-white/5 space-y-3 shrink-0">
+            <div className="csdt-account-panel p-4 mx-3 mb-3 rounded-xl bg-white/5 space-y-3 shrink-0">
                 <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full accent-gradient flex items-center justify-center text-xs font-bold shrink-0">{initials}</div>
                     <div className="min-w-0">
@@ -318,13 +318,13 @@ function Layout() {
     const sidebar = (onNavigate) => <Sidebar groups={groups} locked={locked} user={user} isLab={isLab} logout={logout} onNavigate={onNavigate} />
 
     return (
-        <div className="lg:flex" style={{ minHeight: '100dvh' }}>
+        <div className="csdt-app-shell lg:flex" style={{ minHeight: '100dvh' }}>
 
             {/* computers: fixed side menu */}
             <div className="hidden lg:block sticky top-0 h-screen shrink-0">{sidebar()}</div>
 
             {/* phones: top bar */}
-            <header className="lg:hidden sticky top-0 z-30 theme-sidebar text-white flex items-center gap-3 px-3"
+            <header className="csdt-mobile-header lg:hidden sticky top-0 z-30 theme-sidebar text-white flex items-center gap-3 px-3"
                     style={{ height: 'calc(3.5rem + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
                 <button onClick={() => setDrawer(true)} aria-label="Open menu" className="p-2 -ml-1 btn-press"><Menu size={22} /></button>
                 <Logo className="w-8 h-8" />
@@ -343,7 +343,7 @@ function Layout() {
                 </div>
             )}
 
-            <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 animate-in">
+            <main className="csdt-main flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 animate-in">
                 <InstallAppPrompt />
                 <div className="no-print flex justify-end mb-3">
                     <button
@@ -351,7 +351,7 @@ function Layout() {
                         onClick={() => navigate('/messages')}
                         aria-label={unreadMessageCount ? `Inbox, ${unreadMessageCount} unread messages` : 'Open inbox'}
                         title="Open messages and search recipients"
-                        className="relative inline-flex items-center gap-2 rounded-xl border px-3 py-2 shadow-sm hover:shadow-md"
+                        className="csdt-inbox-trigger relative inline-flex items-center gap-2 rounded-xl border px-3 py-2 shadow-sm hover:shadow-md"
                         style={{ background: 'var(--surface)', color: 'var(--text)', borderColor: 'var(--border)' }}
                     >
                         <Bell size={19} style={{ color: unreadMessageCount ? '#dc2626' : 'var(--accent)' }} />
@@ -365,7 +365,7 @@ function Layout() {
                     </button>
                 </div>
                 {messageAlerts.length > 0 && (
-                    <section className="no-print mb-5 rounded-xl border shadow-sm overflow-hidden" style={{ borderColor: '#dc2626', background: 'var(--surface)', color: 'var(--text)' }} aria-live="polite">
+                    <section className="csdt-alert-panel no-print mb-5 rounded-xl border shadow-sm overflow-hidden" style={{ borderColor: '#dc2626', background: 'var(--surface)', color: 'var(--text)' }} aria-live="polite">
                         <div className="flex items-center justify-between gap-3 px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
                             <div className="flex items-center gap-2"><Bell size={18} style={{ color: '#dc2626' }} /><div><p className="font-bold text-sm">Messages needing your attention</p><p className="text-xs" style={{ color: 'var(--text-muted)' }}>{unreadMessageCount} message{unreadMessageCount === 1 ? '' : 's'} unread or awaiting your reply</p></div></div>
                             <button onClick={() => { messageAlerts.forEach(message => dismissedMessageIds.current.add(`${message.kind}-${message.id}`)); setMessageAlerts([]) }} className="text-xs underline">Dismiss</button>
@@ -397,7 +397,7 @@ function Layout() {
             </main>
 
             {/* phones: bottom shortcuts */}
-            <nav className="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 theme-sidebar text-white grid"
+            <nav className="csdt-bottom-nav no-print lg:hidden fixed bottom-0 inset-x-0 z-30 theme-sidebar text-white grid"
                  style={{ gridTemplateColumns: `repeat(${quick.length}, 1fr)`, paddingBottom: 'env(safe-area-inset-bottom)' }}>
                 {quick.map(([to, label, Icon]) => (
                     <NavLink key={to} to={to} end={to === '/'}
