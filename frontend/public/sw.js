@@ -1,4 +1,4 @@
-const CACHE = 'csdt-shell-v5'
+const CACHE = 'csdt-shell-v6'
 const SHELL = ['/offline.html', '/icon.svg', '/notification-badge.svg']
 
 self.addEventListener('install', (event) => {
@@ -12,6 +12,28 @@ self.addEventListener('activate', (event) => {
             .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
             .then(() => self.clients.claim())
     )
+})
+
+// Keep the Android launcher badge and visible push notifications in sync with
+// the unread count reported by the signed-in application.
+self.addEventListener('message', (event) => {
+    const data = event.data || {}
+    if (data.type !== 'CSDT_SYNC_UNREAD_COUNT') return
+
+    const unreadCount = Number(data.unreadCount)
+    if (!Number.isFinite(unreadCount) || unreadCount < 0) return
+
+    if (unreadCount > 0) {
+        event.waitUntil(Promise.resolve(self.navigator?.setAppBadge?.(unreadCount)).catch(() => {}))
+        return
+    }
+
+    event.waitUntil(Promise.all([
+        Promise.resolve(self.navigator?.clearAppBadge?.()).catch(() => {}),
+        self.registration.getNotifications()
+            .then((notifications) => notifications.forEach((notification) => notification.close()))
+            .catch(() => {}),
+    ]))
 })
 
 // Always request the latest application document; use the offline page only when disconnected.
