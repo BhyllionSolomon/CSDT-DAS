@@ -182,17 +182,17 @@ function Home() {
     const link = { color: 'var(--accent)' }
 
     return (
-        <div className="relative overflow-x-hidden flex items-center justify-center p-3 sm:p-6"
+        <div className="csdt-auth-page relative overflow-x-hidden flex items-center justify-center p-3 sm:p-6"
              style={{ minHeight: '100dvh', background: 'var(--bg-gradient), var(--bg)', color: 'var(--text)' }}>
             <style>{CSS}</style>
             <div className="csdt-blob" style={{ width: 340, height: 340, top: '-8%', left: '-6%', background: 'var(--accent)' }} />
             <div className="csdt-blob" style={{ width: 300, height: 300, bottom: '-10%', right: '-6%', background: 'var(--accent-2)', animationDelay: '-9s' }} />
 
-            <div className="relative z-10 w-full max-w-5xl grid lg:grid-cols-[1.05fr_1fr] rounded-3xl overflow-hidden shadow-2xl border theme-border"
+            <div className="csdt-auth-card relative z-10 w-full max-w-5xl grid lg:grid-cols-[1.05fr_1fr] rounded-3xl overflow-hidden shadow-2xl border theme-border"
                  style={{ backgroundColor: 'var(--surface)' }}>
 
                 {/* picture panel (computers) */}
-                <aside className="hidden lg:block relative overflow-hidden text-white" style={{ minHeight: 540 }}>
+                <aside className="csdt-auth-visual hidden lg:block relative overflow-hidden text-white" style={{ minHeight: 540 }}>
                     <SlideLayers slides={slides} index={index} />
                     <div className="absolute inset-0" style={{ background: 'var(--accent)', opacity: 0.2 }} />
                     <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,.78), rgba(0,0,0,.05) 65%)' }} />
@@ -230,8 +230,8 @@ function Home() {
                 </aside>
 
                 {/* form */}
-                <section className="p-5 sm:p-8 flex flex-col">
-                    <div className="flex items-center justify-between mb-4">
+                <section className="csdt-auth-form p-5 sm:p-8 flex flex-col">
+                    <div className="csdt-auth-brand flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2.5">
                             <Logo className="w-10 h-10" />
                             <div>
@@ -243,7 +243,7 @@ function Home() {
                     </div>
 
                     {/* picture banner (phones and tablets) */}
-                    <div className="csdt-banner lg:hidden relative h-24 sm:h-32 rounded-2xl overflow-hidden mb-4 text-white">
+                    <div className="csdt-auth-banner csdt-banner lg:hidden relative h-24 sm:h-32 rounded-2xl overflow-hidden mb-4 text-white">
                         <SlideLayers slides={slides} index={index} />
                         <div className="absolute inset-0" style={{ background: 'var(--accent)', opacity: 0.2 }} />
                         <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,.05) 70%)' }} />
@@ -253,14 +253,14 @@ function Home() {
                         </div>
                     </div>
 
-                    <h1 className="text-xl sm:text-2xl font-bold leading-tight">{title}</h1>
+                    <h1 className="csdt-auth-title text-xl sm:text-2xl font-bold leading-tight">{title}</h1>
                     <p className="hidden sm:block text-sm theme-text-muted mt-0.5 mb-4">{subtitle}</p>
 
                     {(notice || error) && (
                         <div className={`mt-3 mb-1 px-3 py-2 rounded-xl text-xs ${error ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-800'}`}>{error || notice}</div>
                     )}
 
-                    <form onSubmit={submit} className="space-y-3 mt-3 sm:mt-0">
+                    <form onSubmit={submit} className="csdt-auth-fields space-y-3 mt-3 sm:mt-0">
 
                         {view === 'signin' && (
                             <>
@@ -319,7 +319,7 @@ function Home() {
                         </button>
                     </form>
 
-                    <div className="mt-3 flex justify-between gap-3 text-sm font-medium" style={link}>
+                    <div className="csdt-auth-links mt-3 flex justify-between gap-3 text-sm font-medium" style={link}>
                         {view === 'signin' && (<><button onClick={() => go('forgot')}>Forgot password?</button><button onClick={() => go('signup')}>Create account</button></>)}
                         {view === 'signup' && (
                             <>
@@ -335,7 +335,7 @@ function Home() {
                         )}
                     </div>
 
-                    <div className="mt-auto pt-4">
+                    <div className="csdt-auth-footer mt-auto pt-4">
                         <div className="pt-3 border-t theme-border flex flex-col gap-1.5">
                             <div className="flex justify-between items-center gap-3 text-[11px] theme-text-muted">
                                 <span><span className="sm:hidden">Kola Daisi University</span><span className="hidden sm:inline">Kola Daisi University · Ibadan, Nigeria</span></span>
