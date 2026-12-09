@@ -358,14 +358,14 @@ function Layout() {
                         <Mail size={20} style={{ color: 'var(--accent)' }} />
                         <span className="text-sm font-semibold">Messages</span>
                         {unreadMessageCount > 0 && (
-                            <span className="min-w-5 h-5 px-1 rounded-full bg-gradient-to-r from-orange-500 via-amber-400 to-sky-500 text-slate-950 text-[11px] font-bold flex items-center justify-center">
+                            <span className="min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center">
                                 {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
                             </span>
                         )}
                     </button>
                 </div>
                 {messageAlerts.length > 0 && (
-                    <section className="no-print mb-5 rounded-xl border shadow-sm overflow-hidden" style={{ borderColor: 'var(--accent)', background: 'var(--surface)', color: 'var(--text)' }} aria-live="polite">
+                    <section className="no-print mb-5 rounded-xl border shadow-sm overflow-hidden" style={{ borderColor: '#dc2626', background: 'var(--surface)', color: 'var(--text)' }} aria-live="polite">
                         <div className="flex items-center justify-between gap-3 px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
                             <div className="flex items-center gap-2"><Bell size={18} style={{ color: '#dc2626' }} /><div><p className="font-bold text-sm">Messages needing your attention</p><p className="text-xs" style={{ color: 'var(--text-muted)' }}>{unreadMessageCount} message{unreadMessageCount === 1 ? '' : 's'} unread or awaiting your reply</p></div></div>
                             <button onClick={() => { messageAlerts.forEach(message => dismissedMessageIds.current.add(`${message.kind}-${message.id}`)); setMessageAlerts([]) }} className="text-xs underline">Dismiss</button>
