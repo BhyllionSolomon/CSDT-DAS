@@ -241,12 +241,8 @@ function Layout() {
                     if (seenMessageIds.current.has(messageKey)) return
                     seenMessageIds.current.add(messageKey)
                     playMessageBell()
-                    if (message.kind !== 'DIRECT' && message.kind !== 'COORDINATOR' && 'Notification' in window && Notification.permission === 'granted') {
-                        new Notification(`New message from ${message.sender}`, {
-                            body: message.content,
-                            tag: `csdtdas-message-${message.kind}-${message.id}`
-                        })
-                    }
+                    // Device-level notifications are delivered by the Web Push service worker.
+                    // Keep this poll responsible for the in-app alert panel and sound only.
                 })
             } catch {
                 // Message alerts must never interrupt normal navigation.
