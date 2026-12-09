@@ -32,7 +32,7 @@ public class ProjectStudentMessage {
     @JoinColumn(name = "recipient_id", nullable = false)
     private User recipient;
 
-    @Column(length = 2000)
+    @Column(nullable = false, length = 2000)
     private String content;
 
     @Column(length = 255) private String attachmentName;
