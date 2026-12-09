@@ -1,5 +1,5 @@
-const CACHE = 'csdt-shell-v3'
-const SHELL = ['/offline.html', '/icon-192.png']
+const CACHE = 'csdt-shell-v4'
+const SHELL = ['/offline.html', '/icon.svg']
 
 self.addEventListener('install', (event) => {
     event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)))
@@ -34,8 +34,8 @@ self.addEventListener('push', (event) => {
     const title = data.title || 'New CSDT-DAS message'
     const options = {
         body: data.body || 'You have a new message. Open CSDT-DAS to read it.',
-        icon: '/icon-192.png',
-        badge: '/icon-192.png',
+        icon: '/icon.svg',
+        badge: '/icon.svg',
         tag: data.tag || 'csdtdas-message',
         renotify: true,
         silent: false,

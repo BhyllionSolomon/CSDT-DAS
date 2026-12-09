@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="104" fill="#0b2d23"/>
+<rect x="42" y="42" width="428" height="428" rx="82" fill="#125b41" stroke="#78c396" stroke-width="8"/>
+<path d="M112 128 256 184 400 128v170l-144 56-144-56z" fill="#f8faf2"/>
+<path d="M256 184v170" stroke="#125b41" stroke-width="9" fill="none"/>
+<text x="256" y="397" font-family="Arial,sans-serif" font-size="94" font-weight="700" text-anchor="middle" fill="#fff">CD</text>
+<text x="256" y="449" font-family="Arial,sans-serif" font-size="35" font-weight="700" letter-spacing="8" text-anchor="middle" fill="#dcf5e1">DAS</text>
+</svg>

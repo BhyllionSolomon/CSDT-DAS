@@ -11,6 +11,7 @@ import { getUnreadCoordinatorMessages, getUnreadStudentProjectMessages } from '.
 import api from '../services/api'
 import Logo from './Logo'
 import ThemeSwitcher from './ThemeSwitcher'
+import InstallAppPrompt from './InstallAppPrompt'
 
 const RELATED_SYSTEMS = [
     { label: 'SIWES (Industrial Training)', url: 'https://ems-frontend-fv32.onrender.com' },
@@ -337,6 +338,7 @@ function Layout() {
             )}
 
             <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 animate-in">
+                <InstallAppPrompt />
                 <div className="no-print flex justify-end mb-3">
                     <button
                         type="button"
