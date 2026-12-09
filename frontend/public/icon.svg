@@ -1,8 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="104" fill="#0b2d23"/>
-<rect x="42" y="42" width="428" height="428" rx="82" fill="#125b41" stroke="#78c396" stroke-width="8"/>
-<path d="M112 128 256 184 400 128v170l-144 56-144-56z" fill="#f8faf2"/>
-<path d="M256 184v170" stroke="#125b41" stroke-width="9" fill="none"/>
-<text x="256" y="397" font-family="Arial,sans-serif" font-size="94" font-weight="700" text-anchor="middle" fill="#fff">CD</text>
-<text x="256" y="449" font-family="Arial,sans-serif" font-size="35" font-weight="700" letter-spacing="8" text-anchor="middle" fill="#dcf5e1">DAS</text>
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#111a3d"/><stop offset=".55" stop-color="#080f28"/><stop offset="1" stop-color="#020817"/></linearGradient>
+    <linearGradient id="blue" x1=".1" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#a5f3ff"/><stop offset=".28" stop-color="#36d9ff"/><stop offset=".68" stop-color="#1675ff"/><stop offset="1" stop-color="#5338d9"/></linearGradient>
+    <linearGradient id="orange" x1=".1" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#fff1b3"/><stop offset=".3" stop-color="#ffb23f"/><stop offset=".7" stop-color="#ff6b1a"/><stop offset="1" stop-color="#df315c"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="13"/></filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="12"/><feComponentTransfer><feFuncA type="linear" slope=".42"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#shell)"/>
+  <circle cx="164" cy="174" r="104" fill="#16cfff" opacity=".2" filter="url(#glow)"/>
+  <circle cx="354" cy="318" r="112" fill="#ff7b26" opacity=".2" filter="url(#glow)"/>
+  <rect x="18" y="18" width="476" height="476" rx="102" fill="none" stroke="#a5eaff" stroke-opacity=".18" stroke-width="3"/>
+  <g filter="url(#shadow)">
+    <path d="M113 216c0-57 45-103 102-103 51 0 90 35 101 82 13 56-20 117-72 143-57 28-131-13-131-122Z" fill="url(#blue)"/>
+    <path d="M210 302c-8-57 30-112 83-127 54-16 111 17 124 70 14 56-23 112-77 127-62 17-121-11-130-70Z" fill="url(#orange)"/>
+    <path d="M137 199c9-42 40-69 78-70 28-1 50 10 65 30-39-12-81 3-102 33-17 24-20 51-14 76-22-14-34-39-27-69Z" fill="url(#glass)" opacity=".8"/>
+    <path d="M241 282c12-40 43-67 79-69 28-2 52 9 68 29-42-10-80 8-99 37-15 22-17 48-10 70-28-13-47-38-38-67Z" fill="url(#glass)" opacity=".72"/>
+    <ellipse cx="183" cy="154" rx="30" ry="12" transform="rotate(-28 183 154)" fill="#fff" opacity=".62"/>
+    <ellipse cx="310" cy="239" rx="28" ry="10" transform="rotate(-25 310 239)" fill="#fff" opacity=".55"/>
+  </g>
+  <path d="M119 386h274" stroke="#b7efff" stroke-opacity=".24" stroke-width="3" stroke-linecap="round"/>
+  <text x="256" y="438" font-family="Arial,sans-serif" font-size="49" font-weight="800" letter-spacing="5" text-anchor="middle" fill="#f3f8ff">DAS</text>
 </svg>
