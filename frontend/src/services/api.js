@@ -47,6 +47,16 @@ function tidy(url, data) {
 }
 
 api.interceptors.request.use((config) => {
+    // Let the browser/Axios generate the multipart boundary for FormData uploads.
+    // The instance-wide JSON default otherwise causes Spring to reject multipart requests with HTTP 415.
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+        if (typeof config.headers.setContentType === 'function') config.headers.setContentType(false)
+        else {
+            delete config.headers['Content-Type']
+            delete config.headers['content-type']
+        }
+    }
+
     const token = sessionStorage.getItem('csdtdas_token')
     if (token) config.headers.Authorization = `Bearer ${token}`
 
