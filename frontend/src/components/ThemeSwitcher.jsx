@@ -12,12 +12,14 @@ function ThemeSwitcher() {
     const { theme, setTheme, THEMES } = useTheme()
 
     return (
-        <div className="flex gap-1.5">
+        <div className="theme-switcher flex gap-2 items-center" role="group" aria-label="Choose application colour theme">
             {THEMES.map((t) => (
                 <button
                     key={t}
                     onClick={() => setTheme(t)}
-                    title={t}
+                    title={`Use ${t} theme`}
+                    aria-label={`${t} theme`}
+                    aria-pressed={theme === t}
                     className={`w-5 h-5 rounded-full border-2 btn-press transition-all ${
                         theme === t ? 'border-white scale-110' : 'border-transparent opacity-50 hover:opacity-100'
                     }`}
