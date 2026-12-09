@@ -68,7 +68,7 @@ public class ProjectStudentMessagingService {
             if(!p.getSupervisor().getId().equals(actor.getId())) throw bad("You can only message your own assigned supervisees.");
         }
         ProjectStudentMessage message=new ProjectStudentMessage(); message.setAcademicSession(p.getAcademicSession()); message.setSupervision(p);
-        message.setSender(actor); message.setRecipient(isStudent?p.getSupervisor():student); message.setContent(text);
+        message.setSender(actor); message.setRecipient(isStudent?p.getSupervisor():student); message.setContent(text.isBlank()?"":text);
         byte[] bytes=null;
         if(file!=null&&!file.isEmpty()){
             String name=file.getOriginalFilename()==null?"":file.getOriginalFilename(), lower=name.toLowerCase(Locale.ROOT), type;
