@@ -1,7 +1,6 @@
 import { useAuth } from '../context/AuthContext'
 import { CalendarDays, GraduationCap, ShieldCheck } from 'lucide-react'
 import ProgrammeOverview from './ProgrammeOverview'
-import PushNotificationSettings from '../components/PushNotificationSettings'
 
 function AdviserDashboard() {
     const { user } = useAuth()
@@ -31,7 +30,6 @@ function AdviserDashboard() {
                     </div>
                 </div>
             </section>
-            <PushNotificationSettings />
             <ProgrammeOverview lockedProgrammeId={user.programmeId} />
         </div>
     )
