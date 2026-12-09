@@ -22,7 +22,7 @@ export const sendStudentProjectMessage = ({ sessionId, studentUserId, content, f
     if (studentUserId) body.append('studentUserId', studentUserId)
     if (content) body.append('content', content)
     if (file) body.append('file', file)
-    return data(api.post('/project-suite/student-messages', body, { headers: { 'Content-Type': 'multipart/form-data' } }))
+    return data(api.post('/project-suite/student-messages', body))
 }
 export const downloadStudentProjectAttachment = (messageId) => api.get(`/project-suite/student-messages/messages/${messageId}/attachment`, { responseType: 'blob' })
 export const getCoordinatorAccess = () => data(api.get('/project-suite/coordinator-access'))
@@ -55,6 +55,6 @@ export const sendProjectGroupMessage = (sessionId, content, file) => {
     body.append('sessionId', sessionId)
     if (content) body.append('content', content)
     if (file) body.append('file', file)
-    return data(api.post('/project-suite/group', body, { headers: { 'Content-Type': 'multipart/form-data' } }))
+    return data(api.post('/project-suite/group', body))
 }
 export const downloadProjectGroupAttachment = (messageId) => api.get(`/project-suite/group/messages/${messageId}/attachment`, { responseType: 'blob' })
