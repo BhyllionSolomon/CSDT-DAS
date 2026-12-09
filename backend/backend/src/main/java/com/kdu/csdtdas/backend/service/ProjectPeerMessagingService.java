@@ -13,9 +13,11 @@ public class ProjectPeerMessagingService {
     private final UserRepository users;
     private final ProjectSupervisionRepository supervisions;
     private final ProjectPeerMessageRepository messages;
+    private final WebPushNotificationService pushNotifications;
     public ProjectPeerMessagingService(UserRepository users, ProjectSupervisionRepository supervisions,
-            ProjectPeerMessageRepository messages) {
+            ProjectPeerMessageRepository messages, WebPushNotificationService pushNotifications) {
         this.users=users; this.supervisions=supervisions; this.messages=messages;
+        this.pushNotifications=pushNotifications;
     }
     public record PeerDto(Long userId, String fullName, String matricNumber, String programme) {}
     public record SendRequest(Long sessionId, Long recipientUserId, String content) {}
@@ -62,6 +64,7 @@ public class ProjectPeerMessagingService {
         m.setAcademicSession(supervisions.findForSession(req.sessionId()).get(0).getAcademicSession());
         m.setSender(actor); m.setRecipient(peer); m.setContent(content);
         messages.save(m);
+        pushNotifications.notifyUser(peer.getId(), actor.getFullName(), m.getId(), "/project-peer-messages");
         return view(actor,peer,req.sessionId());
     }
 
