@@ -33,8 +33,11 @@ function Dashboard() {
 
     return (
         <div>
-            <h2 className="text-2xl font-bold mb-1">Dashboard</h2>
-            <p className="theme-text-muted text-sm mb-6">Welcome back. Here's your department at a glance.</p>
+            <section className="csdt-welcome-panel">
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] mb-1" style={{ color: 'var(--jelly-primary, var(--accent))' }}>CSDT-DAS · Academic workspace</p>
+                <h2 className="text-2xl font-bold leading-tight mb-1">Welcome back</h2>
+                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Here's your department at a glance.</p>
+            </section>
 
             {loading ? (
                 <div className="grid grid-cols-3 gap-4 mb-8">
