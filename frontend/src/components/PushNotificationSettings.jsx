@@ -17,6 +17,7 @@ function PushNotificationSettings() {
     const [busy, setBusy] = useState(false)
     const [message, setMessage] = useState('')
     const [error, setError] = useState('')
+    const [testResult, setTestResult] = useState('')
 
     useEffect(() => {
         let active = true
@@ -72,6 +73,19 @@ function PushNotificationSettings() {
         }
     }
 
+    async function sendTestNotification() {
+        setBusy(true); setError(''); setMessage(''); setTestResult('')
+        try {
+            const registration = await navigator.serviceWorker.ready
+            const subscription = await registration.pushManager.getSubscription()
+            if (!subscription) throw new Error('This browser no longer has a local push subscription. Enable notifications again on this device.')
+            const response = await api.post('/push/test', { endpoint: subscription.endpoint })
+            setTestResult(response.data?.message || 'The push provider accepted the test notification. Check your notification shade.')
+        } catch (err) {
+            setError(err.response?.data?.message || err.message || 'The test notification could not be sent.')
+        } finally { setBusy(false) }
+    }
+
     async function disableNotifications() {
         setBusy(true); setError(''); setMessage('')
         try {
@@ -108,6 +122,7 @@ function PushNotificationSettings() {
                     {!serverReady && supported && <p className="text-sm text-amber-700 mt-2">The server has not confirmed that push delivery is ready. You can check again after the administrator configures it.</p>}
                     {message && <p className="text-sm text-green-700 mt-2">{message}</p>}
                     {error && <p className="text-sm text-red-700 mt-2">{error}</p>}
+                    {testResult && <p className="text-sm mt-2" style={{color:'var(--text-muted)'}}>{testResult}</p>}
                     <div className="mt-3">
                         {enabled ? (
                             <button type="button" onClick={disableNotifications} disabled={busy}
@@ -122,6 +137,11 @@ function PushNotificationSettings() {
                             </button>
                         )}
                     </div>
+                    {enabled && <button type="button" onClick={sendTestNotification} disabled={busy}
+                        className="mt-3 rounded-lg border px-4 py-2 text-sm font-medium disabled:opacity-50"
+                        style={{ borderColor: 'var(--border)' }}>
+                        {busy ? 'Please wait…' : 'Send test notification'}
+                    </button>}
                     <p className="text-xs theme-text-muted mt-2">
                         Enable this once on each phone or computer. On iPhone/iPad, install CSDT-DAS to the Home Screen first, then open it from that icon.
                     </p>
