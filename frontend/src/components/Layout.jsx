@@ -224,6 +224,12 @@ function Layout() {
                     ...(Array.isArray(directRows) ? directRows.map(message => ({ ...message, kind: 'DIRECT', recipient: user?.fullName })) : []),
                 ].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
                 setUnreadMessageCount(unread.length)
+                // Update an exact unread badge where the platform supports the Badging API.
+                if (unread.length > 0 && 'setAppBadge' in navigator) {
+                    navigator.setAppBadge(unread.length).catch(() => {})
+                } else if (unread.length === 0 && 'clearAppBadge' in navigator) {
+                    navigator.clearAppBadge().catch(() => {})
+                }
                 setMessageAlerts(unread.filter(message => !dismissedMessageIds.current.has(`${message.kind}-${message.id}`)).slice(0, 5))
                 if (initialMessageLoad.current) {
                     unread.forEach(message => seenMessageIds.current.add(`${message.kind}-${message.id}`))
@@ -352,7 +358,7 @@ function Layout() {
                         <Mail size={20} style={{ color: 'var(--accent)' }} />
                         <span className="text-sm font-semibold">Messages</span>
                         {unreadMessageCount > 0 && (
-                            <span className="min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center">
+                            <span className="min-w-5 h-5 px-1 rounded-full bg-gradient-to-r from-orange-500 via-amber-400 to-sky-500 text-slate-950 text-[11px] font-bold flex items-center justify-center">
                                 {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
                             </span>
                         )}
