@@ -27,6 +27,16 @@ public class WebPushController {
         return Map.of("message", "This device is now registered for CSDT-DAS notifications.");
     }
 
+    @PostMapping("/test")
+    public Map<String, Object> test(@RequestBody WebPushNotificationService.SubscriptionRequest request,
+                                    Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.UNAUTHORIZED, "You must be signed in.");
+        }
+        return service.testCurrentDevice(authentication.getName(), request == null ? null : request.endpoint());
+    }
+
     @DeleteMapping("/subscriptions")
     public Map<String, String> unsubscribe(@RequestBody WebPushNotificationService.UnsubscribeRequest request,
                                            Authentication authentication) {
