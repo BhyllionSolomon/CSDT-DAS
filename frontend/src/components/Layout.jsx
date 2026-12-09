@@ -224,12 +224,6 @@ function Layout() {
                     ...(Array.isArray(directRows) ? directRows.map(message => ({ ...message, kind: 'DIRECT', recipient: user?.fullName })) : []),
                 ].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
                 setUnreadMessageCount(unread.length)
-                // Update an exact unread badge where the platform supports the Badging API.
-                if (unread.length > 0 && 'setAppBadge' in navigator) {
-                    navigator.setAppBadge(unread.length).catch(() => {})
-                } else if (unread.length === 0 && 'clearAppBadge' in navigator) {
-                    navigator.clearAppBadge().catch(() => {})
-                }
                 setMessageAlerts(unread.filter(message => !dismissedMessageIds.current.has(`${message.kind}-${message.id}`)).slice(0, 5))
                 if (initialMessageLoad.current) {
                     unread.forEach(message => seenMessageIds.current.add(`${message.kind}-${message.id}`))
@@ -252,6 +246,31 @@ function Layout() {
         const timer = window.setInterval(checkMessages, 7000)
         return () => { active = false; window.clearInterval(timer) }
     }, [user?.id, user?.username])
+
+    // Keep the launcher badge visible only while CSDT-DAS is in the background.
+    // Opening the installed app clears the launcher badge; the in-app unread count remains.
+    useEffect(() => {
+        if (!user) return
+        const syncLauncherBadge = () => {
+            if (!('clearAppBadge' in navigator)) return
+            if (document.visibilityState === 'visible') {
+                navigator.clearAppBadge().catch(() => {})
+            } else if (unreadMessageCount > 0 && 'setAppBadge' in navigator) {
+                navigator.setAppBadge(unreadMessageCount).catch(() => {})
+            } else {
+                navigator.clearAppBadge().catch(() => {})
+            }
+        }
+        syncLauncherBadge()
+        document.addEventListener('visibilitychange', syncLauncherBadge)
+        window.addEventListener('focus', syncLauncherBadge)
+        window.addEventListener('pageshow', syncLauncherBadge)
+        return () => {
+            document.removeEventListener('visibilitychange', syncLauncherBadge)
+            window.removeEventListener('focus', syncLauncherBadge)
+            window.removeEventListener('pageshow', syncLauncherBadge)
+        }
+    }, [user?.id, unreadMessageCount])
 
     // Students: find out whether the H.O.D has approved their registration.
     useEffect(() => {
