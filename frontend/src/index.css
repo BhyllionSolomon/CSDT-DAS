@@ -424,3 +424,133 @@ html[data-theme="green"] {
 @media(max-width:1023px){.csdt-main{min-height:calc(100dvh - 3.5rem)}.csdt-brand{margin-top:.65rem}}
 @media(max-width:640px){.csdt-main{padding-left:.85rem!important;padding-right:.85rem!important}.csdt-inbox-trigger{width:100%;justify-content:center}.csdt-app-shell :is(.card,.theme-surface){border-radius:1rem}}
 @media(prefers-reduced-motion:reduce){.csdt-app-shell:before,.csdt-app-shell:after{display:none}}
+
+
+/* ============================================================
+   AUTHENTICATED ENTRY — full blue / cyan / amber jelly-glass
+   Scoped to the public sign-in experience so theme choices and
+   the internal application remain independently readable.
+   ============================================================ */
+.csdt-auth-page{
+  isolation:isolate;
+  background-image:
+    radial-gradient(ellipse 58% 42% at 4% 8%,rgba(15,190,255,.28),transparent 72%),
+    radial-gradient(ellipse 54% 48% at 100% 88%,rgba(255,132,34,.27),transparent 70%),
+    radial-gradient(ellipse 44% 34% at 88% 0%,rgba(115,75,255,.13),transparent 72%),
+    linear-gradient(135deg,rgba(4,15,35,.16),rgba(5,18,34,.02)) !important;
+}
+.csdt-auth-page:before,.csdt-auth-page:after{
+  content:"";position:fixed;z-index:0;pointer-events:none;border-radius:50%;
+  filter:blur(52px);mix-blend-mode:screen;opacity:.48;
+}
+.csdt-auth-page:before{
+  width:clamp(190px,38vw,470px);height:clamp(190px,38vw,470px);
+  top:-12%;left:-10%;
+  background:radial-gradient(circle,rgba(15,202,255,.52),rgba(18,112,218,.12) 48%,transparent 72%);
+}
+.csdt-auth-page:after{
+  width:clamp(210px,42vw,520px);height:clamp(210px,42vw,520px);
+  right:-12%;bottom:-16%;
+  background:radial-gradient(circle,rgba(255,139,43,.48),rgba(255,95,27,.12) 48%,transparent 72%);
+}
+.csdt-auth-card{
+  isolation:isolate;
+  background-color:var(--surface)!important;
+  background-image:
+    radial-gradient(ellipse at 0% 0%,rgba(32,217,255,.16),transparent 48%),
+    radial-gradient(ellipse at 100% 100%,rgba(255,146,46,.13),transparent 50%),
+    linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.025) 42%,rgba(18,146,205,.035))!important;
+  border:1px solid rgba(160,213,255,.30)!important;
+  border-radius:30px!important;
+  box-shadow:0 34px 90px rgba(0,8,25,.30),0 10px 28px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,255,255,.06)!important;
+  backdrop-filter:blur(26px) saturate(1.35);
+  -webkit-backdrop-filter:blur(26px) saturate(1.35);
+}
+.csdt-auth-card:before{
+  content:"";position:absolute;inset:0 0 auto;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(32,217,255,.85) 24%,rgba(255,255,255,.78) 52%,rgba(255,146,46,.9) 78%,transparent);
+  opacity:.85;
+}
+.csdt-auth-form{position:relative;z-index:1}
+.csdt-auth-brand{padding:2px 0 13px;border-bottom:1px solid rgba(120,174,220,.17)}
+.csdt-auth-brand>div:first-child{gap:12px}
+.csdt-auth-brand p:first-child{font-size:clamp(1.15rem,2vw,1.42rem);letter-spacing:.015em}
+.csdt-auth-title{font-size:clamp(1.55rem,3vw,2rem)!important;letter-spacing:-.035em}
+.csdt-auth-fields{margin-top:18px!important}
+.csdt-auth-fields label{font-size:.82rem!important;font-weight:650!important;letter-spacing:.012em}
+.csdt-auth-card input:not([type=checkbox]):not([type=radio]){
+  height:52px!important;border-radius:15px!important;padding:0 15px!important;
+  color:var(--text)!important;background-color:rgba(255,255,255,.075)!important;
+  background-image:linear-gradient(145deg,rgba(255,255,255,.10),rgba(32,217,255,.035) 58%,rgba(255,146,46,.035))!important;
+  border:1px solid rgba(139,190,231,.29)!important;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.11),inset 0 1px 0 rgba(255,255,255,.13),0 3px 12px rgba(0,0,0,.035)!important;
+  transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;
+}
+.csdt-auth-card input::placeholder{color:var(--text-muted);opacity:.78}
+.csdt-auth-card input:focus{
+  border-color:rgba(32,217,255,.88)!important;
+  background-color:rgba(32,217,255,.075)!important;
+  box-shadow:0 0 0 3px rgba(32,217,255,.15),0 0 24px rgba(32,190,255,.12),inset 0 1px 0 rgba(255,255,255,.18)!important;
+}
+.csdt-auth-card .accent-gradient{
+  position:relative;overflow:hidden;
+  min-height:52px;border-radius:16px!important;
+  background:linear-gradient(108deg,#087ec5 0%,#08bce4 42%,#42d7cf 68%,#ffad4d 100%)!important;
+  border:1px solid rgba(255,255,255,.46)!important;
+  box-shadow:0 12px 27px rgba(0,147,214,.24),0 4px 12px rgba(255,145,48,.13),inset 0 1px 0 rgba(255,255,255,.62),inset 0 -2px 0 rgba(0,47,94,.12)!important;
+  text-shadow:0 1px 2px rgba(0,43,79,.22);
+  font-size:1rem!important;font-weight:750!important;
+  transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
+}
+.csdt-auth-card .accent-gradient:before{
+  content:"";position:absolute;left:8%;right:8%;top:1px;height:42%;
+  border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.32),transparent);
+  pointer-events:none;
+}
+.csdt-auth-card .accent-gradient:hover:not(:disabled){
+  filter:saturate(1.16) brightness(1.07);
+  box-shadow:0 15px 32px rgba(0,161,220,.30),0 5px 15px rgba(255,145,48,.19),inset 0 1px 0 rgba(255,255,255,.7)!important;
+  transform:translateY(-1px);
+}
+.csdt-auth-links{margin-top:20px!important}
+.csdt-auth-links button{
+  color:var(--accent)!important;font-weight:700!important;
+  text-decoration:none!important;text-underline-offset:4px;
+  transition:color .18s ease,text-shadow .18s ease;
+}
+.csdt-auth-links button:hover{color:var(--jelly-blue)!important;text-shadow:0 0 16px rgba(32,217,255,.24)}
+.csdt-auth-footer{border-color:rgba(120,174,220,.24)!important}
+.csdt-auth-footer a{color:var(--jelly-orange)!important}
+.csdt-auth-banner{
+  height:clamp(112px,21vw,160px)!important;
+  border:1px solid rgba(255,255,255,.25);
+  box-shadow:0 12px 28px rgba(0,0,0,.19),inset 0 1px 0 rgba(255,255,255,.32);
+}
+.csdt-auth-banner>div:nth-child(2),.csdt-auth-visual>div:nth-child(2){
+  background:linear-gradient(118deg,rgba(0,160,226,.28),rgba(34,211,208,.12) 48%,rgba(255,132,37,.30))!important;
+  opacity:1!important;
+}
+.csdt-auth-banner>div:nth-child(3),.csdt-auth-visual>div:nth-child(3){
+  background:linear-gradient(180deg,rgba(3,12,28,.04),rgba(3,12,28,.78))!important;
+}
+.csdt-auth-visual{box-shadow:inset -1px 0 0 rgba(255,255,255,.18)}
+.csdt-auth-visual:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  border-right:1px solid rgba(255,255,255,.18);
+  background:linear-gradient(115deg,rgba(32,217,255,.09),transparent 42%,rgba(255,146,46,.10));
+}
+.csdt-auth-card .theme-text-muted{opacity:.92}
+.csdt-auth-card .csdt-banner{border-radius:19px!important}
+@media(max-width:640px){
+  .csdt-auth-page{align-items:flex-start!important;padding:18px 12px 26px!important}
+  .csdt-auth-card{border-radius:25px!important;box-shadow:0 24px 58px rgba(0,8,25,.25),inset 0 1px 0 rgba(255,255,255,.38)!important}
+  .csdt-auth-form{padding:22px 19px!important}
+  .csdt-auth-brand{margin-bottom:15px!important}
+  .csdt-auth-banner{margin-bottom:19px!important}
+  .csdt-auth-title{margin-top:2px}
+  .csdt-auth-fields{gap:15px!important}
+  .csdt-auth-card input:not([type=checkbox]):not([type=radio]){height:54px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .csdt-auth-card input,.csdt-auth-card .accent-gradient,.csdt-auth-links button{transition:none!important}
+}
