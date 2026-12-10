@@ -154,8 +154,11 @@ public class AccessControlFilter extends OncePerRequestFilter {
 
         boolean get = "GET".equals(method);
 
-        if (get && (STUDENT_OPEN_GET.matcher(path).matches() || STUDENT_FIXED_GET.matcher(path).matches())) return null;
-        if ("POST".equals(method) && STUDENT_FIXED_POST.matcher(path).matches()) return null;
+        if (get && (STUDENT_OPEN_GET.matcher(path).matches() || STUDENT_FIXED_GET.matcher(path).matches()
+                || path.equals("/api/push/public-key"))) return null;
+        if ("POST".equals(method) && (STUDENT_FIXED_POST.matcher(path).matches()
+                || path.equals("/api/push/subscriptions") || path.equals("/api/push/test"))) return null;
+        if ("DELETE".equals(method) && path.equals("/api/push/subscriptions")) return null;
 
         if (get) {
             Matcher own = STUDENT_OWN_GET.matcher(path);
@@ -170,6 +173,10 @@ public class AccessControlFilter extends OncePerRequestFilter {
 
     private boolean stagePathAllowed(String mode, String method, String path) {
         if (STUDENT_ACCOUNT.matcher(path).matches()) return true;
+        // Project-only students must be able to register, test and revoke their own device push subscription.
+        if (("GET".equals(method) && path.equals("/api/push/public-key"))
+                || (("POST".equals(method) || "DELETE".equals(method))
+                    && (path.equals("/api/push/subscriptions") || ("POST".equals(method) && path.equals("/api/push/test")))) return true;
         if (("GET".equals(method) && (path.equals("/api/final-year-project/access/mine") || path.equals("/api/clearance/mine")))
                 || ("POST".equals(method) && (path.equals("/api/clearance/activate")
                     || path.equals("/api/final-year-project/access/activate")
