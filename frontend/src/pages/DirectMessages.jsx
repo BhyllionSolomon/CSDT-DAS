@@ -22,6 +22,7 @@ export default function DirectMessages() {
   const fileInput=useRef(null)
   const draftRef=useRef('')
   const typingActive=useRef(false)
+  const lastTypedAt=useRef(0)
 
   const loadInbox=async()=>{try{const r=await api.get('/messages/direct/inbox');setThreads(r.data||[])}catch(e){setError('Unable to load your inbox. Please refresh the page.')}}
   useEffect(()=>{loadInbox()},[])
@@ -32,7 +33,8 @@ export default function DirectMessages() {
     let live=true
     const refresh=async()=>{
       try{
-        if(typingActive.current&&draftRef.current.trim()) await api.post('/messages/direct/'+person.id+'/typing',{typing:true})
+        if(typingActive.current&&draftRef.current.trim()&&Date.now()-lastTypedAt.current<3000) await api.post('/messages/direct/'+person.id+'/typing',{typing:true})
+        else if(typingActive.current){typingActive.current=false;await api.post('/messages/direct/'+person.id+'/typing',{typing:false})}
         const r=await api.get('/messages/direct/'+person.id+'/typing')
         if(live)setRecipientTyping(Boolean(r.data?.typing))
       }catch{if(live)setRecipientTyping(false)}
@@ -43,6 +45,7 @@ export default function DirectMessages() {
   },[person?.id])
   const changeDraft=value=>{
     setDraft(value);draftRef.current=value
+    if(value.trim())lastTypedAt.current=Date.now()
     if(!person)return
     const active=Boolean(value.trim())
     if(active!==typingActive.current){typingActive.current=active;api.post('/messages/direct/'+person.id+'/typing',{typing:active}).catch(()=>{})}
