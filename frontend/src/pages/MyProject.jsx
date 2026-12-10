@@ -13,6 +13,12 @@ function MyProject() {
     const [showMessages, setShowMessages] = useState(searchParams.get('openMessages') === '1')
     const [showGroup, setShowGroup] = useState(false)
 
+    // Notification links can target /my-project while this page is already mounted.
+    // Keep the conversation modal in sync with URL changes in that case too.
+    useEffect(() => {
+        if (searchParams.get('openMessages') === '1') setShowMessages(true)
+    }, [searchParams])
+
     useEffect(() => { getMyProject().then(setData).catch((e) => setError(errorOf(e))) }, [])
 
     const charts = useMemo(() => {
