@@ -176,7 +176,7 @@ public class AccessControlFilter extends OncePerRequestFilter {
         // Project-only students must be able to register, test and revoke their own device push subscription.
         if (("GET".equals(method) && path.equals("/api/push/public-key"))
                 || (("POST".equals(method) || "DELETE".equals(method))
-                    && (path.equals("/api/push/subscriptions") || ("POST".equals(method) && path.equals("/api/push/test")))) return true;
+                    && (path.equals("/api/push/subscriptions") || ("POST".equals(method) && path.equals("/api/push/test"))))) return true;
         if (("GET".equals(method) && (path.equals("/api/final-year-project/access/mine") || path.equals("/api/clearance/mine")))
                 || ("POST".equals(method) && (path.equals("/api/clearance/activate")
                     || path.equals("/api/final-year-project/access/activate")
