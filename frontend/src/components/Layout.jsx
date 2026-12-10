@@ -312,6 +312,7 @@ function Layout() {
         ? [{ label: 'Access', items: [{ to: '/student-activation', label: 'Full Application Activation' }] },
            { label: 'Final Year Project', items: [
             { to: '/my-project', label: 'My Project & Supervisor Messages' },
+            { to: '/messages', label: 'Messages & Inbox' },
             { to: '/my-project-supervisor', label: 'My Project Supervisor' },
             { to: '/final-year-project-journal', label: 'Project Journal & Study Time' },
             { to: '/project-peer-messages', label: 'Project Peer Messages' },
@@ -330,7 +331,7 @@ function Layout() {
         if (user?.role !== 'STUDENT') return
         if (registrationOnly && location.pathname !== '/student-activation') {
             navigate('/student-activation', { replace: true })
-        } else if (projectOnly && !['/student-activation','/my-project','/my-project-supervisor','/final-year-project-journal','/project-survey','/project-peer-messages'].includes(location.pathname)) {
+        } else if (projectOnly && !['/student-activation','/my-project','/messages','/my-project-supervisor','/final-year-project-journal','/project-survey','/project-peer-messages'].includes(location.pathname)) {
             navigate('/my-project', { replace: true })
         } else if (fullNoFyp && FYP_STUDENT_PATHS.has(location.pathname)) {
             navigate('/student-activation', { replace: true })
