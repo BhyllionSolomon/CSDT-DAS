@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Download, FileText, Mic, Paperclip, Send, Users, Video, X } from 'lucide-react'
 import ProjectMeeting from './ProjectMeeting'
-import { getProjectGroup, sendProjectGroupMessage, downloadProjectGroupAttachment } from '../services/projectSuiteService'
+import { getProjectGroup, sendProjectGroupMessage, downloadProjectGroupAttachment, getProjectMeetingStatus } from '../services/projectSuiteService'
 
 const stamp = (v) => v ? new Date(v).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : ''
 const errorOf = (e) => e.response?.data?.message || e.message || 'Something went wrong.'
@@ -13,12 +13,15 @@ export default function ProjectGroupChat({ sessionId, onClose }) {
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
     const [meetingMode, setMeetingMode] = useState(null)
+    const [meetingsAvailable, setMeetingsAvailable] = useState(false)
+    const [meetingStatusChecked, setMeetingStatusChecked] = useState(false)
 
     useEffect(() => {
         if (!sessionId) return undefined
         let active = true
         const refresh = () => getProjectGroup(sessionId).then(v => { if (active) { setGroup(v); setError('') } }).catch(e => { if (active) setError(errorOf(e)) })
         refresh()
+        getProjectMeetingStatus().then(v => { if (active) setMeetingsAvailable(v?.available === true) }).catch(() => { if (active) setMeetingsAvailable(false) }).finally(() => { if (active) setMeetingStatusChecked(true) })
         const timer = window.setInterval(refresh, 5000)
         return () => { active = false; window.clearInterval(timer) }
     }, [sessionId])
@@ -52,8 +55,9 @@ export default function ProjectGroupChat({ sessionId, onClose }) {
             <header className="p-4 border-b theme-border flex flex-wrap items-start justify-between gap-3">
                 <div><h3 className="font-semibold text-lg">Project Group Discussion</h3><p className="text-xs theme-text-muted">{group?.session || 'Loading group…'} · Shared with your allocated supervisor and assigned students</p></div>
                 <div className="flex items-center gap-2 flex-wrap">
-                    <button onClick={() => setMeetingMode('AUDIO')} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold border theme-border"><Mic size={15}/> Audio meeting</button>
-                    <button onClick={() => setMeetingMode('VIDEO')} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold accent-gradient text-white"><Video size={15}/> Video meeting</button>
+                    {meetingsAvailable && <button onClick={() => setMeetingMode('AUDIO')} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold border theme-border"><Mic size={15}/> Audio meeting</button>}
+                    {meetingsAvailable && <button onClick={() => setMeetingMode('VIDEO')} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold accent-gradient text-white"><Video size={15}/> Video meeting</button>}
+                    {meetingStatusChecked && !meetingsAvailable && <span className="text-[11px] theme-text-muted">Online meetings unavailable</span>}
                     <button onClick={onClose} className="border theme-border rounded-lg p-2" aria-label="Close"><X size={17}/></button>
                 </div>
             </header>
