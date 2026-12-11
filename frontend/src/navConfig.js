@@ -102,6 +102,9 @@ export const lecturerGroups = [
             { to: '/claim-courses', label: 'Claim Course' },
             { to: '/course-catalogue-import', label: 'Course Catalogue (Read-only)' },
         ] },
+    { label: 'COMMUNICATION', items: [
+            { to: '/online-meeting', label: 'Online Meeting' },
+        ] },
     { label: 'Teaching', items: [
             { to: '/teaching', label: 'Materials & Online Classes' },
             { to: '/lab-manual-workflow', label: 'Upload Lab Manual' },
@@ -188,6 +191,9 @@ export const adviserGroups = [
 
 export const studentGroups = [
     notices,
+    { label: 'COMMUNICATION', items: [
+            { to: '/online-meeting', label: 'Join Online Meeting' },
+        ] },
     { label: 'Academics', items: [
             { to: '/register-courses', label: 'Course Registration' },
             { to: '/my-registration', label: 'Registration & Payment' },
