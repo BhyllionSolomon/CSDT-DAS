@@ -64,6 +64,9 @@ export const hodGroups = [
             { to: '/advisers', label: 'Manage Advisers' },
             { to: '/final-year-project-access-review', label: 'Final Year Project Registration Review' },
         ] },
+    { label: 'COMMUNICATION', items: [
+            { to: '/online-meeting', label: 'Online Meeting' },
+        ] },
     { label: 'Final-Year Projects', items: [
             { to: '/project-coordinator', label: 'Project Coordinator Dashboard / Messages' },
             { to: '/final-year-project-supervision', label: 'Supervision Hours & Performance' },
@@ -271,5 +274,5 @@ export const GROUP_ICONS = {
     'Results': ClipboardCheck, 'Exams': FileSpreadsheet, 'Teaching': Video,
     'Learning': Video, 'Attendance': ClipboardCheck, 'Continuous Assessment': ClipboardCheck,
     'Exam Scoresheet': FileSpreadsheet, 'Programme': BookOpen, 'Academics': GraduationCap,
-    'My Results': FileSpreadsheet, 'Laboratory': FlaskConical,
+    'My Results': FileSpreadsheet, 'Laboratory': FlaskConical, 'COMMUNICATION': Video,
 }
