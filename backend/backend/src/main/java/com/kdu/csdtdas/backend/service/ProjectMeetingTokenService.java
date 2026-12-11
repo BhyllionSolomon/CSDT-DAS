@@ -43,9 +43,13 @@ public class ProjectMeetingTokenService {
         this.supervisions = supervisions;
     }
 
+    public boolean isAvailable() {
+        return liveKitUrl != null && (liveKitUrl.startsWith("wss://") || liveKitUrl.startsWith("ws://"))
+                && apiKey != null && !apiKey.isBlank() && apiSecret != null && !apiSecret.isBlank();
+    }
+
     public MeetingToken createToken(String username, Long sessionId, String requestedMode) {
-        if (liveKitUrl == null || liveKitUrl.isBlank() || apiKey == null || apiKey.isBlank()
-                || apiSecret == null || apiSecret.isBlank()) {
+        if (!isAvailable()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Online meetings are not configured. Please contact the administrator.");
         }
