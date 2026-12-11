@@ -37,7 +37,7 @@ public class ProjectMeetingController {
                 request.identity(), request.trackSid());
     }
 
-    public record MuteRequest(Long sessionId, Long supervisorId, String identity, String trackSid, boolean muted) {}
+    public record MuteRequest(Long sessionId, Long supervisorId, String identity, String trackSid) {}
 
     @PostMapping("/token")
     public ProjectMeetingTokenService.MeetingToken token(@RequestBody TokenRequest request,
