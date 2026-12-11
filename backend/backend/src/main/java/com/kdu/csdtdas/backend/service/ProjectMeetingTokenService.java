@@ -68,13 +68,23 @@ public class ProjectMeetingTokenService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Your account is not active."));
 
         List<ProjectSupervision> sessionRows = supervisions.findForSession(sessionId);
-        ProjectSupervision membership = sessionRows.stream()
-                .filter(p -> actor.getStudent() != null
-                        ? p.getStudent().getId().equals(actor.getStudent().getId())
-                        : p.getSupervisor().getId().equals(actor.getId()))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "You are not a member of a project supervision group for this session."));
+        ProjectSupervision membership = null;
+        // Accounts may hold more than one role. Prefer the caller's own student allocation,
+        // then allow the same account to join groups it supervises as an additional role.
+        if (actor.getStudent() != null) {
+            membership = sessionRows.stream()
+                    .filter(p -> p.getStudent().getId().equals(actor.getStudent().getId()))
+                    .findFirst().orElse(null);
+        }
+        if (membership == null) {
+            membership = sessionRows.stream()
+                    .filter(p -> p.getSupervisor().getId().equals(actor.getId()))
+                    .findFirst().orElse(null);
+        }
+        if (membership == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You are not a member of a project supervision group for this session.");
+        }
 
         Long supervisorId = membership.getSupervisor().getId();
         String roomName;
