@@ -5,6 +5,8 @@ import api from '../services/api'
 import ProjectStudentChat from '../components/ProjectStudentChat'
 import ProjectGroupChat from '../components/ProjectGroupChat'
 import ProjectMeeting from '../components/ProjectMeeting'
+import { getProjectMeetingStatus } from '../services/projectSuiteService'
+import { Video, Mic } from 'lucide-react'
 import { getMyCoSupervisedStudents, issueProjectCoSupervisionInvitation } from '../services/projectSuiteService'
 
 const msg = (err) => err.response?.data?.message || err.message
@@ -24,6 +26,9 @@ function MyProjectStudents() {
     const [coInvite, setCoInvite] = useState(null)
     const [coBusy, setCoBusy] = useState(false)
     const [coMeeting, setCoMeeting] = useState(null)
+    const [meetingAvailable, setMeetingAvailable] = useState(false)
+    const [meetingStatusChecked, setMeetingStatusChecked] = useState(false)
+    const [primaryMeetingMode, setPrimaryMeetingMode] = useState(null)
     const [currentSessionId, setCurrentSessionId] = useState(null)
     const sessionId = Number(searchParams.get('sessionId')) || rows[0]?.sessionId || currentSessionId
 
@@ -32,6 +37,10 @@ function MyProjectStudents() {
         const sessionId = Number(searchParams.get('sessionId'))
         if (studentUserId && sessionId) setChatTarget({ studentUserId, sessionId })
     }, [searchParams])
+
+    useEffect(() => {
+        getProjectMeetingStatus().then(v => setMeetingAvailable(v?.available === true)).catch(() => setMeetingAvailable(false)).finally(() => setMeetingStatusChecked(true))
+    }, [])
 
     useEffect(() => {
         getMyStudents().then(setRows).catch((e) => setError(msg(e))).finally(() => setLoading(false))
@@ -83,6 +92,18 @@ function MyProjectStudents() {
                     {issuingCodes ? 'Generating…' : 'Issue FYP codes to existing accounts'}
                 </button>
             </div>}
+            {rows.length > 0 && <section className="card p-4 mb-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 className="font-semibold">Online Project Meeting</h3>
+                        <p className="text-sm theme-text-muted">Start an audio or video conference with your assigned project students. Students can join from their own CSDT-DAS accounts.</p>
+                    </div>
+                    {meetingAvailable ? <div className="flex flex-wrap gap-2">
+                        <button onClick={() => setPrimaryMeetingMode('AUDIO')} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold border theme-border"><Mic size={16}/> Start audio meeting</button>
+                        <button onClick={() => setPrimaryMeetingMode('VIDEO')} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold accent-gradient text-white"><Video size={16}/> Start video conference</button>
+                    </div> : <span className="text-xs theme-text-muted">{meetingStatusChecked ? 'Online meetings are not enabled on the active server yet.' : 'Checking online meeting availability…'}</span>}
+                </div>
+            </section>}
             {fypCodeSummary && fypCodes.length === 0 && <p className="card p-3 mb-5 text-sm theme-text-muted">No new FYP codes were needed. Existing FYP activations or pending codes were left unchanged; students without accounts still need the separate account-creation process.</p>}
             {fypCodes.length > 0 && <section className="card p-4 mb-5 space-y-2">
                 <h3 className="font-semibold">FYP activation codes — share privately</h3>
@@ -144,6 +165,7 @@ function MyProjectStudents() {
             {showGroup && rows[0]?.sessionId && <ProjectGroupChat sessionId={rows[0].sessionId} onClose={() => setShowGroup(false)} />}
             {chatTarget && <ProjectStudentChat sessionId={chatTarget.sessionId} studentUserId={chatTarget.studentUserId} onClose={() => setChatTarget(null)} />}
             {coMeeting && <ProjectMeeting sessionId={coMeeting.sessionId} supervisorId={coMeeting.supervisorId} mode={coMeeting.mode} onClose={() => setCoMeeting(null)} />}
+            {primaryMeetingMode && rows[0]?.sessionId && <ProjectMeeting sessionId={rows[0].sessionId} mode={primaryMeetingMode} onClose={() => setPrimaryMeetingMode(null)} />}
         </div>
     )
 }
