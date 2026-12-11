@@ -52,8 +52,8 @@ class ProjectMeetingTokenServiceTest {
 
         ProjectSupervision allocation = new ProjectSupervision();
         allocation.setSupervisor(supervisor);
-        when(users.findByUsername("supervisor")).thenReturn(Optional.of(supervisor));
-        when(supervisions.findForSession(SESSION_ID)).thenReturn(List.of(allocation));
+        lenient().when(users.findByUsername("supervisor")).thenReturn(Optional.of(supervisor));
+        lenient().when(supervisions.findForSession(SESSION_ID)).thenReturn(List.of(allocation));
     }
 
     @Test
