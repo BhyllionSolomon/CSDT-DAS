@@ -42,6 +42,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
     const roomRef = useRef(null)
     const presentationRef = useRef(null)
     const presentationCanvasRef = useRef(null)
+    const presentationCanvasHostRef = useRef(null)
     const presentationStreamRef = useRef(null)
     const presentationTrackRef = useRef(null)
     const fileInputRef = useRef(null)
@@ -193,6 +194,8 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
             canvas.width = 1280
             canvas.height = 720
             presentationCanvasRef.current = canvas
+            canvas.className = 'block w-full h-full object-contain bg-black'
+            canvas.setAttribute('aria-label', 'Live slide presentation')
             let source
             if (extension === 'pptx') {
                 const { PptxRenderer } = await import('pptx-browser')
@@ -210,6 +213,8 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
             }
             presentationRef.current = source
             await renderSlide(0, source)
+            if (!canvas.width || !canvas.height) throw new Error('The first slide could not be rendered. Please try exporting the presentation as PDF.')
+            if (presentationCanvasHostRef.current) presentationCanvasHostRef.current.replaceChildren(canvas)
             const stream = canvas.captureStream(15)
             const videoTrack = stream.getVideoTracks()[0]
             const publication = await roomRef.current.localParticipant.publishTrack(videoTrack, {
@@ -252,7 +257,9 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
         if (presentationRef.current?.renderer) presentationRef.current.renderer.destroy()
         if (presentationRef.current?.document?.destroy) await presentationRef.current.document.destroy()
         presentationRef.current = null
+        presentationCanvasRef.current?.remove?.()
         presentationCanvasRef.current = null
+        if (presentationCanvasHostRef.current) presentationCanvasHostRef.current.replaceChildren()
         setPresentation(null)
         setSlideIndex(0)
         setLocalScreen(null)
@@ -298,9 +305,9 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                     <MediaTrack track={track}/>
                     <span className="absolute bottom-2 left-2 text-xs bg-black/70 rounded-md px-2 py-1">{participant.name || participant.identity} · presenting</span>
                 </section>)}
-                {localScreen && <section className="relative w-full h-[72vh] min-h-[260px] max-h-[900px] aspect-video mx-auto mb-3 rounded-xl bg-black overflow-hidden ring-1 ring-white/15">
-                    <MediaTrack track={localScreen} muted/>
-                    <span className="absolute bottom-2 left-2 text-xs bg-black/70 rounded-md px-2 py-1">You · presenting slides</span>
+                {presentation && <section className="relative w-full h-[72vh] min-h-[260px] max-h-[900px] mx-auto mb-3 rounded-xl bg-black overflow-hidden ring-1 ring-white/15">
+                    <div ref={presentationCanvasHostRef} className="w-full h-full flex items-center justify-center"/>
+                    <span className="absolute bottom-2 left-2 text-xs bg-black/70 rounded-md px-2 py-1 pointer-events-none">You · presenting slides</span>
                 </section>}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                     <section className="relative h-36 sm:h-44 rounded-xl bg-slate-900 overflow-hidden">
