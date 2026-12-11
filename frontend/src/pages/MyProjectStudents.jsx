@@ -4,6 +4,8 @@ import { getMyStudents } from '../services/projectService'
 import api from '../services/api'
 import ProjectStudentChat from '../components/ProjectStudentChat'
 import ProjectGroupChat from '../components/ProjectGroupChat'
+import ProjectMeeting from '../components/ProjectMeeting'
+import { getMyCoSupervisedStudents, issueProjectCoSupervisionInvitation } from '../services/projectSuiteService'
 
 const msg = (err) => err.response?.data?.message || err.message
 
@@ -17,6 +19,12 @@ function MyProjectStudents() {
     const [fypCodes, setFypCodes] = useState([])
     const [fypCodeSummary, setFypCodeSummary] = useState(null)
     const [issuingCodes, setIssuingCodes] = useState(false)
+    const [coRows, setCoRows] = useState([])
+    const [coMatric, setCoMatric] = useState('')
+    const [coInvite, setCoInvite] = useState(null)
+    const [coBusy, setCoBusy] = useState(false)
+    const [coMeeting, setCoMeeting] = useState(null)
+    const sessionId = Number(searchParams.get('sessionId')) || rows[0]?.sessionId
 
     useEffect(() => {
         const studentUserId = Number(searchParams.get('openMessagesFor'))
@@ -27,6 +35,23 @@ function MyProjectStudents() {
     useEffect(() => {
         getMyStudents().then(setRows).catch((e) => setError(msg(e))).finally(() => setLoading(false))
     }, [])
+
+    useEffect(() => {
+        if (!sessionId) return
+        getMyCoSupervisedStudents(sessionId).then(setCoRows).catch((e) => setError(msg(e)))
+    }, [sessionId])
+
+    async function issueCoInvitation(e) {
+        e.preventDefault()
+        if (!sessionId || !coMatric.trim()) return
+        setCoBusy(true); setError(null); setCoInvite(null)
+        try {
+            setCoInvite(await issueProjectCoSupervisionInvitation(coMatric.trim(), sessionId))
+            setCoMatric('')
+            setCoRows(await getMyCoSupervisedStudents(sessionId))
+        } catch (e) { setError(msg(e)) }
+        finally { setCoBusy(false) }
+    }
 
     async function issueFypCodes() {
         if (!window.confirm('Generate separate FYP activation codes for your allocated students who already have CSDT-DAS accounts?')) return
@@ -61,6 +86,27 @@ function MyProjectStudents() {
                 </table></div>
             </section>}
 
+            {sessionId && <section className="card p-4 mb-5">
+                <h3 className="font-semibold mb-1">Co-supervised Students</h3>
+                <p className="text-sm theme-text-muted mb-3">Invite an already allocated student using their matriculation number. This creates a separate meeting-only relationship; it does not change their primary supervisor or grant group messages or document access.</p>
+                <form onSubmit={issueCoInvitation} className="flex flex-wrap gap-2 mb-3">
+                    <input value={coMatric} onChange={e => setCoMatric(e.target.value.toUpperCase())} placeholder="Student matriculation number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]"/>
+                    <button disabled={coBusy || !coMatric.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{coBusy ? 'Issuing…' : 'Issue private code'}</button>
+                </form>
+                {coInvite && <div className="rounded-lg border theme-border p-3 mb-3">
+                    <p className="text-sm font-semibold">Share this code privately with {coInvite.studentName}</p>
+                    <p className="font-mono text-xl font-bold tracking-widest my-2">{coInvite.code}</p>
+                    <p className="text-xs theme-text-muted">Expires: {new Date(coInvite.expiresAt).toLocaleString('en-GB')}. The code is shown only once. The student must redeem it while signed in to their own existing account.</p>
+                </div>}
+                {coRows.length === 0 ? <p className="text-sm theme-text-muted">No students have activated co-supervision with you for this session.</p> :
+                    <div className="divide-y theme-border">{coRows.map((s, i) => <div key={s.matricNumber + i} className="py-3 flex flex-wrap items-center justify-between gap-2">
+                        <div><p className="text-sm font-semibold">{s.fullName}</p><p className="text-xs theme-text-muted">{s.matricNumber} · {s.programme}</p></div>
+                        <div className="flex gap-2">
+                            <button onClick={() => setCoMeeting({sessionId:s.sessionId, supervisorId:s.coSupervisorId, mode:'AUDIO'})} className="border theme-border rounded-lg px-3 py-2 text-xs">Audio meeting</button>
+                            <button onClick={() => setCoMeeting({sessionId:s.sessionId, supervisorId:s.coSupervisorId, mode:'VIDEO'})} className="accent-gradient text-white rounded-lg px-3 py-2 text-xs">Video meeting</button>
+                        </div>
+                    </div>)}</div>}
+            </section>}
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
 
             {rows.length === 0 ? (
@@ -90,6 +136,7 @@ function MyProjectStudents() {
             )}
             {showGroup && rows[0]?.sessionId && <ProjectGroupChat sessionId={rows[0].sessionId} onClose={() => setShowGroup(false)} />}
             {chatTarget && <ProjectStudentChat sessionId={chatTarget.sessionId} studentUserId={chatTarget.studentUserId} onClose={() => setChatTarget(null)} />}
+            {coMeeting && <ProjectMeeting sessionId={coMeeting.sessionId} supervisorId={coMeeting.supervisorId} mode={coMeeting.mode} onClose={() => setCoMeeting(null)} />}
         </div>
     )
 }
