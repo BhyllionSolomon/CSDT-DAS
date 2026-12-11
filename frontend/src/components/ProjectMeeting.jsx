@@ -56,10 +56,15 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
     useEffect(() => {
         if (!presentation || !presentationCanvasRef.current || !presentationCanvasHostRef.current) return
         const canvas = presentationCanvasRef.current
-        canvas.style.width = '100%'
-        canvas.style.height = '100%'
+        // Preserve the slide's intrinsic aspect ratio and fit the complete slide
+        // inside the available stage without stretching or cropping.
+        canvas.style.width = 'auto'
+        canvas.style.height = 'auto'
+        canvas.style.maxWidth = '100%'
+        canvas.style.maxHeight = '100%'
         canvas.style.objectFit = 'contain'
         canvas.style.display = 'block'
+        canvas.style.flex = '0 1 auto'
         presentationCanvasHostRef.current.replaceChildren(canvas)
     }, [presentation])
 
@@ -204,7 +209,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
             canvas.width = 1280
             canvas.height = 720
             presentationCanvasRef.current = canvas
-            canvas.className = 'block w-full h-full object-contain bg-black'
+            canvas.className = 'block max-w-full max-h-full object-contain bg-black'
             canvas.setAttribute('aria-label', 'Live slide presentation')
             let source
             if (extension === 'pptx') {
