@@ -177,10 +177,18 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
             setError('The presentation must be 25 MB or smaller.')
             return
         }
+        if (remoteScreenTracks.length > 0) {
+            setError('Another participant is presenting. Wait until they stop sharing before starting your slides.')
+            return
+        }
         setLoadingSlides(true)
         setError('')
         try {
             await stopPresentation()
+            if (sharing) {
+                await roomRef.current.localParticipant.setScreenShareEnabled(false)
+                setSharing(false)
+            }
             const canvas = document.createElement('canvas')
             presentationCanvasRef.current = canvas
             let source
@@ -340,7 +348,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                 <button onClick={toggleCamera} disabled={!room} className="rounded-full p-3 bg-slate-800 disabled:opacity-40" aria-label={cameraOn ? 'Turn off camera' : 'Turn on camera'}>{cameraOn ? <Camera/> : <CameraOff/>}</button>
                 <button onClick={toggleShare} disabled={!room || loadingSlides} className={'rounded-full p-3 ' + (sharing && !presentation ? 'bg-emerald-700' : 'bg-slate-800')} aria-label={sharing ? 'Stop sharing' : 'Share screen'}><MonitorUp/></button>
                 <input ref={fileInputRef} type="file" accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" className="hidden" onChange={e => startPresentation(e.target.files?.[0])}/>
-                <button onClick={() => fileInputRef.current?.click()} disabled={!room || loadingSlides || Boolean(presentation)} className="flex items-center gap-2 rounded-full px-4 py-3 bg-indigo-700 hover:bg-indigo-600 disabled:opacity-40 text-sm">
+                <button onClick={() => fileInputRef.current?.click()} disabled={!room || loadingSlides || Boolean(presentation) || remoteScreenTracks.length > 0} className="flex items-center gap-2 rounded-full px-4 py-3 bg-indigo-700 hover:bg-indigo-600 disabled:opacity-40 text-sm">
                     <FileUp size={17}/>{loadingSlides ? 'Loading slides…' : 'Present slides'}
                 </button>
             </>}
