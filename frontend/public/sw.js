@@ -1,4 +1,4 @@
-const CACHE = 'csdt-shell-v7'
+const CACHE = 'csdt-shell-v8'
 const SHELL = ['/offline.html', '/icon.svg', '/notification-badge.svg']
 
 self.addEventListener('install', (event) => {
@@ -36,13 +36,36 @@ self.addEventListener('message', (event) => {
     ]))
 })
 
-// Always request the latest application document; use the offline page only when disconnected.
+// Navigation is network-first, but mobile networks can briefly drop a request
+// even while the device still has internet. Retry transient failures before
+// showing the offline recovery page.
+async function fetchNavigationWithRetry(request) {
+    const retryDelays = [0, 900, 1800, 3200]
+    let lastError
+
+    for (const delay of retryDelays) {
+        if (delay) await new Promise((resolve) => setTimeout(resolve, delay))
+        try {
+            const response = await fetch(new Request(request, { cache: 'no-store' }))
+            // Retry temporary host/server errors; preserve normal redirects and 4xx responses.
+            if (response.status >= 500 && response.status <= 599) {
+                lastError = new Error('Temporary website server error: ' + response.status)
+                continue
+            }
+            return response
+        } catch (error) {
+            lastError = error
+        }
+    }
+
+    const offlinePage = await caches.match('/offline.html')
+    if (offlinePage) return offlinePage
+    throw lastError || new Error('CSDT-DAS could not be reached')
+}
+
 self.addEventListener('fetch', (event) => {
     if (event.request.mode !== 'navigate') return
-    event.respondWith(
-        fetch(new Request(event.request, { cache: 'no-store' }))
-            .catch(() => caches.match('/offline.html'))
-    )
+    event.respondWith(fetchNavigationWithRetry(event.request))
 })
 
 // Background Web Push: this runs even when the CSDT-DAS page is not open.
