@@ -39,7 +39,7 @@ public class AccessControlFilter extends OncePerRequestFilter {
     private static final Pattern STUDENT_OPEN_GET = Pattern.compile(
             "^/api/(courses|academic-sessions|sessions|programmes|levels|departments|unit-limits)(/.*)?$");
     private static final Pattern STUDENT_FIXED_GET = Pattern.compile(
-            "^/api/(advisers/mine|clearance/mine|registration-form/mine|materials/mine|online-classes/mine|feedback/mine|project-suite/mine|project-suite/student-messages/(mine|unread|messages/\\d+/attachment)|project-suite/group(/.*)?|project-meetings/status|project-suite/peer-messages(/.*)?|academic-sessions/project-supervisor/mine|project-survey/state|materials/\\d+/download"
+            "^/api/(advisers/mine|clearance/mine|registration-form/mine|materials/mine|online-classes/mine|feedback/mine|project-suite/mine|project-suite/student-messages/(mine|unread|messages/\\d+/attachment)|project-suite/group(/.*)?|project-meetings/status|project-co-supervision/mine/student|project-suite/peer-messages(/.*)?|academic-sessions/project-supervisor/mine|project-survey/state|materials/\\d+/download"
                     + "|timetable/view|exams/my-timetable|lab/student/manuals|lab/student/manuals/payments/verify|lab/student/manuals/orders/\\d+/receipt|ca/submissions/\\d+/file|final-year-project/access/mine|final-year-project/journal/mine|messages/direct/(inbox|search|unread|\\d+|\\d+/typing|attachments/\\d+))$");
     private static final Pattern STUDENT_FIXED_POST = Pattern.compile(
             "^/api/(clearance/(submit|activate)|self-results/extract|feedback/submit|project-survey/submit|project-suite/student-messages|project-suite/group|project-suite/peer-messages|online-classes/\\d+/join"
@@ -182,7 +182,7 @@ public class AccessControlFilter extends OncePerRequestFilter {
                     || path.equals("/api/final-year-project/access/activate")
                     || path.equals("/api/final-year-project/access/submit")))) return true;
         if (!"PROJECT_ONLY".equals(mode)) return false;
-        if ("GET".equals(method) && path.equals("/api/project-meetings/status")) return true;
+        if ("GET".equals(method) && (path.equals("/api/project-meetings/status") || path.equals("/api/project-co-supervision/mine/student"))) return true;
         if ("POST".equals(method) && path.equals("/api/project-co-supervision/redeem")) return true;
         if ("GET".equals(method) && (path.equals("/api/project-suite/mine")
                 || path.equals("/api/academic-sessions/project-supervisor/mine")
