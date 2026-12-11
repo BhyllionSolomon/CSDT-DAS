@@ -62,3 +62,8 @@ export const downloadProjectGroupAttachment = (messageId) => api.get(`/project-s
 export const createProjectMeetingToken = (sessionId, mode) => data(api.post('/project-meetings/token', { sessionId, mode } ))
 
 export const getProjectMeetingStatus = () => data(api.get('/project-meetings/status'))
+
+export const issueProjectCoSupervisionInvitation = (matricNumber, sessionId) => data(api.post('/project-co-supervision/invitations', { matricNumber, sessionId }))
+export const getMyCoSupervisedStudents = (sessionId) => data(api.get('/project-co-supervision/mine', { params: { sessionId } }))
+export const redeemProjectCoSupervisionInvitation = (code) => data(api.post('/project-co-supervision/redeem', { code }))
+export const getMyCoSupervisors = () => data(api.get('/project-co-supervision/mine/student'))
