@@ -117,7 +117,14 @@ public class AccessControlFilter extends OncePerRequestFilter {
             Long ownId = user.getStudent() != null ? user.getStudent().getId() : null;
             String problem;
 
-            if ("POST".equals(method) && STUDENT_BODY_OWN.matcher(path).matches()) {
+            boolean coSupervisorStaffRequest =
+                    (("POST".equals(method) && path.equals("/api/project-co-supervision/invitations"))
+                    || ("GET".equals(method) && path.equals("/api/project-co-supervision/mine")))
+                    && user.getRoles().stream().anyMatch(Set.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER", "HOD", "ADMIN")::contains);
+
+            if (coSupervisorStaffRequest) {
+                problem = null;
+            } else if ("POST".equals(method) && STUDENT_BODY_OWN.matcher(path).matches()) {
                 byte[] body = readBody(request);
                 if (body == null) {
                     problem = "request too large";
@@ -132,7 +139,7 @@ public class AccessControlFilter extends OncePerRequestFilter {
             }
 
             String accessMode = finalYearProjectAccess.accessMode(auth.getName());
-            if (!Set.of("FULL", "FULL_NO_FYP").contains(accessMode) && !stagePathAllowed(accessMode, method, path)) {
+            if (!coSupervisorStaffRequest && !Set.of("FULL", "FULL_NO_FYP").contains(accessMode) && !stagePathAllowed(accessMode, method, path)) {
                 problem = "this account is limited to the Final Year Project workspace";
             }
 
