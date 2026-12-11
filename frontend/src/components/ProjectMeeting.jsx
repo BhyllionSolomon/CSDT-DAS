@@ -306,7 +306,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
 
     async function copyInvite() {
         if (!invitationCode) return
-        const link = `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}`
+        const link = `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}&mode=${mode}`
         try {
             await navigator.clipboard.writeText(link)
             setInviteCopied(true)
