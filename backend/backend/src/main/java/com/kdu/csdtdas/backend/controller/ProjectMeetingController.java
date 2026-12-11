@@ -3,6 +3,8 @@ package com.kdu.csdtdas.backend.controller;
 import com.kdu.csdtdas.backend.service.ProjectMeetingTokenService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/project-meetings")
@@ -19,7 +21,7 @@ public class ProjectMeetingController {
                                                          Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()
                 || "anonymousUser".equals(authentication.getPrincipal())) {
-            throw new IllegalArgumentException("You must be signed in.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "You must be signed in.");
         }
         return service.createToken(authentication.getName(), request.sessionId(), request.mode());
     }
