@@ -16,6 +16,17 @@ public class ProjectMeetingController {
         this.service = service;
     }
 
+    @GetMapping("/status")
+    public MeetingStatus status(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "You must be signed in.");
+        }
+        return new MeetingStatus(service.isAvailable());
+    }
+
+    public record MeetingStatus(boolean available) {}
+
     @PostMapping("/token")
     public ProjectMeetingTokenService.MeetingToken token(@RequestBody TokenRequest request,
                                                          Authentication authentication) {
