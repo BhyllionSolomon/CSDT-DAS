@@ -120,7 +120,7 @@ export default function OnlineMeeting() {
 
     async function copyInvitation() {
         const link = invitationCode.startsWith('http') ? invitationCode
-            : `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}`
+            : `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}&mode=${mode || 'VIDEO'}`
         try { await navigator.clipboard.writeText(link); setCopied(true); window.setTimeout(() => setCopied(false), 2200) }
         catch { setError('Unable to copy the invitation link. You can copy the invitation code manually.') }
     }
