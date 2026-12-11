@@ -183,7 +183,7 @@ function Home() {
 
     return (
         <div className="csdt-auth-page relative overflow-x-hidden flex items-center justify-center p-3 sm:p-6"
-             style={{ minHeight: '100dvh', background: 'var(--bg-gradient), var(--bg)', color: 'var(--text)' }}>
+             style={{ minHeight: '100dvh', color: 'var(--text)' }}>
             <style>{CSS}</style>
             <div className="csdt-blob" style={{ width: 340, height: 340, top: '-8%', left: '-6%', background: 'var(--accent)' }} />
             <div className="csdt-blob" style={{ width: 300, height: 300, bottom: '-10%', right: '-6%', background: 'var(--accent-2)', animationDelay: '-9s' }} />
