@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Video, Mic, AlertCircle, Link2, Copy, Users, LogIn } from 'lucide-react'
+import { Video, Mic, AlertCircle, Link2, Copy, Users, LogIn, Search, Send, Check, X } from 'lucide-react'
+import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import { getAllSessions } from '../services/sessionService'
 import { currentSessionOf } from '../utils/registrationHelpers'
@@ -26,6 +27,11 @@ export default function OnlineMeeting() {
     const [manualCode, setManualCode] = useState('')
     const [creating, setCreating] = useState(false)
     const [copied, setCopied] = useState(false)
+    const [peopleQuery, setPeopleQuery] = useState('')
+    const [people, setPeople] = useState([])
+    const [selectedPeople, setSelectedPeople] = useState([])
+    const [sendingInvites, setSendingInvites] = useState(false)
+    const [inviteNotice, setInviteNotice] = useState('')
 
     useEffect(() => {
         setInvitationCode(invitationFromUrl)
@@ -71,6 +77,43 @@ export default function OnlineMeeting() {
         } else setInvitationCode(code)
         setError('')
         setMode(nextMode)
+    }
+
+    useEffect(() => {
+        let live = true
+        const query = peopleQuery.trim()
+        if (query.length < 2) { setPeople([]); return () => { live = false } }
+        const timer = window.setTimeout(() => {
+            api.get('/messages/direct/search', { params: { q: query } })
+                .then(r => { if (live) setPeople(r.data || []) })
+                .catch(() => { if (live) setError('Unable to search the CSDT-DAS user directory.') })
+        }, 250)
+        return () => { live = false; window.clearTimeout(timer) }
+    }, [peopleQuery])
+
+    function toggleRecipient(person) {
+        setSelectedPeople(current => current.some(p => p.id === person.id)
+            ? current.filter(p => p.id !== person.id)
+            : [...current, person])
+    }
+
+    async function sendInvitations() {
+        if (!invitationCode || !selectedPeople.length) return
+        setSendingInvites(true)
+        setError('')
+        setInviteNotice('')
+        const link = `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}`
+        const content = `You are invited to join my CSDT-DAS online meeting.\\n\\nJoin Meeting: ${link}\\n\\nPlease sign in to CSDT-DAS before opening the invitation. This invitation expires after 8 hours.`
+        const results = await Promise.allSettled(selectedPeople.map(person =>
+            api.post('/messages/direct', { recipientId: person.id, content })
+        ))
+        const sent = results.filter(r => r.status === 'fulfilled').length
+        const failed = results.length - sent
+        setInviteNotice(`${sent} invitation${sent === 1 ? '' : 's'} sent${failed ? `; ${failed} failed` : ''}. Recipients can open the message in CSDT-DAS Messages and select the meeting link.`)
+        if (sent) setSelectedPeople(current => current.filter(person =>
+            results.some((result, i) => result.status === 'rejected' && selectedPeople[i]?.id === person.id)
+        ))
+        setSendingInvites(false)
     }
 
     async function copyInvitation() {
@@ -127,6 +170,20 @@ export default function OnlineMeeting() {
                 <button type="button" disabled={available !== true} onClick={() => joinMeeting('VIDEO')} className="inline-flex items-center gap-2 rounded-lg accent-gradient text-white px-4 py-3 text-sm font-semibold disabled:opacity-50"><Video size={17}/> Join video conference</button>
                 <button type="button" disabled={available !== true} onClick={() => joinMeeting('AUDIO')} className="inline-flex items-center gap-2 rounded-lg border theme-border px-4 py-3 text-sm font-semibold disabled:opacity-50"><Mic size={17}/> Join audio meeting</button>
             </div>
+            {canHost && invitationCode && <div className="rounded-lg border theme-border p-4 space-y-3">
+                <div><h3 className="font-semibold">Invite people directly</h3><p className="text-sm theme-text-muted mt-1">Search the CSDT-DAS directory, select lecturers or students, and send each person a private meeting invitation.</p></div>
+                <div className="relative"><Search className="absolute left-3 top-3" size={17}/><input value={peopleQuery} onChange={e => setPeopleQuery(e.target.value)} placeholder="Search by name, username or matric number" className={field + ' pl-10'}/></div>
+                {peopleQuery.trim().length >= 2 && <div className="max-h-48 overflow-y-auto rounded-lg border theme-border divide-y">
+                    {people.map(person => <button type="button" key={person.id} onClick={() => toggleRecipient(person)} className="w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-black/5">
+                        <span className="min-w-0"><span className="block text-sm font-medium truncate">{person.fullName}</span><span className="block text-xs theme-text-muted">{person.role}{person.matricNumber ? ' · ' + person.matricNumber : ''}</span></span>
+                        {selectedPeople.some(p => p.id === person.id) ? <Check size={18} className="text-emerald-600"/> : <span className="text-xs theme-text-muted">Select</span>}
+                    </button>)}
+                    {!people.length && <p className="p-3 text-sm theme-text-muted">No matching users found.</p>}
+                </div>}
+                {selectedPeople.length > 0 && <div className="flex flex-wrap gap-2">{selectedPeople.map(person => <span key={person.id} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs" style={{background:'var(--surface-soft)'}}>{person.fullName}<button type="button" onClick={() => toggleRecipient(person)} aria-label={'Remove '+person.fullName}><X size={13}/></button></span>)}</div>}
+                <button type="button" disabled={!selectedPeople.length || sendingInvites} onClick={sendInvitations} className="inline-flex items-center gap-2 rounded-lg accent-gradient text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Send size={16}/>{sendingInvites ? 'Sending invitations…' : `Send invitation${selectedPeople.length > 1 ? 's' : ''} (${selectedPeople.length})`}</button>
+                {inviteNotice && <p className="text-sm text-emerald-700">{inviteNotice}</p>}
+            </div>}
             {invitationCode && <div className="rounded-lg border theme-border p-3 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-medium"><Link2 size={16}/> Invitation detected</div>
                 <p className="text-xs theme-text-muted break-all">{invitationCode}</p>
