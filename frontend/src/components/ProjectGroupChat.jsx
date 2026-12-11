@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Download, FileText, Paperclip, Send, Users, X } from 'lucide-react'
-import { getProjectGroup, sendProjectGroupMessage, downloadProjectGroupAttachment } from '../services/projectSuiteService'
+import { Download, FileText, Mic, Paperclip, Send, Users, Video, X } from 'lucide-react'
+import ProjectMeeting from './ProjectMeeting'
+import { getProjectGroup, sendProjectGroupMessage, downloadProjectGroupAttachment, getProjectMeetingStatus } from '../services/projectSuiteService'
 
 const stamp = (v) => v ? new Date(v).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : ''
 const errorOf = (e) => e.response?.data?.message || e.message || 'Something went wrong.'
@@ -11,12 +12,16 @@ export default function ProjectGroupChat({ sessionId, onClose }) {
     const [file, setFile] = useState(null)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
+    const [meetingMode, setMeetingMode] = useState(null)
+    const [meetingsAvailable, setMeetingsAvailable] = useState(false)
+    const [meetingStatusChecked, setMeetingStatusChecked] = useState(false)
 
     useEffect(() => {
         if (!sessionId) return undefined
         let active = true
         const refresh = () => getProjectGroup(sessionId).then(v => { if (active) { setGroup(v); setError('') } }).catch(e => { if (active) setError(errorOf(e)) })
         refresh()
+        getProjectMeetingStatus().then(v => { if (active) setMeetingsAvailable(v?.available === true) }).catch(() => { if (active) setMeetingsAvailable(false) }).finally(() => { if (active) setMeetingStatusChecked(true) })
         const timer = window.setInterval(refresh, 5000)
         return () => { active = false; window.clearInterval(timer) }
     }, [sessionId])
@@ -47,9 +52,14 @@ export default function ProjectGroupChat({ sessionId, onClose }) {
 
     return <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3" onMouseDown={e => e.target === e.currentTarget && onClose?.()}>
         <div className="card w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
-            <header className="p-4 border-b theme-border flex items-start justify-between gap-3">
+            <header className="p-4 border-b theme-border flex flex-wrap items-start justify-between gap-3">
                 <div><h3 className="font-semibold text-lg">Project Group Discussion</h3><p className="text-xs theme-text-muted">{group?.session || 'Loading group…'} · Shared with your allocated supervisor and assigned students</p></div>
-                <button onClick={onClose} className="border theme-border rounded-lg p-2" aria-label="Close"><X size={17}/></button>
+                <div className="flex items-center gap-2 flex-wrap">
+                    {meetingsAvailable && <button onClick={() => setMeetingMode('AUDIO')} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold border theme-border"><Mic size={15}/> Audio meeting</button>}
+                    {meetingsAvailable && <button onClick={() => setMeetingMode('VIDEO')} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold accent-gradient text-white"><Video size={15}/> Video meeting</button>}
+                    {meetingStatusChecked && !meetingsAvailable && <span className="text-[11px] theme-text-muted">Online meetings unavailable</span>}
+                    <button onClick={onClose} className="border theme-border rounded-lg p-2" aria-label="Close"><X size={17}/></button>
+                </div>
             </header>
             {group?.members && <div className="px-4 py-3 border-b theme-border text-xs theme-text-muted flex items-start gap-2"><Users size={15} className="shrink-0 mt-0.5"/><span><b>{group.members.length} assigned student(s)</b>: {group.members.join(', ')}</span></div>}
             {error && <p className="mx-4 mt-3 text-sm text-red-700">{error}</p>}
@@ -75,5 +85,6 @@ export default function ProjectGroupChat({ sessionId, onClose }) {
                 <p className="text-[11px] theme-text-muted">Word documents only (.doc or .docx), maximum 5 MB. Messages are visible to all members of this supervisor’s group.</p>
             </form>
         </div>
+        {meetingMode && <ProjectMeeting sessionId={sessionId} mode={meetingMode} onClose={() => setMeetingMode(null)}/>}
     </div>
 }
