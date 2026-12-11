@@ -119,7 +119,8 @@ public class AccessControlFilter extends OncePerRequestFilter {
 
             boolean coSupervisorStaffRequest =
                     (("POST".equals(method) && path.equals("/api/project-co-supervision/invitations"))
-                    || ("GET".equals(method) && path.equals("/api/project-co-supervision/mine")))
+                    || ("GET".equals(method) && path.equals("/api/project-co-supervision/mine"))
+                    || ("POST".equals(method) && path.equals("/api/project-meetings/mute")) )
                     && user.getRoles().stream().anyMatch(Set.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER", "HOD", "ADMIN")::contains);
 
             if (coSupervisorStaffRequest) {
