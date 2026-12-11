@@ -68,4 +68,4 @@ export const getMyCoSupervisedStudents = (sessionId) => data(api.get('/project-c
 export const redeemProjectCoSupervisionInvitation = (code) => data(api.post('/project-co-supervision/redeem', { code }))
 export const getMyCoSupervisors = () => data(api.get('/project-co-supervision/mine/student'))
 
-export const muteProjectMeetingParticipant = (sessionId, supervisorId, identity, trackSid) => data(api.post('/project-meetings/mute', { sessionId, ...(supervisorId ? { supervisorId } : {}), identity, trackSid, muted: true }))
+export const muteProjectMeetingParticipant = (sessionId, supervisorId, identity, trackSid) => data(api.post('/project-meetings/mute', { sessionId, ...(supervisorId ? { supervisorId } : {}), identity, trackSid }))
