@@ -34,8 +34,8 @@ public class ProjectMeetingController {
                 || "anonymousUser".equals(authentication.getPrincipal())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "You must be signed in.");
         }
-        return service.createToken(authentication.getName(), request.sessionId(), request.mode());
+        return service.createToken(authentication.getName(), request.sessionId(), request.mode(), request.supervisorId());
     }
 
-    public record TokenRequest(Long sessionId, String mode) {}
+    public record TokenRequest(Long sessionId, String mode, Long supervisorId) {}
 }
