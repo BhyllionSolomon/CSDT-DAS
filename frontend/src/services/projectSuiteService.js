@@ -62,7 +62,7 @@ export const downloadProjectGroupAttachment = (messageId) => api.get(`/project-s
 export const createProjectMeetingToken = (sessionId, mode, supervisorId, invitationCode) => invitationCode
     ? data(api.post('/project-meetings/join', { invitationCode, mode }))
     : data(api.post('/project-meetings/token', { sessionId, mode, ...(supervisorId ? { supervisorId } : {}) }))
-export const createMeetingInvitation = (sessionId) => data(api.post('/project-meetings/invite', { sessionId }))
+export const createMeetingInvitation = (sessionId, mode = 'VIDEO') => data(api.post('/project-meetings/invite', { sessionId, mode }))
 
 export const getProjectMeetingStatus = () => data(api.get('/project-meetings/status'))
 
