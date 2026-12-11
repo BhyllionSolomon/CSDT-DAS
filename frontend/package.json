@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build && node scripts/create-spa-fallback.mjs",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "postinstall": "node scripts/patch-pptx-browser.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
