@@ -64,7 +64,7 @@ public class ProjectCoSupervisionService {
             throw bad(HttpStatus.FORBIDDEN, "Sign in with your existing student account to redeem this invitation.");
         String code = rawCode == null ? "" : rawCode.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
         if (code.length() != 10) throw bad(HttpStatus.BAD_REQUEST, "Enter the 10-character invitation code.");
-        ProjectCoSupervision invite = coSupervisions.findByInvitationCodeHashAndRedeemedAtIsNull(hash(code))
+        ProjectCoSupervision invite = coSupervisions.findPendingInvitationForUpdate(hash(code))
                 .orElseThrow(() -> bad(HttpStatus.NOT_FOUND, "The invitation code is invalid, already used or expired."));
         if (invite.getFailedAttempts() >= 5 || invite.getExpiresAt().isBefore(LocalDateTime.now())) {
             throw bad(HttpStatus.GONE, "The invitation code has expired. Ask the co-supervisor to issue a new one.");
