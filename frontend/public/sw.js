@@ -1,4 +1,4 @@
-const CACHE = 'csdt-shell-v6'
+const CACHE = 'csdt-shell-v7'
 const SHELL = ['/offline.html', '/icon.svg', '/notification-badge.svg']
 
 self.addEventListener('install', (event) => {
