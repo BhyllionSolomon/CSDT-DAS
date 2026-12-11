@@ -106,11 +106,13 @@ public class ProjectMeetingTokenService {
             boolean isPrimarySupervisor = sessionRows.stream().anyMatch(p ->
                     p.getSupervisor().getId().equals(supervisorId));
             boolean isOwnSupervision = actor.getId().equals(supervisorId) && isPrimarySupervisor;
+            boolean isCoSupervisorHost = actor.getId().equals(supervisorId)
+                    && actor.getRoles().stream().anyMatch(List.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER", "HOD", "ADMIN")::contains);
             boolean isCoSupervisedStudent = actor.getStudent() != null && coSupervisions != null
                     && coSupervisions.findByStudent_IdAndCoSupervisor_IdAndAcademicSession_Id(
                         actor.getStudent().getId(), supervisorId, sessionId)
                         .filter(row -> row.getRedeemedAt() != null).isPresent();
-            if (!isOwnSupervision && !isCoSupervisedStudent) {
+            if (!isOwnSupervision && !isCoSupervisorHost && !isCoSupervisedStudent) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "You are not authorised to join this supervisor's meeting.");
             }
