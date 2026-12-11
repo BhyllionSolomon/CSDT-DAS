@@ -62,6 +62,7 @@ class ProjectMeetingTokenServiceTest {
 
         assertEquals("wss://example.livekit.cloud", token.serverUrl());
         assertEquals("VIDEO", token.mode());
+        assertTrue(token.moderator());
         assertNotNull(token.roomName());
         assertFalse(token.roomName().isBlank());
         assertEquals(token.roomName(), service.createToken("supervisor", SESSION_ID, "VIDEO").roomName());
