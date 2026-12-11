@@ -316,30 +316,34 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
 
         <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5">
             {mode === 'VIDEO' ? <>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                    <section className="relative h-36 sm:h-44 rounded-xl bg-slate-900 overflow-hidden">
-                        {localCamera ? <MediaTrack track={localCamera} muted/> : <div className="h-full flex items-center justify-center text-slate-300 text-sm">Your camera is off</div>}
-                        <span className="absolute bottom-2 left-2 text-xs bg-black/60 rounded-md px-2 py-1">You</span>
-                    </section>
-                    {remoteCameraTracks.map(({ track, participant }) => <section key={track.sid} className="relative h-36 sm:h-44 rounded-xl bg-slate-900 overflow-hidden">
-                        <MediaTrack track={track}/>
-                        <span className="absolute bottom-2 left-2 text-xs bg-black/60 rounded-md px-2 py-1">{participant.name || participant.identity}</span>
-                    </section>)}
+                <div className="grid grid-cols-1 lg:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] gap-4 items-start">
+                    <aside className="min-w-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-3">
+                        <section className="relative h-36 sm:h-44 lg:aspect-video lg:h-auto rounded-xl bg-slate-900 overflow-hidden">
+                            {localCamera ? <MediaTrack track={localCamera} muted/> : <div className="h-full flex items-center justify-center text-slate-300 text-sm">Your camera is off</div>}
+                            <span className="absolute bottom-2 left-2 text-xs bg-black/60 rounded-md px-2 py-1">You</span>
+                        </section>
+                        {remoteCameraTracks.map(({ track, participant }) => <section key={track.sid} className="relative h-36 sm:h-44 lg:aspect-video lg:h-auto rounded-xl bg-slate-900 overflow-hidden">
+                            <MediaTrack track={track}/>
+                            <span className="absolute bottom-2 left-2 text-xs bg-black/60 rounded-md px-2 py-1">{participant.name || participant.identity}</span>
+                        </section>)}
+                    </aside>
+                    <div className="min-w-0 w-full">
+                        {remoteScreenTracks.map(({ track, participant }) => <section key={track.sid} className="relative w-full h-[58vh] min-h-[260px] max-h-[900px] rounded-xl bg-black overflow-hidden">
+                            <MediaTrack track={track}/>
+                            <span className="absolute bottom-2 left-2 text-xs bg-black/70 rounded-md px-2 py-1">{participant.name || participant.identity} · presenting</span>
+                        </section>)}
+                        {!presentation && remoteScreenTracks.length === 0 && <section className="w-full min-h-[260px] h-[42vh] lg:h-[65vh] max-h-[900px] rounded-xl bg-slate-900 border border-white/10 flex flex-col items-center justify-center text-center p-6">
+                            <div className="rounded-full bg-slate-800 p-4 mb-4"><Users size={30} className="text-slate-300"/></div>
+                            <p className="font-semibold text-lg">Your meeting is ready</p>
+                            <p className="text-sm text-slate-300 mt-2 max-w-lg">Turn on your camera, invite your project students to join, or select Present slides to display a PDF or PowerPoint presentation here.</p>
+                            {!cameraOn && <p className="text-xs text-slate-400 mt-3">Your camera is currently off. You can join the meeting without enabling it.</p>}
+                        </section>}
+                        {presentation && <section className="relative w-full h-[58vh] min-h-[260px] lg:h-[65vh] max-h-[900px] rounded-xl bg-black overflow-hidden ring-1 ring-white/15">
+                            <div ref={presentationCanvasHostRef} className="w-full h-full min-w-0 flex items-center justify-center"/>
+                            <span className="absolute bottom-2 left-2 text-xs bg-black/70 rounded-md px-2 py-1 pointer-events-none">You · presenting slides</span>
+                        </section>}
+                    </div>
                 </div>
-                {remoteScreenTracks.map(({ track, participant }) => <section key={track.sid} className="relative w-full h-[72vh] min-h-[260px] max-h-[900px] aspect-video mx-auto mb-3 rounded-xl bg-black overflow-hidden">
-                    <MediaTrack track={track}/>
-                    <span className="absolute bottom-2 left-2 text-xs bg-black/70 rounded-md px-2 py-1">{participant.name || participant.identity} · presenting</span>
-                </section>)}
-                {!presentation && remoteScreenTracks.length === 0 && <section className="w-full min-h-[260px] h-[42vh] max-h-[520px] mx-auto mb-3 rounded-xl bg-slate-900 border border-white/10 flex flex-col items-center justify-center text-center p-6">
-                    <div className="rounded-full bg-slate-800 p-4 mb-4"><Users size={30} className="text-slate-300"/></div>
-                    <p className="font-semibold text-lg">Your meeting is ready</p>
-                    <p className="text-sm text-slate-300 mt-2 max-w-lg">Turn on your camera, invite your project students to join, or select Present slides to display a PDF or PowerPoint presentation here.</p>
-                    {!cameraOn && <p className="text-xs text-slate-400 mt-3">Your camera is currently off. You can join the meeting without enabling it.</p>}
-                </section>}
-                {presentation && <section className="relative w-full h-[72vh] min-h-[260px] max-h-[900px] mx-auto mb-3 rounded-xl bg-black overflow-hidden ring-1 ring-white/15">
-                    <div ref={presentationCanvasHostRef} className="w-full h-full flex items-center justify-center"/>
-                    <span className="absolute bottom-2 left-2 text-xs bg-black/70 rounded-md px-2 py-1 pointer-events-none">You · presenting slides</span>
-                </section>}
             </> : <div className="max-w-xl mx-auto mt-10 rounded-2xl bg-slate-900 p-6">
                 <div className="flex items-center gap-3 mb-4"><Users/><span className="font-semibold">People in this meeting</span></div>
                 <p className="text-sm text-slate-300">You</p>
