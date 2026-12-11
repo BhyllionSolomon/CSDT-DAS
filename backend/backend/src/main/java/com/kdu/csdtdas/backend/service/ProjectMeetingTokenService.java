@@ -3,6 +3,8 @@ package com.kdu.csdtdas.backend.service;
 import com.kdu.csdtdas.backend.entity.ProjectSupervision;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.ProjectSupervisionRepository;
+import com.kdu.csdtdas.backend.repository.ProjectCoSupervisionRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.kdu.csdtdas.backend.repository.UserRepository;
 import org.jose4j.jws.AlgorithmIdentifiers;
 import org.jose4j.jws.JsonWebSignature;
@@ -28,6 +30,7 @@ public class ProjectMeetingTokenService {
 
     private final UserRepository users;
     private final ProjectSupervisionRepository supervisions;
+    private final ProjectCoSupervisionRepository coSupervisions;
 
     @Value("${LIVEKIT_URL:}")
     private String liveKitUrl;
@@ -39,8 +42,15 @@ public class ProjectMeetingTokenService {
     private String apiSecret;
 
     public ProjectMeetingTokenService(UserRepository users, ProjectSupervisionRepository supervisions) {
+        this(users, supervisions, null);
+    }
+
+    @Autowired
+    public ProjectMeetingTokenService(UserRepository users, ProjectSupervisionRepository supervisions,
+                                      ProjectCoSupervisionRepository coSupervisions) {
         this.users = users;
         this.supervisions = supervisions;
+        this.coSupervisions = coSupervisions;
     }
 
     public boolean isAvailable() {
@@ -49,6 +59,10 @@ public class ProjectMeetingTokenService {
     }
 
     public MeetingToken createToken(String username, Long sessionId, String requestedMode) {
+        return createToken(username, sessionId, requestedMode, null);
+    }
+
+    public MeetingToken createToken(String username, Long sessionId, String requestedMode, Long requestedSupervisorId) {
         if (!isAvailable()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Online meetings are not configured. Please contact the administrator.");
@@ -86,7 +100,23 @@ public class ProjectMeetingTokenService {
                     "You are not a member of a project supervision group for this session.");
         }
 
-        Long supervisorId = membership.getSupervisor().getId();
+        Long supervisorId;
+        if (requestedSupervisorId != null) {
+            supervisorId = requestedSupervisorId;
+            boolean isPrimarySupervisor = sessionRows.stream().anyMatch(p ->
+                    p.getSupervisor().getId().equals(supervisorId));
+            boolean isOwnSupervision = actor.getId().equals(supervisorId) && isPrimarySupervisor;
+            boolean isCoSupervisedStudent = actor.getStudent() != null && coSupervisions != null
+                    && coSupervisions.findByStudent_IdAndCoSupervisor_IdAndAcademicSession_Id(
+                        actor.getStudent().getId(), supervisorId, sessionId)
+                        .filter(row -> row.getRedeemedAt() != null).isPresent();
+            if (!isOwnSupervision && !isCoSupervisedStudent) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "You are not authorised to join this supervisor's meeting.");
+            }
+        } else {
+            supervisorId = membership.getSupervisor().getId();
+        }
         String roomName;
         try {
             roomName = createOpaqueRoomName(sessionId, supervisorId);
