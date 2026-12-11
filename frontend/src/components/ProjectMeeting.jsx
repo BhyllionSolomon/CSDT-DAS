@@ -107,7 +107,10 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
         connect()
         return () => {
             active = false
-            stopPresentation()
+            presentationTrackRef.current?.stop?.()
+            presentationStreamRef.current?.getTracks().forEach(track => track.stop())
+            if (presentationRef.current?.renderer) presentationRef.current.renderer.destroy()
+            if (presentationRef.current?.document?.destroy) presentationRef.current.document.destroy()
             currentRoom?.disconnect()
             roomRef.current = null
         }
