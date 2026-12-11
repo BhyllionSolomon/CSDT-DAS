@@ -28,6 +28,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.security.MessageDigest;
 
 @Service
 @Transactional(readOnly = true)
@@ -158,6 +161,104 @@ public class ProjectMeetingTokenService {
         }
     }
 
+
+
+    /**
+     * Creates a signed, time-limited invitation for a general CSDT-DAS communication meeting.
+     * The invitation carries no LiveKit credentials; each attendee receives an individual token.
+     */
+    public MeetingInvitation createInvitation(String username, Long sessionId) {
+        if (!isAvailable()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "Online meetings are not configured.");
+        if (sessionId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Select an academic session.");
+        User host = users.findByUsername(username)
+                .filter(u -> Boolean.TRUE.equals(u.getActive()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Your account is not active."));
+        boolean canHost = host.getRoles().stream()
+                .anyMatch(List.of("ADMIN", "HOD", "LECTURER", "ADJUNCT", "LEVEL_ADVISER")::contains);
+        if (!canHost) throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "Your account is not authorised to host a communication meeting.");
+        try {
+            long expiresAt = Instant.now().plus(Duration.ofHours(8)).getEpochSecond();
+            String payload = sessionId + ":" + host.getId() + ":" + expiresAt + ":" + UUID.randomUUID();
+            String encoded = Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(payload.getBytes(StandardCharsets.UTF_8));
+            String signature = Base64.getUrlEncoder().withoutPadding().encodeToString(signInvitation(encoded));
+            return new MeetingInvitation(encoded + "." + signature, expiresAt);
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "A meeting invitation could not be created.");
+        }
+    }
+
+    /** Exchanges a valid invitation for a participant-specific LiveKit token. */
+    public MeetingToken joinInvitation(String username, String invitationCode, String requestedMode) {
+        if (!isAvailable()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "Online meetings are not configured.");
+        String mode = requestedMode == null ? "VIDEO" : requestedMode.trim().toUpperCase();
+        if (!List.of("AUDIO", "VIDEO").contains(mode))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Meeting mode must be AUDIO or VIDEO.");
+        User attendee = users.findByUsername(username)
+                .filter(u -> Boolean.TRUE.equals(u.getActive()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Your account is not active."));
+        try {
+            if (invitationCode == null || invitationCode.length() > 1024)
+                throw new IllegalArgumentException("Invalid invitation");
+            String[] parts = invitationCode.split("\\.", -1);
+            if (parts.length != 2) throw new IllegalArgumentException("Invalid invitation");
+            byte[] expected = signInvitation(parts[0]);
+            byte[] supplied = Base64.getUrlDecoder().decode(parts[1]);
+            if (!MessageDigest.isEqual(expected, supplied)) throw new IllegalArgumentException("Invalid invitation");
+            String payload = new String(Base64.getUrlDecoder().decode(parts[0]), StandardCharsets.UTF_8);
+            String[] fields = payload.split(":", -1);
+            if (fields.length != 4) throw new IllegalArgumentException("Invalid invitation");
+            Long sessionId = Long.valueOf(fields[0]);
+            Long hostId = Long.valueOf(fields[1]);
+            long expiresAt = Long.parseLong(fields[2]);
+            if (expiresAt < Instant.now().getEpochSecond()) throw new IllegalArgumentException("Invitation expired");
+            String roomName = createOpaqueRoomName(sessionId, hostId);
+            return createRoomToken(attendee, roomName, mode, attendee.getId().equals(hostId));
+        } catch (ResponseStatusException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "This meeting invitation is invalid or has expired. Ask the host for a new invitation.");
+        }
+    }
+
+    private byte[] signInvitation(String encodedPayload) throws Exception {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(apiSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        return mac.doFinal(encodedPayload.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private MeetingToken createRoomToken(User actor, String roomName, String mode, boolean moderator) throws Exception {
+        JwtClaims claims = new JwtClaims();
+        claims.setIssuer(apiKey);
+        claims.setSubject(String.valueOf(actor.getId()));
+        claims.setIssuedAtToNow();
+        claims.setExpirationTimeMinutesInTheFuture(30);
+        claims.setClaim("name", actor.getFullName());
+        Map<String, Object> grant = new LinkedHashMap<>();
+        grant.put("roomJoin", true);
+        grant.put("room", roomName);
+        grant.put("canPublish", true);
+        grant.put("canSubscribe", true);
+        grant.put("canPublishData", true);
+        grant.put("canPublishSources", mode.equals("AUDIO")
+                ? List.of("microphone")
+                : List.of("microphone", "camera", "screen_share", "screen_share_audio"));
+        claims.setClaim("video", grant);
+        JsonWebSignature jws = new JsonWebSignature();
+        jws.setPayload(claims.toJson());
+        jws.setKey(new HmacKey(apiSecret.getBytes(StandardCharsets.UTF_8)));
+        jws.setAlgorithmHeaderValue(AlgorithmIdentifiers.HMAC_SHA256);
+        return new MeetingToken(liveKitUrl, jws.getCompactSerialization(), roomName,
+                actor.getFullName(), mode, 30, moderator);
+    }
+
+    public record MeetingInvitation(String invitationCode, long expiresAt) {}
 
     public void muteParticipant(String username, Long sessionId, Long requestedSupervisorId,
                                 String targetIdentity, String trackSid) {
