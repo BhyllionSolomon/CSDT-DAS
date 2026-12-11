@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,11 +73,9 @@ public class ProjectMeetingTokenService {
                         "You are not a member of a project supervision group for this session."));
 
         Long supervisorId = membership.getSupervisor().getId();
-        String roomName = UUID.nameUUIDFromBytes(
-                ("csdt-das-fyp-meeting:" + sessionId + ":" + supervisorId).getBytes(StandardCharsets.UTF_8)
-        ).toString();
-
+        String roomName;
         try {
+            roomName = createOpaqueRoomName(sessionId, supervisorId);
             JwtClaims claims = new JwtClaims();
             claims.setIssuer(apiKey);
             claims.setSubject(String.valueOf(actor.getId()));
@@ -105,6 +105,19 @@ public class ProjectMeetingTokenService {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "A secure meeting token could not be created.");
         }
+    }
+
+    private String createOpaqueRoomName(Long sessionId, Long supervisorId) throws Exception {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(apiSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        byte[] digest = mac.doFinal(("csdt-das-fyp-meeting:" + sessionId + ":" + supervisorId)
+                .getBytes(StandardCharsets.UTF_8));
+        byte[] uuidBytes = new byte[16];
+        System.arraycopy(digest, 0, uuidBytes, 0, uuidBytes.length);
+        uuidBytes[6] = (byte) ((uuidBytes[6] & 0x0f) | 0x50);
+        uuidBytes[8] = (byte) ((uuidBytes[8] & 0x3f) | 0x80);
+        java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap(uuidBytes);
+        return new UUID(buffer.getLong(), buffer.getLong()).toString();
     }
 
     public record MeetingToken(String serverUrl, String token, String roomName,
