@@ -13,47 +13,34 @@ try {
   throw error
 }
 
-// Fix a temporal-dead-zone error: paragraph defaults must exist before
-// parseBullet() receives them.
-const brokenDeclaration = `    // ── Bullet / list marker ─────────────────────────────────────────────────
-    const bullet = pPr ? parseBullet(pPr, defRPr, themeColors, themeData) : null;
-
-    // Spacing
-    const spcBef = g1(pPr, 'spcBef');
-    const spcAft = g1(pPr, 'spcAft');
-    const lnSpc = g1(pPr, 'lnSpc');
-    const defRPr = g1(pPr, 'defRPr');`
-
-const fixedDeclaration = `    // Paragraph default run properties must be read before bullet parsing.
-    const defRPr = g1(pPr, 'defRPr');
-
-    // ── Bullet / list marker ─────────────────────────────────────────────────
-    const bullet = pPr ? parseBullet(pPr, defRPr, themeColors, themeData) : null;
-
-    // Spacing
-    const spcBef = g1(pPr, 'spcBef');
-    const spcAft = g1(pPr, 'spcAft');
-    const lnSpc = g1(pPr, 'lnSpc');`
-
-if (source.includes(brokenDeclaration)) {
-  source = source.replace(brokenDeclaration, fixedDeclaration)
+// Fix the paragraph default declaration order without depending on surrounding
+// comments or formatting, which can differ between package patch releases.
+const bulletLine = "    const bullet = pPr ? parseBullet(pPr, defRPr, themeColors, themeData) : null;"
+const defaultLine = "    const defRPr = g1(pPr, 'defRPr');"
+const bulletAt = source.indexOf(bulletLine)
+const defaultAt = source.indexOf(defaultLine)
+if (bulletAt < 0) {
+  throw new Error('Could not safely locate pptx-browser paragraph bullet parsing.')
+}
+if (defaultAt > bulletAt) {
+  source = source.replace(defaultLine, '')
+  const newBulletLine = defaultLine + '\n\n' + bulletLine
+  source = source.replace(bulletLine, newBulletLine)
   console.log('Fixed pptx-browser paragraph default declaration order.')
-} else if (!source.includes(fixedDeclaration)) {
-  throw new Error('Could not safely apply paragraph declaration fix: expected source pattern not found.')
+} else if (defaultAt < 0) {
+  throw new Error('Could not safely locate pptx-browser paragraph default properties.')
 }
 
-// getRunColorInherited() already returns a CSS colour string. Passing that
-// string to colorToCss(), which expects an {r,g,b,a} object, creates an invalid
-// CSS value. Canvas then keeps its previous fillStyle, making text disappear
-// or inherit an unrelated dark shape colour.
+// getRunColorInherited() returns a CSS string, not an RGB object. Passing the
+// string to colorToCss() produces invalid CSS and leaves Canvas using its prior
+// fillStyle, which can make slide text invisible against dark backgrounds.
 const brokenColor = "        ctx.fillStyle = c ? colorToCss(c) : '#000000';"
 const fixedColor = "        ctx.fillStyle = c || '#000000';"
-
 if (source.includes(brokenColor)) {
   source = source.replace(brokenColor, fixedColor)
   console.log('Fixed PowerPoint text run CSS colour assignment.')
 } else if (!source.includes(fixedColor)) {
-  throw new Error('Could not safely apply text colour fix: expected source pattern not found.')
+  throw new Error('Could not safely locate pptx-browser text colour assignment.')
 }
 
 await writeFile(rendererPath, source, 'utf8')
