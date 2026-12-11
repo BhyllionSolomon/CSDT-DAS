@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
     Settings, LogOut, ChevronRight, Lock, ExternalLink, Menu, X, Home, CalendarDays, UserCheck, LineChart,
-    ClipboardCheck, FlaskConical, Wallet, MessageSquare, FileSpreadsheet, Mail, Bell,
+    ClipboardCheck, FlaskConical, Wallet, MessageSquare, FileSpreadsheet, Mail, Bell, RefreshCw,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { getGroupsForRoles, GROUP_ICONS, LAB_ROLES } from '../navConfig'
@@ -352,6 +352,7 @@ function Layout() {
                 <button onClick={() => setDrawer(true)} aria-label="Open menu" className="p-2 -ml-1 btn-press"><Menu size={22} /></button>
                 <Logo className="w-8 h-8" />
                 <span className="font-bold flex-1">CSDT-DAS</span>
+                <button type="button" onClick={() => window.location.reload()} aria-label="Refresh app" title="Refresh app" className="p-2 rounded-lg hover:bg-white/10 btn-press"><RefreshCw size={19} /></button>
                 <ThemeSwitcher />
             </header>
 
@@ -368,7 +369,18 @@ function Layout() {
 
             <main className="csdt-main flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 animate-in">
                 <InstallAppPrompt />
-                <div className="no-print flex justify-end mb-3">
+                <div className="no-print flex justify-end items-center gap-2 mb-3">
+                    <button
+                        type="button"
+                        onClick={() => window.location.reload()}
+                        aria-label="Refresh app"
+                        title="Refresh app without signing out"
+                        className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 shadow-sm hover:shadow-md"
+                        style={{ background: 'var(--surface)', color: 'var(--text)', borderColor: 'var(--border)' }}
+                    >
+                        <RefreshCw size={17} />
+                        <span className="text-sm font-semibold">Refresh App</span>
+                    </button>
                     <button
                         type="button"
                         onClick={() => navigate('/messages')}
