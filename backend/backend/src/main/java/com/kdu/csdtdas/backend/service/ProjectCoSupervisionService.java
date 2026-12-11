@@ -70,7 +70,6 @@ public class ProjectCoSupervisionService {
             throw bad(HttpStatus.GONE, "The invitation code has expired. Ask the co-supervisor to issue a new one.");
         }
         if (!invite.getStudent().getId().equals(student.getId())) {
-            invite.setFailedAttempts(invite.getFailedAttempts() + 1);
             throw bad(HttpStatus.FORBIDDEN, "This invitation was issued for a different student's account.");
         }
         invite.setRedeemedAt(LocalDateTime.now());
@@ -92,6 +91,17 @@ public class ProjectCoSupervisionService {
     public boolean isCoSupervised(Long studentId, Long supervisorId, Long sessionId) {
         return coSupervisions.findByStudent_IdAndCoSupervisor_IdAndAcademicSession_Id(studentId, supervisorId, sessionId)
                 .filter(r -> r.getRedeemedAt() != null).isPresent();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SupervisorRow> mySupervisors(String username) {
+        User actor = activeUser(username);
+        if (!actor.getRoles().contains("STUDENT") || actor.getStudent() == null)
+            throw bad(HttpStatus.FORBIDDEN, "This list is available only to a linked student account.");
+        return coSupervisions.findByStudent_IdAndRedeemedAtIsNotNull(actor.getStudent().getId()).stream()
+                .map(r -> new SupervisorRow(r.getCoSupervisor().getFullName(), r.getCoSupervisor().getId(),
+                        r.getAcademicSession().getId(), r.getAcademicSession().getName()))
+                .toList();
     }
 
     private User activeUser(String username) {
@@ -118,5 +128,6 @@ public class ProjectCoSupervisionService {
     private ResponseStatusException bad(HttpStatus status, String message) { return new ResponseStatusException(status, message); }
     public record Invitation(String studentName, String matricNumber, String code, LocalDateTime expiresAt) {}
     public record StudentRow(String fullName, String matricNumber, String programme, Long sessionId, Long coSupervisorId) {}
+    public record SupervisorRow(String fullName, Long supervisorId, Long sessionId, String sessionName) {}
     public record Message(String message) {}
 }
