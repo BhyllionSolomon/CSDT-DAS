@@ -16,6 +16,7 @@ export default function OnlineMeeting() {
     const { user } = useAuth()
     const [searchParams] = useSearchParams()
     const invitationFromUrl = searchParams.get('invite') || ''
+    const invitationMode = searchParams.get('mode') === 'AUDIO' ? 'AUDIO' : 'VIDEO'
     const roles = useMemo(() => roleList(user), [user])
     const canHost = roles.some(role => hostRoles.includes(role))
     const [sessions, setSessions] = useState([])
@@ -35,7 +36,8 @@ export default function OnlineMeeting() {
 
     useEffect(() => {
         setInvitationCode(invitationFromUrl)
-    }, [invitationFromUrl])
+        if (invitationFromUrl) setMode(invitationMode)
+    }, [invitationFromUrl, invitationMode])
 
     useEffect(() => {
         let active = true
@@ -60,7 +62,7 @@ export default function OnlineMeeting() {
         setCreating(true)
         setError('')
         try {
-            const invitation = await createMeetingInvitation(Number(sessionId))
+            const invitation = await createMeetingInvitation(Number(sessionId), nextMode)
             setInvitationCode(invitation.invitationCode)
             setMode(nextMode)
         } catch (e) { setError(errorOf(e)) }
@@ -102,8 +104,8 @@ export default function OnlineMeeting() {
         setSendingInvites(true)
         setError('')
         setInviteNotice('')
-        const link = `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}`
-        const content = `You are invited to join my CSDT-DAS online meeting.\\n\\nJoin Meeting: ${link}\\n\\nPlease sign in to CSDT-DAS before opening the invitation. This invitation expires after 8 hours.`
+        const link = `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}&mode=${mode || 'VIDEO'}`
+        const content = `You are invited to join my CSDT-DAS online meeting.\\n\\nJoin Meeting: ${link}\\n\\nIf you are already signed in to CSDT-DAS, simply select Join Meeting. The meeting opens automatically. This invitation expires after 8 hours.`
         const results = await Promise.allSettled(selectedPeople.map(person =>
             api.post('/messages/direct', { recipientId: person.id, content })
         ))
@@ -191,6 +193,6 @@ export default function OnlineMeeting() {
                 {!canHost && <p className="text-xs theme-text-muted">You can join this meeting as a participant. You do not need to be assigned to the host's project group.</p>}
             </div>}
         </section>
-        <p className="text-xs theme-text-muted flex items-start gap-2"><Users size={15}/> Every attendee must sign in to CSDT-DAS and use a valid invitation. The link expires after 8 hours; the host can create a fresh invitation when needed.</p>
+        <p className="text-xs theme-text-muted flex items-start gap-2"><Users size={15}/> Recipients who are already signed in will join directly from the message link. If your CSDT-DAS session has expired, sign in once and reopen the invitation. Links expire after 8 hours.</p>
     </div>
 }
