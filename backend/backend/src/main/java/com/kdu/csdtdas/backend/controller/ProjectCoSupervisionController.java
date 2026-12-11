@@ -26,6 +26,11 @@ public class ProjectCoSupervisionController {
         requireAuth(auth);
         return service.redeem(auth.getName(), body.code());
     }
+    @GetMapping("/mine/student")
+    public java.util.List<ProjectCoSupervisionService.SupervisorRow> mySupervisors(Authentication auth) {
+        requireAuth(auth);
+        return service.mySupervisors(auth.getName());
+    }
     @GetMapping("/mine")
     public java.util.List<ProjectCoSupervisionService.StudentRow> mine(@RequestParam Long sessionId, Authentication auth) {
         requireAuth(auth);
