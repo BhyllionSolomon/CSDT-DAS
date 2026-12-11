@@ -190,6 +190,8 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                 setSharing(false)
             }
             const canvas = document.createElement('canvas')
+            canvas.width = 1280
+            canvas.height = 720
             presentationCanvasRef.current = canvas
             let source
             if (extension === 'pptx') {
@@ -208,7 +210,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
             }
             presentationRef.current = source
             await renderSlide(0, source)
-            const stream = canvas.captureStream(12)
+            const stream = canvas.captureStream(15)
             const videoTrack = stream.getVideoTracks()[0]
             const publication = await roomRef.current.localParticipant.publishTrack(videoTrack, {
                 source: Track.Source.ScreenShare,
@@ -292,17 +294,20 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
 
         <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5">
             {mode === 'VIDEO' ? <>
-                {remoteScreenTracks.map(({ track, participant }) => <section key={track.sid} className="relative w-full max-h-[65vh] aspect-video mx-auto mb-3 rounded-xl bg-black overflow-hidden">
+                {remoteScreenTracks.map(({ track, participant }) => <section key={track.sid} className="relative w-full h-[72vh] min-h-[260px] max-h-[900px] aspect-video mx-auto mb-3 rounded-xl bg-black overflow-hidden">
                     <MediaTrack track={track}/>
                     <span className="absolute bottom-2 left-2 text-xs bg-black/70 rounded-md px-2 py-1">{participant.name || participant.identity} · presenting</span>
                 </section>)}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 auto-rows-[minmax(170px,1fr)]">
-                    <section className="relative min-h-[170px] rounded-xl bg-slate-900 overflow-hidden">
-                        {localScreen ? <MediaTrack track={localScreen} muted/> : localCamera ? <MediaTrack track={localCamera} muted/> :
-                            <div className="h-full min-h-[170px] flex items-center justify-center text-slate-300">Your camera is off</div>}
-                        <span className="absolute bottom-2 left-2 text-xs bg-black/60 rounded-md px-2 py-1">You{presentation ? ' · presenting slides' : ''}</span>
+                {localScreen && <section className="relative w-full h-[72vh] min-h-[260px] max-h-[900px] aspect-video mx-auto mb-3 rounded-xl bg-black overflow-hidden ring-1 ring-white/15">
+                    <MediaTrack track={localScreen} muted/>
+                    <span className="absolute bottom-2 left-2 text-xs bg-black/70 rounded-md px-2 py-1">You · presenting slides</span>
+                </section>}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                    <section className="relative h-36 sm:h-44 rounded-xl bg-slate-900 overflow-hidden">
+                        {localCamera ? <MediaTrack track={localCamera} muted/> : <div className="h-full flex items-center justify-center text-slate-300 text-sm">Your camera is off</div>}
+                        <span className="absolute bottom-2 left-2 text-xs bg-black/60 rounded-md px-2 py-1">You</span>
                     </section>
-                    {remoteCameraTracks.map(({ track, participant }) => <section key={track.sid} className="relative min-h-[170px] rounded-xl bg-slate-900 overflow-hidden">
+                    {remoteCameraTracks.map(({ track, participant }) => <section key={track.sid} className="relative h-36 sm:h-44 rounded-xl bg-slate-900 overflow-hidden">
                         <MediaTrack track={track}/>
                         <span className="absolute bottom-2 left-2 text-xs bg-black/60 rounded-md px-2 py-1">{participant.name || participant.identity}</span>
                     </section>)}
