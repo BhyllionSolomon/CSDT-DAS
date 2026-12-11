@@ -52,8 +52,8 @@ class ProjectMeetingTokenServiceTest {
 
         ProjectSupervision allocation = new ProjectSupervision();
         allocation.setSupervisor(supervisor);
-        lenient().when(users.findByUsername("supervisor")).thenReturn(Optional.of(supervisor));
-        lenient().when(supervisions.findForSession(SESSION_ID)).thenReturn(List.of(allocation));
+        org.mockito.Mockito.lenient().when(users.findByUsername("supervisor")).thenReturn(Optional.of(supervisor));
+        org.mockito.Mockito.lenient().when(supervisions.findForSession(SESSION_ID)).thenReturn(List.of(allocation));
     }
 
     @Test
