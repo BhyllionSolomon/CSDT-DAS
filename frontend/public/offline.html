@@ -1,23 +1,48 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
-    <title>CSDT-DAS · Offline</title>
-    <style>
-        body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #f1f5f9; color: #0f172a; text-align: center; padding: 24px }
-        img { width: 84px; height: 84px; border-radius: 20px; margin-bottom: 16px }
-        button { margin-top: 16px; padding: 12px 24px; border: 0; border-radius: 12px; font-size: 15px; font-weight: 600; color: #fff; background: linear-gradient(135deg, #2563eb, #4f46e5) }
-        @media (prefers-color-scheme: dark) { body { background: #0b1220; color: #e8ecf5 } }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07170f" />
+  <title>CSDT-DAS · Connection unavailable</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;font-family:system-ui,-apple-system,sans-serif;color:#e7f5eb;background:radial-gradient(ellipse at 12% 8%,rgba(32,184,117,.16),transparent 48%),radial-gradient(ellipse at 95% 95%,rgba(255,121,27,.09),transparent 42%),#06140d}
+    main{width:min(100%,460px);padding:30px 24px;text-align:center;border:1px solid rgba(78,190,128,.24);border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018));box-shadow:0 24px 60px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+    img{width:64px;height:64px;border-radius:18px;margin-bottom:10px}
+    .orb{width:12px;height:12px;display:inline-block;border-radius:50%;background:#ff8b35;box-shadow:0 0 12px rgba(255,139,53,.65);margin-right:8px}
+    h1{font-size:clamp(22px,6vw,28px);margin:8px 0 12px;letter-spacing:-.03em}
+    p{line-height:1.6;color:#b5cdbd;margin:10px 0}
+    button{margin-top:18px;width:100%;min-height:48px;border:1px solid rgba(79,211,145,.38);border-radius:14px;font-size:16px;font-weight:700;color:#f3fff7;background:linear-gradient(120deg,#087947,#15985c);box-shadow:0 8px 22px rgba(16,166,99,.2),inset 0 1px 0 rgba(255,255,255,.17)}
+    small{display:block;margin-top:16px;color:#8fa99a;line-height:1.5}
+  </style>
 </head>
 <body>
 <main>
-    <img src="/icon-192.png" alt="" />
-    <h1>You're offline</h1>
-    <p>CSDT-DAS needs an internet connection. Check your connection, then try again.</p>
-    <button onclick="location.reload()">Try again</button>
+  <img src="/icon.svg" alt="CSDT-DAS" />
+  <h1><span class="orb" aria-hidden="true"></span>CSDT-DAS can't be reached right now</h1>
+  <p>Your phone may still have internet access. The CSDT-DAS website could be temporarily unavailable or your connection to it may have been interrupted.</p>
+  <p>Reconnect to the internet if needed, then try again. This page will also retry automatically.</p>
+  <button type="button" onclick="location.reload()">Retry CSDT-DAS</button>
+  <small id="status" role="status" aria-live="polite">Waiting to reconnect…</small>
 </main>
+<script>
+  let retryTimer;
+  async function retryConnection(){
+    const status=document.getElementById('status');
+    try{
+      const response=await fetch('/?connection-check='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+      if(response.ok){status.textContent='CSDT-DAS is reachable. Reopening…';location.replace('/');return;}
+      status.textContent='CSDT-DAS is still unavailable. Retrying automatically…';
+    }catch{
+      status.textContent=navigator.onLine
+        ?'Your device reports an internet connection, but CSDT-DAS is not responding yet. Retrying…'
+        :'Your device reports no internet connection. Waiting for it to return…';
+    }
+  }
+  window.addEventListener('online',retryConnection);
+  retryTimer=setInterval(retryConnection,10000);
+  setTimeout(retryConnection,1800);
+</script>
 </body>
 </html>
