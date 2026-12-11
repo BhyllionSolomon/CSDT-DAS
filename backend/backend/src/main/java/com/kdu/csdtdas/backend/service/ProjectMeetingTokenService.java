@@ -95,7 +95,7 @@ public class ProjectMeetingTokenService {
                     .filter(p -> p.getSupervisor().getId().equals(actor.getId()))
                     .findFirst().orElse(null);
         }
-        if (membership == null) {
+        if (membership == null && requestedSupervisorId == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "You are not a member of a project supervision group for this session.");
         }
