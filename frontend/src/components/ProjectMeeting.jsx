@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, CameraOff, Mic, MicOff, MonitorUp, PhoneOff, Users, X, FileUp, ChevronLeft, ChevronRight, VolumeX } from 'lucide-react'
+import { Camera, CameraOff, Mic, MicOff, MonitorUp, PhoneOff, Users, X, FileUp, ChevronLeft, ChevronRight, VolumeX, Copy } from 'lucide-react'
 import { Room, RoomEvent, Track } from 'livekit-client'
 import { createProjectMeetingToken, muteProjectMeetingParticipant } from '../services/projectSuiteService'
 
@@ -29,7 +29,7 @@ function MediaTrack({ track, muted = false, video = true }) {
     return <div ref={host} className={video ? 'w-full h-full min-h-0' : 'hidden'} />
 }
 
-export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO', onClose }) {
+export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO', invitationCode, onClose }) {
     const [room, setRoom] = useState(null)
     const [status, setStatus] = useState('Connecting securely…')
     const [error, setError] = useState('')
@@ -42,6 +42,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
     const [participants, setParticipants] = useState([])
     const [canModerate, setCanModerate] = useState(false)
     const [mutingIdentity, setMutingIdentity] = useState('')
+    const [inviteCopied, setInviteCopied] = useState(false)
     const [presentation, setPresentation] = useState(null)
     const [slideIndex, setSlideIndex] = useState(0)
     const [loadingSlides, setLoadingSlides] = useState(false)
@@ -73,7 +74,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
         let currentRoom
         async function connect() {
             try {
-                const credentials = await createProjectMeetingToken(sessionId, mode, supervisorId)
+                const credentials = await createProjectMeetingToken(sessionId, mode, supervisorId, invitationCode)
                 if (!active) return
                 currentRoom = new Room({ adaptiveStream: true, dynacast: true })
                 roomRef.current = currentRoom
@@ -130,7 +131,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
             currentRoom?.disconnect()
             roomRef.current = null
         }
-    }, [sessionId, mode, supervisorId])
+    }, [sessionId, mode, supervisorId, invitationCode])
 
     async function toggleMic() {
         try {
@@ -303,13 +304,23 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
     const remoteCameraTracks = remoteTracks.filter(x => x.track.kind === Track.Kind.Video && x.source !== Track.Source.ScreenShare)
     const remoteAudioTracks = remoteTracks.filter(x => x.track.kind === Track.Kind.Audio)
 
+    async function copyInvite() {
+        if (!invitationCode) return
+        const link = `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}`
+        try {
+            await navigator.clipboard.writeText(link)
+            setInviteCopied(true)
+            window.setTimeout(() => setInviteCopied(false), 2500)
+        } catch { setError('Could not copy the invitation link. Copy the invitation code from the Online Meeting page instead.') }
+    }
+
     return <div className="fixed inset-0 z-[70] bg-slate-950 text-white flex flex-col">
         <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10">
             <div className="min-w-0">
-                <p className="font-semibold">FYP {mode === 'AUDIO' ? 'Audio' : 'Video'} Meeting</p>
+                <p className="font-semibold">CSDT-DAS {mode === 'AUDIO' ? 'Audio' : 'Video'} Conference</p>
                 <p className="text-xs text-slate-300">{status} · {participants.length + 1} participant(s)</p>
             </div>
-            <button onClick={leave} className="rounded-lg p-2 hover:bg-white/10" aria-label="Close meeting"><X size={19}/></button>
+            <div className="flex items-center gap-2 shrink-0">{invitationCode && <button onClick={copyInvite} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 px-3 py-2 text-xs font-medium"><Copy size={14}/>{inviteCopied ? 'Link copied' : 'Copy invite link'}</button>}<button onClick={leave} className="rounded-lg p-2 hover:bg-white/10" aria-label="Close meeting"><X size={19}/></button></div>
         </header>
 
         {error && <div className="mx-4 mt-3 rounded-lg bg-red-950 border border-red-800 p-3 text-sm text-red-200">{error}</div>}
@@ -335,7 +346,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                         {!presentation && remoteScreenTracks.length === 0 && <section className="w-full min-h-[260px] h-[42vh] lg:h-[65vh] max-h-[900px] rounded-xl bg-slate-900 border border-white/10 flex flex-col items-center justify-center text-center p-6">
                             <div className="rounded-full bg-slate-800 p-4 mb-4"><Users size={30} className="text-slate-300"/></div>
                             <p className="font-semibold text-lg">Your meeting is ready</p>
-                            <p className="text-sm text-slate-300 mt-2 max-w-lg">Turn on your camera, invite your project students to join, or select Present slides to display a PDF or PowerPoint presentation here.</p>
+                            <p className="text-sm text-slate-300 mt-2 max-w-lg">Turn on your camera, share the meeting invitation with anyone you want to join, or select Present slides to display a PDF or PowerPoint presentation here.</p>
                             {!cameraOn && <p className="text-xs text-slate-400 mt-3">Your camera is currently off. You can join the meeting without enabling it.</p>}
                         </section>}
                         {presentation && <section className="relative w-full h-[58vh] min-h-[260px] lg:h-[65vh] max-h-[900px] rounded-xl bg-black overflow-hidden ring-1 ring-white/15">
@@ -368,7 +379,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                     })}
                 </div>
             </section>}
-            {participants.length === 0 && status === 'Connected' && <p className="text-center text-sm text-slate-400 mt-4">You are the first person here. Others can join from their project group.</p>}
+            {participants.length === 0 && status === 'Connected' && <p className="text-center text-sm text-slate-400 mt-4">You are the first person here. Share the meeting invitation link so other CSDT-DAS users can join this room.</p>}
         </main>
 
         {presentation && <div className="flex items-center justify-center flex-wrap gap-3 px-3 py-2 border-t border-white/10 bg-slate-900">
