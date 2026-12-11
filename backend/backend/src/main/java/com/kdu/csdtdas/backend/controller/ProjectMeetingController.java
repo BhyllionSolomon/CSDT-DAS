@@ -1,0 +1,28 @@
+package com.kdu.csdtdas.backend.controller;
+
+import com.kdu.csdtdas.backend.service.ProjectMeetingTokenService;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/project-meetings")
+public class ProjectMeetingController {
+
+    private final ProjectMeetingTokenService service;
+
+    public ProjectMeetingController(ProjectMeetingTokenService service) {
+        this.service = service;
+    }
+
+    @PostMapping("/token")
+    public ProjectMeetingTokenService.MeetingToken token(@RequestBody TokenRequest request,
+                                                         Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new IllegalArgumentException("You must be signed in.");
+        }
+        return service.createToken(authentication.getName(), request.sessionId(), request.mode());
+    }
+
+    public record TokenRequest(Long sessionId, String mode) {}
+}
