@@ -23,6 +23,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 
 @Service
 @Transactional(readOnly = true)
@@ -146,10 +151,69 @@ public class ProjectMeetingTokenService {
             jws.setAlgorithmHeaderValue(AlgorithmIdentifiers.HMAC_SHA256);
 
             return new MeetingToken(liveKitUrl, jws.getCompactSerialization(), roomName,
-                    actor.getFullName(), mode, 30);
+                    actor.getFullName(), mode, 30, actor.getId().equals(supervisorId));
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "A secure meeting token could not be created.");
+        }
+    }
+
+
+    public void muteParticipant(String username, Long sessionId, Long requestedSupervisorId,
+                                String targetIdentity, String trackSid) {
+        if (!isAvailable()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "Online meetings are not configured.");
+        if (sessionId == null || targetIdentity == null || !targetIdentity.matches("\\d+")
+                || trackSid == null || !trackSid.matches("[A-Za-z0-9_-]{5,128}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid meeting participant or microphone track.");
+        }
+        User actor = users.findByUsername(username)
+                .filter(u -> Boolean.TRUE.equals(u.getActive()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Your account is not active."));
+        List<ProjectSupervision> sessionRows = supervisions.findForSession(sessionId);
+        Long supervisorId = requestedSupervisorId != null ? requestedSupervisorId
+                : sessionRows.stream().filter(p -> p.getSupervisor().getId().equals(actor.getId()))
+                    .map(p -> p.getSupervisor().getId()).findFirst().orElse(null);
+        boolean primaryHost = supervisorId != null && actor.getId().equals(supervisorId)
+                && sessionRows.stream().anyMatch(p -> p.getSupervisor().getId().equals(supervisorId));
+        boolean coSupervisorHost = supervisorId != null && actor.getId().equals(supervisorId)
+                && actor.getRoles().stream().anyMatch(List.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER", "HOD", "ADMIN")::contains);
+        if (!primaryHost && !coSupervisorHost) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the supervisor hosting this meeting can mute participants.");
+        }
+        try {
+            String roomName = createOpaqueRoomName(sessionId, supervisorId);
+            JwtClaims claims = new JwtClaims();
+            claims.setIssuer(apiKey);
+            claims.setSubject(String.valueOf(actor.getId()));
+            claims.setIssuedAtToNow();
+            claims.setExpirationTimeMinutesInTheFuture(1);
+            Map<String, Object> grant = new LinkedHashMap<>();
+            grant.put("roomAdmin", true);
+            grant.put("room", roomName);
+            claims.setClaim("video", grant);
+            JsonWebSignature jws = new JsonWebSignature();
+            jws.setPayload(claims.toJson());
+            jws.setKey(new HmacKey(apiSecret.getBytes(StandardCharsets.UTF_8)));
+            jws.setAlgorithmHeaderValue(AlgorithmIdentifiers.HMAC_SHA256);
+            String apiBase = liveKitUrl.replaceFirst("^wss://", "https://").replaceFirst("^ws://", "http://");
+            String body = "{\"room\":\"" + roomName + "\",\"identity\":\"" + targetIdentity
+                    + "\",\"track_sid\":\"" + trackSid + "\",\"muted\":true}";
+            HttpRequest request = HttpRequest.newBuilder(URI.create(apiBase + "/twirp/livekit.RoomService/MutePublishedTrack"))
+                    .timeout(Duration.ofSeconds(10))
+                    .header("Authorization", "Bearer " + jws.getCompactSerialization())
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+            HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "LiveKit could not mute that participant. They may have left the meeting.");
+            }
+        } catch (ResponseStatusException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The participant could not be muted right now.");
         }
     }
 
@@ -167,5 +231,5 @@ public class ProjectMeetingTokenService {
     }
 
     public record MeetingToken(String serverUrl, String token, String roomName,
-                               String displayName, String mode, int expiresInMinutes) {}
+                               String displayName, String mode, int expiresInMinutes, boolean moderator) {}
 }
