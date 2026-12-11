@@ -58,3 +58,5 @@ export const sendProjectGroupMessage = (sessionId, content, file) => {
     return data(api.post('/project-suite/group', body))
 }
 export const downloadProjectGroupAttachment = (messageId) => api.get(`/project-suite/group/messages/${messageId}/attachment`, { responseType: 'blob' })
+
+export const createProjectMeetingToken = (sessionId, mode) => data(api.post('/project-meetings/token', { sessionId, mode } ))
