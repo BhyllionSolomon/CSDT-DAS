@@ -100,6 +100,15 @@ class ProjectMeetingTokenServiceTest {
         assertEquals(403, error.getStatusCode().value());
     }
 
+
+    @Test
+    void refusesMuteRequestFromSomeoneWhoDoesNotHostTheRoom() {
+        when(users.findByUsername("supervisor")).thenReturn(Optional.of(supervisor));
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.muteParticipant("supervisor", SESSION_ID, 999L, "45", "TR_test12345"));
+        assertEquals(403, error.getStatusCode().value());
+    }
+
     private JwtClaims verify(String compactToken) throws Exception {
         JwtConsumer consumer = new JwtConsumerBuilder()
                 .setRequireExpirationTime()
