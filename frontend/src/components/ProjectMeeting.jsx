@@ -4,6 +4,12 @@ import { Room, RoomEvent, Track } from 'livekit-client'
 import { createProjectMeetingToken, muteProjectMeetingParticipant } from '../services/projectSuiteService'
 
 const errorOf = (e) => e.response?.data?.message || e.message || 'The meeting action could not be completed.'
+const mediaPermissionError = (e, device) => {
+    if (['NotAllowedError', 'PermissionDeniedError', 'SecurityError'].includes(e?.name) || /permission denied|notallowederror|permissiondismissed/i.test(e?.message || '')) {
+        return `CSDT-DAS is connected, but Windows has blocked access to your ${device}. Open Windows Settings → Privacy & security → ${device === 'camera' ? 'Camera' : 'Microphone'}, turn on device access and “Let desktop apps access…”, then close and reopen the CSDT-DAS app and try again. If access is already enabled, check the app's camera/microphone permission in the browser used to install CSDT-DAS.`
+    }
+    return errorOf(e)
+}
 
 function MediaTrack({ track, muted = false, video = true }) {
     const host = useRef(null)
@@ -27,8 +33,8 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
     const [room, setRoom] = useState(null)
     const [status, setStatus] = useState('Connecting securely…')
     const [error, setError] = useState('')
-    const [micOn, setMicOn] = useState(true)
-    const [cameraOn, setCameraOn] = useState(mode === 'VIDEO')
+    const [micOn, setMicOn] = useState(false)
+    const [cameraOn, setCameraOn] = useState(false)
     const [sharing, setSharing] = useState(false)
     const [remoteTracks, setRemoteTracks] = useState([])
     const [localCamera, setLocalCamera] = useState(null)
@@ -91,12 +97,6 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                 await currentRoom.connect(credentials.serverUrl, credentials.token)
                 if (!active) { currentRoom.disconnect(); return }
                 setCanModerate(Boolean(credentials.moderator))
-                await currentRoom.localParticipant.setMicrophoneEnabled(true)
-                if (mode === 'VIDEO') {
-                    await currentRoom.localParticipant.setCameraEnabled(true)
-                    const publication = currentRoom.localParticipant.getTrackPublication(Track.Source.Camera)
-                    if (publication?.track) setLocalCamera(publication.track)
-                }
                 setParticipants(Array.from(currentRoom.remoteParticipants.values()))
                 setStatus('Connected')
                 setRoom(currentRoom)
@@ -122,7 +122,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
             const next = !micOn
             await roomRef.current?.localParticipant.setMicrophoneEnabled(next)
             setMicOn(next)
-        } catch (e) { setError(errorOf(e)) }
+        } catch (e) { setError(mediaPermissionError(e, 'microphone')) }
     }
 
     async function toggleCamera() {
@@ -135,7 +135,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                 const publication = roomRef.current?.localParticipant.getTrackPublication(Track.Source.Camera)
                 if (publication?.track) setLocalCamera(publication.track)
             }
-        } catch (e) { setError(errorOf(e)) }
+        } catch (e) { setError(mediaPermissionError(e, 'camera')) }
     }
 
     async function toggleShare() {
@@ -305,6 +305,12 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                     <MediaTrack track={track}/>
                     <span className="absolute bottom-2 left-2 text-xs bg-black/70 rounded-md px-2 py-1">{participant.name || participant.identity} · presenting</span>
                 </section>)}
+                {!presentation && remoteScreenTracks.length === 0 && <section className="w-full min-h-[260px] h-[42vh] max-h-[520px] mx-auto mb-3 rounded-xl bg-slate-900 border border-white/10 flex flex-col items-center justify-center text-center p-6">
+                    <div className="rounded-full bg-slate-800 p-4 mb-4"><Users size={30} className="text-slate-300"/></div>
+                    <p className="font-semibold text-lg">Your meeting is ready</p>
+                    <p className="text-sm text-slate-300 mt-2 max-w-lg">Turn on your camera, invite your project students to join, or select Present slides to display a PDF or PowerPoint presentation here.</p>
+                    {!cameraOn && <p className="text-xs text-slate-400 mt-3">Your camera is currently off. You can join the meeting without enabling it.</p>}
+                </section>}
                 {presentation && <section className="relative w-full h-[72vh] min-h-[260px] max-h-[900px] mx-auto mb-3 rounded-xl bg-black overflow-hidden ring-1 ring-white/15">
                     <div ref={presentationCanvasHostRef} className="w-full h-full flex items-center justify-center"/>
                     <span className="absolute bottom-2 left-2 text-xs bg-black/70 rounded-md px-2 py-1 pointer-events-none">You · presenting slides</span>
