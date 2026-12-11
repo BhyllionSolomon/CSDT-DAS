@@ -23,7 +23,7 @@ function MediaTrack({ track, muted = false, video = true }) {
     return <div ref={host} className={video ? 'w-full h-full min-h-0' : 'hidden'} />
 }
 
-export default function ProjectMeeting({ sessionId, mode = 'VIDEO', onClose }) {
+export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO', onClose }) {
     const [room, setRoom] = useState(null)
     const [status, setStatus] = useState('Connecting securely…')
     const [error, setError] = useState('')
@@ -41,7 +41,7 @@ export default function ProjectMeeting({ sessionId, mode = 'VIDEO', onClose }) {
         let currentRoom
         async function connect() {
             try {
-                const credentials = await createProjectMeetingToken(sessionId, mode)
+                const credentials = await createProjectMeetingToken(sessionId, mode, supervisorId)
                 if (!active) return
                 currentRoom = new Room({ adaptiveStream: true, dynacast: true })
                 roomRef.current = currentRoom
@@ -93,7 +93,7 @@ export default function ProjectMeeting({ sessionId, mode = 'VIDEO', onClose }) {
             currentRoom?.disconnect()
             roomRef.current = null
         }
-    }, [sessionId, mode])
+    }, [sessionId, mode, supervisorId])
 
     async function toggleMic() {
         try {
