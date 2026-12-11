@@ -54,6 +54,16 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
     const fileInputRef = useRef(null)
 
     useEffect(() => {
+        if (!presentation || !presentationCanvasRef.current || !presentationCanvasHostRef.current) return
+        const canvas = presentationCanvasRef.current
+        canvas.style.width = '100%'
+        canvas.style.height = '100%'
+        canvas.style.objectFit = 'contain'
+        canvas.style.display = 'block'
+        presentationCanvasHostRef.current.replaceChildren(canvas)
+    }, [presentation])
+
+    useEffect(() => {
         let active = true
         let currentRoom
         async function connect() {
@@ -301,6 +311,16 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
 
         <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5">
             {mode === 'VIDEO' ? <>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                    <section className="relative h-36 sm:h-44 rounded-xl bg-slate-900 overflow-hidden">
+                        {localCamera ? <MediaTrack track={localCamera} muted/> : <div className="h-full flex items-center justify-center text-slate-300 text-sm">Your camera is off</div>}
+                        <span className="absolute bottom-2 left-2 text-xs bg-black/60 rounded-md px-2 py-1">You</span>
+                    </section>
+                    {remoteCameraTracks.map(({ track, participant }) => <section key={track.sid} className="relative h-36 sm:h-44 rounded-xl bg-slate-900 overflow-hidden">
+                        <MediaTrack track={track}/>
+                        <span className="absolute bottom-2 left-2 text-xs bg-black/60 rounded-md px-2 py-1">{participant.name || participant.identity}</span>
+                    </section>)}
+                </div>
                 {remoteScreenTracks.map(({ track, participant }) => <section key={track.sid} className="relative w-full h-[72vh] min-h-[260px] max-h-[900px] aspect-video mx-auto mb-3 rounded-xl bg-black overflow-hidden">
                     <MediaTrack track={track}/>
                     <span className="absolute bottom-2 left-2 text-xs bg-black/70 rounded-md px-2 py-1">{participant.name || participant.identity} · presenting</span>
@@ -315,16 +335,6 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                     <div ref={presentationCanvasHostRef} className="w-full h-full flex items-center justify-center"/>
                     <span className="absolute bottom-2 left-2 text-xs bg-black/70 rounded-md px-2 py-1 pointer-events-none">You · presenting slides</span>
                 </section>}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                    <section className="relative h-36 sm:h-44 rounded-xl bg-slate-900 overflow-hidden">
-                        {localCamera ? <MediaTrack track={localCamera} muted/> : <div className="h-full flex items-center justify-center text-slate-300 text-sm">Your camera is off</div>}
-                        <span className="absolute bottom-2 left-2 text-xs bg-black/60 rounded-md px-2 py-1">You</span>
-                    </section>
-                    {remoteCameraTracks.map(({ track, participant }) => <section key={track.sid} className="relative h-36 sm:h-44 rounded-xl bg-slate-900 overflow-hidden">
-                        <MediaTrack track={track}/>
-                        <span className="absolute bottom-2 left-2 text-xs bg-black/60 rounded-md px-2 py-1">{participant.name || participant.identity}</span>
-                    </section>)}
-                </div>
             </> : <div className="max-w-xl mx-auto mt-10 rounded-2xl bg-slate-900 p-6">
                 <div className="flex items-center gap-3 mb-4"><Users/><span className="font-semibold">People in this meeting</span></div>
                 <p className="text-sm text-slate-300">You</p>
