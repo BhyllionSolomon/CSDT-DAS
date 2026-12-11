@@ -923,3 +923,132 @@ html:is([data-theme="green"],[data-theme="orange"],[data-theme="navy"],[data-the
 }
 .csdt-app-shell:before {background:var(--jelly-primary)!important;opacity:.075!important}
 .csdt-app-shell:after {background:var(--jelly-secondary)!important;opacity:.065!important}
+
+
+/* ============================================================
+   RESPONSIVE GLASS LAYER
+   Shared visual treatment for phone-first use across all pages.
+   Keep motion subtle and respect reduced-motion preferences.
+   ============================================================ */
+.csdt-app-shell {
+  background:
+    radial-gradient(ellipse at 0% 0%,var(--jelly-glow,transparent),transparent 42%),
+    radial-gradient(ellipse at 100% 100%,var(--jelly-warm-glow,transparent),transparent 42%),
+    var(--bg);
+}
+.csdt-main {
+  width:100%;
+  max-width:100%;
+  overflow-x:clip;
+}
+.csdt-main :is(.card,.theme-surface,.csdt-alert-panel,.csdt-inbox-trigger) {
+  border-color:var(--jelly-panel-border,var(--border))!important;
+  background-color:var(--surface)!important;
+  background-image:var(--jelly-panel,linear-gradient(145deg,rgba(255,255,255,.045),transparent))!important;
+  box-shadow:var(--jelly-glass-shadow,0 12px 28px rgba(0,0,0,.16)),inset 0 1px 0 var(--jelly-glass-highlight,rgba(255,255,255,.06));
+  backdrop-filter:blur(16px) saturate(1.12);
+  -webkit-backdrop-filter:blur(16px) saturate(1.12);
+}
+.csdt-sidebar,.csdt-mobile-header,.csdt-bottom-nav {
+  backdrop-filter:blur(22px) saturate(1.18);
+  -webkit-backdrop-filter:blur(22px) saturate(1.18);
+}
+.csdt-bottom-nav {
+  padding-top:5px;
+  border-top:1px solid var(--jelly-panel-border,var(--border));
+  box-shadow:0 -10px 30px rgba(0,0,0,.18),inset 0 1px 0 var(--jelly-glass-highlight,rgba(255,255,255,.06));
+}
+.csdt-mobile-header {
+  box-shadow:0 8px 24px rgba(0,0,0,.14),inset 0 -1px 0 var(--jelly-panel-border,var(--border));
+}
+.csdt-app-shell :is(button,a,[role="button"]) {
+  -webkit-tap-highlight-color:transparent;
+}
+.csdt-app-shell :is(button,a).btn-press,
+.csdt-app-shell .csdt-bottom-nav a {
+  transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.csdt-app-shell :is(button,a).btn-press:active,
+.csdt-app-shell .csdt-bottom-nav a:active {
+  transform:scale(.975);
+}
+.csdt-main :is(input,select,textarea) {
+  min-height:42px;
+  max-width:100%;
+}
+.csdt-main textarea {min-height:92px}
+.csdt-main :is(table) {
+  max-width:100%;
+}
+.csdt-main :is(.overflow-x-auto,.overflow-auto) {
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+}
+.csdt-alert-panel {overflow:hidden}
+.csdt-alert-panel button {min-width:0;overflow-wrap:anywhere}
+
+@media(max-width:767px) {
+  .csdt-main {
+    padding:12px 12px calc(86px + env(safe-area-inset-bottom))!important;
+  }
+  .csdt-main > .no-print:first-child {
+    margin-bottom:10px;
+  }
+  .csdt-main :is(h1) {
+    font-size:clamp(1.25rem,5vw,1.65rem);
+    line-height:1.22;
+    letter-spacing:-.025em;
+  }
+  .csdt-main :is(h2) {
+    font-size:clamp(1.05rem,4.2vw,1.3rem);
+    line-height:1.28;
+  }
+  .csdt-main :is(.card,.theme-surface,.csdt-alert-panel) {
+    border-radius:16px!important;
+    box-shadow:0 10px 24px rgba(0,0,0,.14),inset 0 1px 0 var(--jelly-glass-highlight,rgba(255,255,255,.06));
+  }
+  .csdt-main :is(.grid) {
+    min-width:0;
+  }
+  .csdt-main :is(.flex) > * {min-width:0}
+  .csdt-main :is(button,a,[role="button"]) {
+    touch-action:manipulation;
+  }
+  .csdt-main :is(input,select,textarea) {
+    font-size:16px;
+  }
+  .csdt-main :is(table) {
+    min-width:620px;
+  }
+  .csdt-main :is(.overflow-x-auto,.overflow-auto):has(table) {
+    max-width:100%;
+    border-radius:12px;
+    border:1px solid var(--jelly-panel-border,var(--border));
+    background:var(--surface);
+  }
+  .csdt-main :is(.grid.grid-cols-2,.grid.grid-cols-3,.grid.grid-cols-4,.grid.grid-cols-5,.grid.grid-cols-6) {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  .csdt-main :is(.text-3xl,.text-4xl,.text-5xl) {
+    font-size:clamp(1.45rem,6vw,2rem);
+    line-height:1.15;
+  }
+  .csdt-main :is(.p-6,.p-8) {padding:1rem}
+  .csdt-main :is(.px-6,.px-8) {padding-left:1rem;padding-right:1rem}
+  .csdt-main :is(.gap-6,.gap-8) {gap:1rem}
+  .csdt-mobile-header {padding-left:12px;padding-right:12px}
+  .csdt-bottom-nav a {min-height:54px;justify-content:center}
+  .csdt-bottom-nav a span {line-height:1.15}
+}
+@media(min-width:768px) and (max-width:1023px) {
+  .csdt-main {padding:20px!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  .csdt-app-shell *, .csdt-app-shell *:before, .csdt-app-shell *:after {
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+}
