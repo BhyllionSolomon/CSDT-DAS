@@ -27,6 +27,18 @@ public class ProjectMeetingController {
 
     public record MeetingStatus(boolean available) {}
 
+    @PostMapping("/mute")
+    public void mute(@RequestBody MuteRequest request, Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "You must be signed in.");
+        }
+        service.muteParticipant(authentication.getName(), request.sessionId(), request.supervisorId(),
+                request.identity(), request.trackSid());
+    }
+
+    public record MuteRequest(Long sessionId, Long supervisorId, String identity, String trackSid) {}
+
     @PostMapping("/token")
     public ProjectMeetingTokenService.MeetingToken token(@RequestBody TokenRequest request,
                                                          Authentication authentication) {

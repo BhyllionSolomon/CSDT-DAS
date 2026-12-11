@@ -62,6 +62,7 @@ class ProjectMeetingTokenServiceTest {
 
         assertEquals("wss://example.livekit.cloud", token.serverUrl());
         assertEquals("VIDEO", token.mode());
+        assertTrue(token.moderator());
         assertNotNull(token.roomName());
         assertFalse(token.roomName().isBlank());
         assertEquals(token.roomName(), service.createToken("supervisor", SESSION_ID, "VIDEO").roomName());
@@ -96,6 +97,15 @@ class ProjectMeetingTokenServiceTest {
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> service.createToken("outsider", 99L, "VIDEO"));
+        assertEquals(403, error.getStatusCode().value());
+    }
+
+
+    @Test
+    void refusesMuteRequestFromSomeoneWhoDoesNotHostTheRoom() {
+        when(users.findByUsername("supervisor")).thenReturn(Optional.of(supervisor));
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.muteParticipant("supervisor", SESSION_ID, 999L, "45", "TR_test12345"));
         assertEquals(403, error.getStatusCode().value());
     }
 
