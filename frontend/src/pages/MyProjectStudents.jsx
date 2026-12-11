@@ -21,6 +21,7 @@ function MyProjectStudents() {
     const [fypCodes, setFypCodes] = useState([])
     const [fypCodeSummary, setFypCodeSummary] = useState(null)
     const [issuingCodes, setIssuingCodes] = useState(false)
+    const [showFypCodeConfirm, setShowFypCodeConfirm] = useState(false)
     const [coRows, setCoRows] = useState([])
     const [coMatric, setCoMatric] = useState('')
     const [coInvite, setCoInvite] = useState(null)
@@ -70,7 +71,6 @@ function MyProjectStudents() {
     }
 
     async function issueFypCodes() {
-        if (!window.confirm('Generate separate FYP activation codes for your allocated students who already have CSDT-DAS accounts?')) return
         setIssuingCodes(true); setError(null); setFypCodes([]); setFypCodeSummary(null)
         try {
             const { data } = await api.post('/activation-codes/mine/fyp-issue')
@@ -88,7 +88,7 @@ function MyProjectStudents() {
             <p className="theme-text-muted text-sm mb-4">The final-year students assigned to you for project supervision this session.</p>
             {rows.length > 0 && <div className="flex flex-wrap gap-2 mb-5">
                 <button onClick={() => setShowGroup(true)} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold">Open Group Discussion · {rows.length} students</button>
-                <button onClick={issueFypCodes} disabled={issuingCodes} className="border theme-border rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">
+                <button onClick={() => setShowFypCodeConfirm(true)} disabled={issuingCodes} className="border theme-border rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">
                     {issuingCodes ? 'Generating…' : 'Issue FYP codes to existing accounts'}
                 </button>
             </div>}
@@ -104,6 +104,16 @@ function MyProjectStudents() {
                     </div> : <span className="text-xs theme-text-muted">{meetingStatusChecked ? 'Online meetings are not enabled on the active server yet.' : 'Checking online meeting availability…'}</span>}
                 </div>
             </section>}
+            {showFypCodeConfirm && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="fyp-code-confirm-title">
+                <div className="w-full max-w-md rounded-2xl border theme-border bg-[var(--surface)] p-6 shadow-2xl">
+                    <h3 id="fyp-code-confirm-title" className="text-lg font-bold">Generate FYP activation codes?</h3>
+                    <p className="mt-2 text-sm theme-text-muted">Generate separate FYP activation codes for your allocated students who already have CSDT-DAS accounts? Existing active FYP access will not be replaced.</p>
+                    <div className="mt-6 flex justify-end gap-3">
+                        <button type="button" onClick={() => setShowFypCodeConfirm(false)} className="rounded-lg border theme-border px-4 py-2 text-sm font-semibold">Cancel</button>
+                        <button type="button" disabled={issuingCodes} onClick={() => { setShowFypCodeConfirm(false); issueFypCodes() }} className="rounded-lg accent-gradient px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{issuingCodes ? 'Generating…' : 'Generate codes'}</button>
+                    </div>
+                </div>
+            </div>}
             {fypCodeSummary && fypCodes.length === 0 && <p className="card p-3 mb-5 text-sm theme-text-muted">No new FYP codes were needed. Existing FYP activations or pending codes were left unchanged; students without accounts still need the separate account-creation process.</p>}
             {fypCodes.length > 0 && <section className="card p-4 mb-5 space-y-2">
                 <h3 className="font-semibold">FYP activation codes — share privately</h3>
