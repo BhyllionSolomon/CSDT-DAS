@@ -24,7 +24,8 @@ function MyProjectStudents() {
     const [coInvite, setCoInvite] = useState(null)
     const [coBusy, setCoBusy] = useState(false)
     const [coMeeting, setCoMeeting] = useState(null)
-    const sessionId = Number(searchParams.get('sessionId')) || rows[0]?.sessionId
+    const [currentSessionId, setCurrentSessionId] = useState(null)
+    const sessionId = Number(searchParams.get('sessionId')) || rows[0]?.sessionId || currentSessionId
 
     useEffect(() => {
         const studentUserId = Number(searchParams.get('openMessagesFor'))
@@ -37,7 +38,13 @@ function MyProjectStudents() {
     }, [])
 
     useEffect(() => {
-        if (!sessionId) return
+        if (!sessionId) {
+            api.get('/academic-sessions').then(({ data }) => {
+                const current = Array.isArray(data) ? data.find(s => s.current && s.active) || data.find(s => s.active) : null
+                if (current?.id) setCurrentSessionId(current.id)
+            }).catch(() => {})
+            return
+        }
         getMyCoSupervisedStudents(sessionId).then(setCoRows).catch((e) => setError(msg(e)))
     }, [sessionId])
 
