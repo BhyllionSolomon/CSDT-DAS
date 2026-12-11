@@ -64,7 +64,11 @@ export default function OnlineMeeting() {
     function joinMeeting(nextMode = 'VIDEO') {
         const code = manualCode.trim() || invitationCode.trim()
         if (!code) { setError('Paste a meeting invitation link or code first.'); return }
-        setInvitationCode(code.includes('invite=') ? new URL(code).searchParams.get('invite') : code)
+        const match = code.match(/[?&]invite=([^&]+)/)
+        if (match) {
+            try { setInvitationCode(decodeURIComponent(match[1])) }
+            catch { setError('The meeting invitation link is malformed. Ask the host to resend it.'); return }
+        } else setInvitationCode(code)
         setError('')
         setMode(nextMode)
     }
