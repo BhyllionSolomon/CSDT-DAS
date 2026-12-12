@@ -158,20 +158,6 @@ export default function OnlineMeeting() {
                 <button type="button" disabled={!sessionId || available !== true || creating} onClick={() => startMeeting('VIDEO')} className="inline-flex items-center gap-2 rounded-lg accent-gradient text-white px-4 py-3 text-sm font-semibold disabled:opacity-50"><Video size={17}/>{creating ? 'Preparing…' : 'Start video conference'}</button>
                 <button type="button" disabled={!sessionId || available !== true || creating} onClick={() => startMeeting('AUDIO')} className="inline-flex items-center gap-2 rounded-lg border theme-border px-4 py-3 text-sm font-semibold disabled:opacity-50"><Mic size={17}/> Start audio meeting</button>
             </div>
-        </section>}
-
-        <section className="card p-5 sm:p-6 space-y-4">
-            <div className="flex items-start gap-3">
-                <div className="rounded-xl p-3" style={{ background: 'var(--surface-soft)', color: 'var(--accent)' }}><LogIn size={24}/></div>
-                <div><h3 className="font-semibold">Join a conference</h3><p className="text-sm theme-text-muted mt-1">Open the invitation link you received, or paste the meeting link/code below. Students and supervisees use this area to join a lecturer's or administrator's meeting.</p></div>
-            </div>
-            <label className="block text-sm font-medium">Meeting invitation link or code
-                <input value={manualCode} onChange={e => setManualCode(e.target.value)} placeholder="Paste meeting link or invitation code" className={field}/>
-            </label>
-            <div className="flex flex-wrap gap-3">
-                <button type="button" disabled={available !== true} onClick={() => joinMeeting('VIDEO')} className="inline-flex items-center gap-2 rounded-lg accent-gradient text-white px-4 py-3 text-sm font-semibold disabled:opacity-50"><Video size={17}/> Join video conference</button>
-                <button type="button" disabled={available !== true} onClick={() => joinMeeting('AUDIO')} className="inline-flex items-center gap-2 rounded-lg border theme-border px-4 py-3 text-sm font-semibold disabled:opacity-50"><Mic size={17}/> Join audio meeting</button>
-            </div>
             {canHost && invitationCode && <div className="rounded-lg border theme-border p-4 space-y-3">
                 <div><h3 className="font-semibold">Invite people directly</h3><p className="text-sm theme-text-muted mt-1">Search the CSDT-DAS directory, select lecturers or students, and send each person a private meeting invitation.</p></div>
                 <div className="relative"><Search className="absolute left-3 top-3" size={17}/><input value={peopleQuery} onChange={e => setPeopleQuery(e.target.value)} placeholder="Search by name, username or matric number" className={field + ' pl-10'}/></div>
@@ -186,6 +172,21 @@ export default function OnlineMeeting() {
                 <button type="button" disabled={!selectedPeople.length || sendingInvites} onClick={sendInvitations} className="inline-flex items-center gap-2 rounded-lg accent-gradient text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Send size={16}/>{sendingInvites ? 'Sending invitations…' : `Send invitation${selectedPeople.length > 1 ? 's' : ''} (${selectedPeople.length})`}</button>
                 {inviteNotice && <p className="text-sm text-emerald-700">{inviteNotice}</p>}
             </div>}
+        </section>}
+
+        <section className="card p-5 sm:p-6 space-y-4">
+            <div className="flex items-start gap-3">
+                <div className="rounded-xl p-3" style={{ background: 'var(--surface-soft)', color: 'var(--accent)' }}><LogIn size={24}/></div>
+                <div><h3 className="font-semibold">Join a conference</h3><p className="text-sm theme-text-muted mt-1">Open the invitation link you received, or paste the meeting link/code below. Students and supervisees use this area to join a lecturer's or administrator's meeting.</p></div>
+            </div>
+            <label className="block text-sm font-medium">Meeting invitation link or code
+                <input value={manualCode} onChange={e => setManualCode(e.target.value)} placeholder="Paste meeting link or invitation code" className={field}/>
+            </label>
+            <div className="flex flex-wrap gap-3">
+                <button type="button" disabled={available !== true} onClick={() => joinMeeting('VIDEO')} className="inline-flex items-center gap-2 rounded-lg accent-gradient text-white px-4 py-3 text-sm font-semibold disabled:opacity-50"><Video size={17}/> Join video conference</button>
+                <button type="button" disabled={available !== true} onClick={() => joinMeeting('AUDIO')} className="inline-flex items-center gap-2 rounded-lg border theme-border px-4 py-3 text-sm font-semibold disabled:opacity-50"><Mic size={17}/> Join audio meeting</button>
+            </div>
+
             {invitationCode && <div className="rounded-lg border theme-border p-3 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-medium"><Link2 size={16}/> Invitation detected</div>
                 <p className="text-xs theme-text-muted break-all">{invitationCode}</p>
