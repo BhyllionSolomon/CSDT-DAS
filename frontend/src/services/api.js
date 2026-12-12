@@ -13,7 +13,7 @@ export const API_URL = String(
 
 const api = axios.create({
     baseURL: API_URL || '/api',
-    timeout: 12000, // Fail stalled connections so the wake-up retry can continue.
+    timeout: 300000, // Render Free can take several minutes to cold-start; allow the backend to wake before failing mobile requests.
     headers: { 'Content-Type': 'application/json' },
 })
 
