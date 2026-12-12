@@ -317,6 +317,7 @@ function Layout() {
 
     const groups = projectOnly
         ? [{ label: 'Access', items: [{ to: '/student-activation', label: 'Full Application Activation' }] },
+           { label: 'COMMUNICATION', items: [{ to: '/online-meeting', label: 'Online Communication' }] },
            { label: 'Final Year Project', items: [
             { to: '/my-project', label: 'My Project & Supervisor Messages' },
             { to: '/messages', label: 'Messages & Inbox' },
@@ -326,7 +327,8 @@ function Layout() {
             { to: '/project-survey', label: 'Project Integrity Form' },
           ] }]
         : registrationOnly
-            ? [{ label: 'Access', items: [{ to: '/student-activation', label: 'Full Application Activation' }] }]
+            ? [{ label: 'Access', items: [{ to: '/student-activation', label: 'Full Application Activation' }] },
+               { label: 'COMMUNICATION', items: [{ to: '/online-meeting', label: 'Online Communication' }] }]
             : fullNoFyp
                 ? [...baseGroups.map(group => ({ ...group, items: group.items.filter(item => !FYP_STUDENT_PATHS.has(item.to)) })),
                    { label: 'Access', items: [{ to: '/student-activation', label: 'FYP Activation' }] }]
@@ -336,9 +338,9 @@ function Layout() {
         && !projectOnly && !registrationOnly && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
     useEffect(() => {
         if (user?.role !== 'STUDENT') return
-        if (registrationOnly && location.pathname !== '/student-activation') {
+        if (registrationOnly && !['/student-activation', '/online-meeting'].includes(location.pathname)) {
             navigate('/student-activation', { replace: true })
-        } else if (projectOnly && !['/student-activation','/my-project','/messages','/my-project-supervisor','/final-year-project-journal','/project-survey','/project-peer-messages'].includes(location.pathname)) {
+        } else if (projectOnly && !['/student-activation','/online-meeting','/my-project','/messages','/my-project-supervisor','/final-year-project-journal','/project-survey','/project-peer-messages'].includes(location.pathname)) {
             navigate('/my-project', { replace: true })
         } else if (fullNoFyp && FYP_STUDENT_PATHS.has(location.pathname)) {
             navigate('/student-activation', { replace: true })
