@@ -214,11 +214,6 @@ function RegistrationPlanner({ studentId, sessionId, semester, staff, onRegister
                         className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-medium btn-press disabled:opacity-50">
                     {busy ? 'Please wait…' : 'Register courses'}
                 </button>
-                <p className="text-sm theme-text-muted">
-                    {opt.invoiceActivated
-                        ? `${ids.length} course(s) selected. Unit and course-count limits are temporarily relaxed.`
-                        : `Selected current-level courses: ${base} unit(s) · Required minimum: ${opt.requiredUnits || 'not set yet'} · Maximum with electives: ${(opt.requiredUnits || 0) + 3}${opt.approvedExtra > 0 ? ` · Extra: ${extra} of ${opt.approvedExtra}` : ''}`}
-                </p>
             </div>
         </div>
     )
