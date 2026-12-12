@@ -63,7 +63,7 @@ function MyCaScores() {
             {data && data.courses.length === 0 && (!presentationData || presentationData.courses.length === 0) && <div className="card p-6 text-sm theme-text-muted">You have no continuous assessment or class-presentation scores available for this semester.</div>}
             {presentationData?.courses?.length > 0 && <section className="card p-4 mb-5">
                 <div className="mb-3">
-                    <h3 className="font-bold text-lg">Class presentation scores</h3>
+                    <h3 className="font-semibold text-lg">Class presentation scores</h3>
                 </div>
                 <div className="space-y-3">
                     {presentationData.courses.map(course => {
@@ -71,13 +71,13 @@ function MyCaScores() {
                         const maximum = course.items.reduce((sum, item) => sum + Number(item.max || 0), 0)
                         return <article key={course.courseId} className="rounded-xl border theme-border p-3">
                             <div className="flex justify-between gap-3 items-center mb-2">
-                                <b>{course.code} · {course.title}</b>
-                                <span className="text-lg font-bold">{total} / {maximum}</span>
+                                <span className="font-medium">{course.code} · {course.title}</span>
+                                <span className="text-lg font-semibold">{total} / {maximum}</span>
                             </div>
                             <div className="space-y-2">
                                 {course.items.map(item => <div key={item.id} className="flex justify-between gap-3 text-sm">
-                                    <span>{item.title.replace('Class Presentation — ', '')}</span>
-                                    <b>{item.score == null ? 'Not marked' : `${item.score} / ${item.max}`}</b>
+                                    <span className="font-normal">{item.title.replace('Class Presentation — ', '')}</span>
+                                    <span className="font-medium">{item.score == null ? 'Not marked' : `${item.score} / ${item.max}`}</span>
                                 </div>)}
                             </div>
                         </article>
