@@ -197,6 +197,19 @@ public class AccessControlFilter extends OncePerRequestFilter {
                 || ("POST".equals(method) && (path.equals("/api/clearance/activate")
                     || path.equals("/api/final-year-project/access/activate")
                     || path.equals("/api/final-year-project/access/submit")))) return true;
+        // Communication is available to every signed-in student, including accounts
+        // temporarily limited to registration or the Final Year Project workspace.
+        if ("GET".equals(method) && (path.equals("/api/project-meetings/status")
+                || path.matches("^/api/messages/direct/(inbox|unread|search|\\d+|\\d+/typing|attachments/\\d+)$")
+                || path.matches("^/api/project-suite/student-messages/(mine|unread|messages/\\d+/attachment)$")
+                || path.startsWith("/api/project-suite/peer-messages/")
+                || path.startsWith("/api/project-suite/group"))) return true;
+        if ("POST".equals(method) && (path.equals("/api/project-meetings/token")
+                || path.equals("/api/messages/direct")
+                || path.matches("^/api/messages/direct/\\d+/(attachment|typing)$")
+                || path.equals("/api/project-suite/student-messages")
+                || path.equals("/api/project-suite/peer-messages")
+                || path.equals("/api/project-suite/group"))) return true;
         if (!"PROJECT_ONLY".equals(mode)) return false;
         if ("GET".equals(method) && (path.equals("/api/project-meetings/status") || path.equals("/api/project-co-supervision/mine/student"))) return true;
         if ("POST".equals(method) && path.equals("/api/project-co-supervision/redeem")) return true;
