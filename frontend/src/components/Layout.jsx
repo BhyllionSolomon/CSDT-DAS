@@ -215,8 +215,10 @@ function Layout() {
                 // Student-only accounts (especially PROJECT_ONLY accounts) must not poll
                 // the coordinator inbox: AccessControlFilter correctly denies that endpoint.
                 // Only staff accounts that can use the coordinator inbox should request it.
-                const canReadCoordinatorInbox = !user?.roles?.includes('STUDENT') ||
-                    user.roles.some(role => ['HOD', 'ADMIN', 'LECTURER', 'ADJUNCT', 'LEVEL_ADVISER'].includes(role))
+                const userRoles = user?.roles?.length ? user.roles : [user?.role]
+                const isStudentAccount = userRoles.includes('STUDENT')
+                const hasStaffInboxRole = userRoles.some(role => ['HOD', 'ADMIN', 'LECTURER', 'ADJUNCT', 'LEVEL_ADVISER'].includes(role))
+                const canReadCoordinatorInbox = !isStudentAccount || hasStaffInboxRole
                 const [coordinatorRows, studentRows, directRows] = await Promise.all([
                     canReadCoordinatorInbox ? getUnreadCoordinatorMessages().catch(() => []) : Promise.resolve([]),
                     getUnreadStudentProjectMessages().catch(() => []),
@@ -415,7 +417,7 @@ function Layout() {
                                 <button key={`${message.kind}-${message.id}`} onClick={() => {
                                     if (message.kind === 'DIRECT') navigate(`/messages?openUserId=${message.senderId}`)
                                     else if (message.kind === 'STUDENT_PROJECT') {
-                                        if (user?.role === 'STUDENT') navigate('/my-project?openMessages=1')
+                                        if (user?.role === 'STUDENT') navigate(`/my-project?openMessages=1&sessionId=${message.sessionId || ''}`)
                                         else navigate(`/my-project-students?openMessagesFor=${message.studentUserId}&sessionId=${message.sessionId}`)
                                     } else navigate('/project-coordinator?view=messages')
                                 }} className="w-full text-left px-4 py-3 hover:opacity-80">
