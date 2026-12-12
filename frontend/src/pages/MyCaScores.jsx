@@ -76,7 +76,7 @@ function MyCaScores() {
                             </div>
                             <div className="space-y-2">
                                 {course.items.map(item => <div key={item.id} className="flex justify-between gap-3 text-sm">
-                                    <span>{item.title.replace('Class Presentation — ', '')}</span>
+                                    <span className="font-normal">{item.title.replace('Class Presentation — ', '')}</span>
                                     <span className="font-medium">{item.score == null ? 'Not marked' : `${item.score} / ${item.max}`}</span>
                                 </div>)}
                             </div>
