@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Search, Send, ArrowLeft, MessageSquare, Inbox, Plus, CheckCheck, Paperclip, Download, FileText, X } from 'lucide-react'
 import api from '../services/api'
 
@@ -19,6 +20,8 @@ export default function DirectMessages() {
   const [newMessage,setNewMessage]=useState(false)
   const [file,setFile]=useState(null)
   const [recipientTyping,setRecipientTyping]=useState(false)
+  const [searchParams] = useSearchParams()
+  const openedAlertRef = useRef('')
   const fileInput=useRef(null)
   const draftRef=useRef('')
   const typingActive=useRef(false)
@@ -26,6 +29,14 @@ export default function DirectMessages() {
 
   const loadInbox=async()=>{try{const r=await api.get('/messages/direct/inbox');setThreads(r.data||[])}catch(e){setError('Unable to load your inbox. Please refresh the page.')}}
   useEffect(()=>{loadInbox()},[])
+  // Notification links can open the exact sender's conversation, not just the inbox list.
+  useEffect(()=>{
+    const id=searchParams.get('openUserId')
+    if(!id || !threads.length || openedAlertRef.current===id) return
+    const thread=threads.find(item=>String(item.person?.id)===String(id))
+    if(thread){openedAlertRef.current=id;open(thread.person)}
+    else if(!openedAlertRef.current){openedAlertRef.current=id;setError('The conversation could not be found in your inbox. Refresh the inbox and try again.')}
+  },[searchParams,threads])
   useEffect(()=>{let live=true;const timer=setTimeout(()=>{if(query.trim().length<2){setPeople([]);return}api.get('/messages/direct/search',{params:{q:query.trim()}}).then(r=>{if(live)setPeople(r.data||[])}).catch(()=>{if(live)setError('Unable to search the directory.')})},250);return()=>{live=false;clearTimeout(timer)}},[query])
 
   useEffect(()=>{
