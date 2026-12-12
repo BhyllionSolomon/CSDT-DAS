@@ -205,6 +205,7 @@ public class AccessControlFilter extends OncePerRequestFilter {
                 || path.startsWith("/api/project-suite/peer-messages/")
                 || path.startsWith("/api/project-suite/group"))) return true;
         if ("POST".equals(method) && (path.equals("/api/project-meetings/token")
+                || path.equals("/api/project-meetings/join")
                 || path.equals("/api/messages/direct")
                 || path.matches("^/api/messages/direct/\\d+/(attachment|typing)$")
                 || path.equals("/api/project-suite/student-messages")
