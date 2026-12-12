@@ -64,14 +64,19 @@ function Field({ label, hint, required = true, ...props }) {
 }
 
 function SlideLayers({ slides, index }) {
-    return slides.map((s, i) => (
-        <div key={s.id ?? `fallback-${i}`} aria-hidden={i !== index} className="absolute inset-0"
-             style={{
-                 opacity: i === index ? 1 : 0, transition: 'opacity 1.4s ease-in-out',
-                 backgroundColor: 'var(--accent)', backgroundImage: `url("${s.image}")`,
-                 backgroundSize: 'cover', backgroundPosition: 'center',
-             }} />
-    ))
+    const slide = slides[index]
+    if (!slide) return null
+    return (
+        <img
+            key={`${slide.id ?? index}-${slide.version ?? 'fallback'}`}
+            src={slide.image}
+            alt={slide.heading || 'Department slide'}
+            className="absolute inset-0 w-full h-full object-cover"
+            style={{ objectPosition: 'center' }}
+            fetchPriority="high"
+            decoding="async"
+        />
+    )
 }
 
 // Says what is wrong in plain words.
@@ -105,6 +110,7 @@ function Home() {
                 if (!Array.isArray(list) || list.length === 0) return
                 setSlides(list.map((s, i) => ({
                     id: s.id,
+                    version: s.version,
                     eyebrow: s.eyebrow, heading: s.heading, body: s.body,
                     image: s.hasImage ? slideImageUrl(s) : FALLBACK[i % FALLBACK.length].image,
                 })))
