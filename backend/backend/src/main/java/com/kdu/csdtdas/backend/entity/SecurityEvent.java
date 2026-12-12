@@ -17,7 +17,7 @@ public class SecurityEvent {
     @Column(length = 100)
     private String username;
 
-    @Column(length = 30)
+    @Column(length = 500)
     private String role;
 
     @Column(length = 60)
@@ -30,10 +30,8 @@ public class SecurityEvent {
     private String detail;
 
     public SecurityEvent() {}
-
     @PrePersist
     public void prePersist() { if (occurredAt == null) occurredAt = LocalDateTime.now(); }
-
     public Long getId() { return id; }
     public LocalDateTime getOccurredAt() { return occurredAt; }
     public String getUsername() { return username; }
