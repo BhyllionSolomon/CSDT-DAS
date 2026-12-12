@@ -57,7 +57,7 @@ public class SecurityLogService {
                 ORDER BY occurred_at DESC, id DESC
                 LIMIT 1000
                 """, (rs, row) -> new DatabaseChange(
-                String.valueOf(rs.getTimestamp("occurred_at")),
+                String.valueOf(rs.getObject("occurred_at", java.time.LocalDateTime.class)),
                 rs.getString("actor"), rs.getString("roles"), rs.getString("ip"),
                 rs.getString("request_path"), rs.getString("entity_name"), rs.getString("entity_id"),
                 rs.getString("operation"), rs.getString("before_values"),
