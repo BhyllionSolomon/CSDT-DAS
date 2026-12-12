@@ -205,6 +205,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
         }
         setLoadingSlides(true)
         setError('')
+        setStatus('Preparing presentation…')
         try {
             await stopPresentation()
             if (sharing) {
@@ -219,23 +220,32 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
             canvas.setAttribute('aria-label', 'Live slide presentation')
             let source
             if (extension === 'pptx') {
+                setStatus('Loading PowerPoint…')
                 const { PptxRenderer } = await import('pptx-browser')
                 const renderer = new PptxRenderer()
                 await renderer.load(file)
                 if (!renderer.slideCount) throw new Error('No slides were found in this PowerPoint file.')
                 source = { kind: 'pptx', renderer, slideCount: renderer.slideCount }
             } else {
-                const pdfjs = await import('pdfjs-dist')
-                const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+                setStatus('Loading PDF…')
+                // Load PDF.js, its worker URL, and the file bytes concurrently. The
+                // previous sequential imports delayed the first visible slide on phones.
+                const [pdfjs, worker, fileData] = await Promise.all([
+                    import('pdfjs-dist'),
+                    import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+                    file.arrayBuffer()
+                ])
                 pdfjs.GlobalWorkerOptions.workerSrc = worker.default
-                const task = pdfjs.getDocument({ data: await file.arrayBuffer() })
+                const task = pdfjs.getDocument({ data: fileData })
                 const document = await task.promise
                 source = { kind: 'pdf', document, slideCount: document.numPages }
             }
             presentationRef.current = source
+            setStatus('Rendering first slide…')
             await renderSlide(0, source)
             if (!canvas.width || !canvas.height) throw new Error('The first slide could not be rendered. Please try exporting the presentation as PDF.')
             if (presentationCanvasHostRef.current) presentationCanvasHostRef.current.replaceChildren(canvas)
+            setStatus('Starting live slide stream…')
             const stream = canvas.captureStream(15)
             const videoTrack = stream.getVideoTracks()[0]
             const publication = await roomRef.current.localParticipant.publishTrack(videoTrack, {
@@ -254,6 +264,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
         } finally {
             setLoadingSlides(false)
             if (fileInputRef.current) fileInputRef.current.value = ''
+            if (roomRef.current) setStatus('Connected')
         }
     }
 
