@@ -25,6 +25,7 @@ export default function OnlineMeeting() {
     const [error, setError] = useState('')
     const [mode, setMode] = useState(null)
     const [invitationCode, setInvitationCode] = useState(invitationFromUrl)
+    const [inviteMode, setInviteMode] = useState(invitationMode)
     const [manualCode, setManualCode] = useState('')
     const [creating, setCreating] = useState(false)
     const [copied, setCopied] = useState(false)
@@ -36,7 +37,7 @@ export default function OnlineMeeting() {
 
     useEffect(() => {
         setInvitationCode(invitationFromUrl)
-        if (invitationFromUrl) setMode(invitationMode)
+        if (invitationFromUrl) { setMode(invitationMode); setInviteMode(invitationMode) }
     }, [invitationFromUrl, invitationMode])
 
     useEffect(() => {
@@ -64,7 +65,21 @@ export default function OnlineMeeting() {
         try {
             const invitation = await createMeetingInvitation(Number(sessionId), nextMode)
             setInvitationCode(invitation.invitationCode)
+            setInviteMode(nextMode)
             setMode(nextMode)
+        } catch (e) { setError(errorOf(e)) }
+        finally { setCreating(false) }
+    }
+
+    async function generateInvitation() {
+        if (!sessionId) { setError('Select the academic session before generating an invitation.'); return }
+        setCreating(true)
+        setError('')
+        setInviteNotice('')
+        try {
+            const invitation = await createMeetingInvitation(Number(sessionId), inviteMode)
+            setInvitationCode(invitation.invitationCode)
+            setInviteNotice('Invitation link generated. Search for a CSDT-DAS recipient below and send it when ready.')
         } catch (e) { setError(errorOf(e)) }
         finally { setCreating(false) }
     }
@@ -104,7 +119,7 @@ export default function OnlineMeeting() {
         setSendingInvites(true)
         setError('')
         setInviteNotice('')
-        const link = `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}&mode=${mode || 'VIDEO'}`
+        const link = `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}&mode=${inviteMode}`
         const content = `You are invited to join my CSDT-DAS online meeting.\\n\\nJoin Meeting: ${link}\\n\\nIf you are already signed in to CSDT-DAS, simply select Join Meeting. The meeting opens automatically. This invitation expires after 8 hours.`
         const results = await Promise.allSettled(selectedPeople.map(person =>
             api.post('/messages/direct', { recipientId: person.id, content })
@@ -120,7 +135,7 @@ export default function OnlineMeeting() {
 
     async function copyInvitation() {
         const link = invitationCode.startsWith('http') ? invitationCode
-            : `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}&mode=${mode || 'VIDEO'}`
+            : `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}&mode=${inviteMode}`
         try { await navigator.clipboard.writeText(link); setCopied(true); window.setTimeout(() => setCopied(false), 2200) }
         catch { setError('Unable to copy the invitation link. You can copy the invitation code manually.') }
     }
@@ -158,9 +173,20 @@ export default function OnlineMeeting() {
                 <button type="button" disabled={!sessionId || available !== true || creating} onClick={() => startMeeting('VIDEO')} className="inline-flex items-center gap-2 rounded-lg accent-gradient text-white px-4 py-3 text-sm font-semibold disabled:opacity-50"><Video size={17}/>{creating ? 'Preparing…' : 'Start video conference'}</button>
                 <button type="button" disabled={!sessionId || available !== true || creating} onClick={() => startMeeting('AUDIO')} className="inline-flex items-center gap-2 rounded-lg border theme-border px-4 py-3 text-sm font-semibold disabled:opacity-50"><Mic size={17}/> Start audio meeting</button>
             </div>
-            {canHost && invitationCode && <div className="rounded-lg border theme-border p-4 space-y-3">
-                <div><h3 className="font-semibold">Invite people directly</h3><p className="text-sm theme-text-muted mt-1">Search the CSDT-DAS directory, select lecturers or students, and send each person a private meeting invitation.</p></div>
-                <div className="relative"><Search className="absolute left-3 top-3" size={17}/><input value={peopleQuery} onChange={e => setPeopleQuery(e.target.value)} placeholder="Search by name, username or matric number" className={field + ' pl-10'}/></div>
+            {canHost && <div className="rounded-lg border theme-border p-4 space-y-3">
+                <div><h3 className="font-semibold">Generate and send an invitation</h3><p className="text-sm theme-text-muted mt-1">Generate a reusable meeting link without starting the call. Search for the recipient and send the invitation through CSDT-DAS Messages whenever you need to.</p></div>
+                <div className="flex flex-wrap items-end gap-3">
+                    <label className="text-sm font-medium">Invitation type
+                        <select value={inviteMode} onChange={e => setInviteMode(e.target.value)} className={field}>
+                            <option value="VIDEO">Video meeting</option>
+                            <option value="AUDIO">Audio meeting</option>
+                        </select>
+                    </label>
+                    <button type="button" disabled={!sessionId || available !== true || creating} onClick={generateInvitation} className="inline-flex items-center gap-2 rounded-lg border theme-border px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Link2 size={16}/>{creating ? 'Generating…' : 'Generate invitation link'}</button>
+                    {invitationCode && <button type="button" onClick={copyInvitation} className="inline-flex items-center gap-2 rounded-lg border theme-border px-4 py-2.5 text-sm"><Copy size={15}/>{copied ? 'Copied' : 'Copy link'}</button>}
+                </div>
+                {invitationCode && <p className="text-xs theme-text-muted break-all">Current invitation code: {invitationCode}</p>}
+                <div className="relative"><Search className="absolute left-3 top-3" size={17}/><input value={peopleQuery} onChange={e => setPeopleQuery(e.target.value)} placeholder="Search recipient by name, username or matric number" className={field + ' pl-10'}/></div>
                 {peopleQuery.trim().length >= 2 && <div className="max-h-48 overflow-y-auto rounded-lg border theme-border divide-y">
                     {people.map(person => <button type="button" key={person.id} onClick={() => toggleRecipient(person)} className="w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-black/5">
                         <span className="min-w-0"><span className="block text-sm font-medium truncate">{person.fullName}</span><span className="block text-xs theme-text-muted">{person.role}{person.matricNumber ? ' · ' + person.matricNumber : ''}</span></span>
@@ -169,7 +195,8 @@ export default function OnlineMeeting() {
                     {!people.length && <p className="p-3 text-sm theme-text-muted">No matching users found.</p>}
                 </div>}
                 {selectedPeople.length > 0 && <div className="flex flex-wrap gap-2">{selectedPeople.map(person => <span key={person.id} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs" style={{background:'var(--surface-soft)'}}>{person.fullName}<button type="button" onClick={() => toggleRecipient(person)} aria-label={'Remove '+person.fullName}><X size={13}/></button></span>)}</div>}
-                <button type="button" disabled={!selectedPeople.length || sendingInvites} onClick={sendInvitations} className="inline-flex items-center gap-2 rounded-lg accent-gradient text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Send size={16}/>{sendingInvites ? 'Sending invitations…' : `Send invitation${selectedPeople.length > 1 ? 's' : ''} (${selectedPeople.length})`}</button>
+                <button type="button" disabled={!invitationCode || !selectedPeople.length || sendingInvites} onClick={sendInvitations} className="inline-flex items-center gap-2 rounded-lg accent-gradient text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Send size={16}/>{sendingInvites ? 'Sending invitations…' : `Send invitation${selectedPeople.length > 1 ? 's' : ''} (${selectedPeople.length})`}</button>
+                {!invitationCode && <p className="text-xs theme-text-muted">Generate a link first. The recipient search is available here at all times.</p>}
                 {inviteNotice && <p className="text-sm text-emerald-700">{inviteNotice}</p>}
             </div>}
         </section>}
