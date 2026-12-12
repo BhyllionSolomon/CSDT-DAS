@@ -16,7 +16,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.stream.Stream;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -39,20 +38,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
 
         String header = request.getHeader("Authorization");
-
         if (header != null && header.startsWith("Bearer ")) {
-
             String token = header.substring(7);
-
             if (jwtUtil.isTokenValid(token)) {
-
                 String username = jwtUtil.extractUsername(token);
                 var user = userRepository.findByUsername(username).orElse(null);
                 if (user != null && Boolean.TRUE.equals(user.getActive())) {
                     List<String> roles = user.getRoles().stream().toList();
                     var authToken = new UsernamePasswordAuthenticationToken(
-                            username,
-                            null,
+                            username, null,
                             roles.stream().filter(r -> r != null && !r.isBlank()).distinct()
                                     .map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toList()
                     );
@@ -75,15 +69,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (changesData && !excluded && authentication != null && authentication.isAuthenticated()
                     && !"anonymousUser".equals(authentication.getPrincipal())) {
                 String username = authentication.getName();
-                String role = authentication.getAuthorities().stream()
-                        .map(a -> {
-                            String authority = a.getAuthority();
-                            return authority.startsWith("ROLE_") ? authority.substring(5) : authority;
-                        })
-                        .sorted().findFirst().orElse("USER");
+                String roles = authentication.getAuthorities().stream()
+                        .map(a -> a.getAuthority().startsWith("ROLE_")
+                                ? a.getAuthority().substring(5) : a.getAuthority())
+                        .distinct().sorted().reduce((a, b) -> a + "," + b).orElse("USER");
                 String ip = request.getRemoteAddr();
                 String detail = method + " " + uri + " | HTTP " + response.getStatus();
-                securityAuditService.record(username, role, ip, "DATA_CHANGE", detail);
+                securityAuditService.record(username, roles, ip, "DATA_CHANGE", detail);
             }
         }
     }
