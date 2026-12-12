@@ -212,8 +212,13 @@ function Layout() {
         let active = true
         const checkMessages = async () => {
             try {
+                // Student-only accounts (especially PROJECT_ONLY accounts) must not poll
+                // the coordinator inbox: AccessControlFilter correctly denies that endpoint.
+                // Only staff accounts that can use the coordinator inbox should request it.
+                const canReadCoordinatorInbox = !user?.roles?.includes('STUDENT') ||
+                    user.roles.some(role => ['HOD', 'ADMIN', 'LECTURER', 'ADJUNCT', 'LEVEL_ADVISER'].includes(role))
                 const [coordinatorRows, studentRows, directRows] = await Promise.all([
-                    getUnreadCoordinatorMessages().catch(() => []),
+                    canReadCoordinatorInbox ? getUnreadCoordinatorMessages().catch(() => []) : Promise.resolve([]),
                     getUnreadStudentProjectMessages().catch(() => []),
                     api.get('/messages/direct/unread').then(response => response.data || []).catch(() => []),
                 ])
@@ -408,7 +413,7 @@ function Layout() {
                         <div className="max-h-72 overflow-y-auto divide-y" style={{ borderColor: 'var(--border)' }}>
                             {messageAlerts.map(message => (
                                 <button key={`${message.kind}-${message.id}`} onClick={() => {
-                                    if (message.kind === 'DIRECT') navigate('/messages')
+                                    if (message.kind === 'DIRECT') navigate(`/messages?openUserId=${message.senderId}`)
                                     else if (message.kind === 'STUDENT_PROJECT') {
                                         if (user?.role === 'STUDENT') navigate('/my-project?openMessages=1')
                                         else navigate(`/my-project-students?openMessagesFor=${message.studentUserId}&sessionId=${message.sessionId}`)
