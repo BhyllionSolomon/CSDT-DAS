@@ -95,11 +95,6 @@ function RegistrationPlanner({ studentId, sessionId, semester, staff, onRegister
 
     return (
         <div>
-            {opt.invoiceActivated && (
-                <div className="mb-4 px-4 py-3 rounded-lg bg-green-50 text-green-800 text-sm">
-                    Invoice verified by the Level Adviser. Temporary registration mode is active: course-count, unit-total and carry-over checks are relaxed for this session. Course choices will be reviewed later.
-                </div>
-            )}
             {opt.notice && <div className="mb-4 px-4 py-3 rounded-lg bg-amber-50 text-amber-700 text-sm">{opt.notice}</div>}
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
             {notice && <div className="mb-4 px-4 py-3 rounded-lg bg-green-50 text-green-700 text-sm">{notice}</div>}
