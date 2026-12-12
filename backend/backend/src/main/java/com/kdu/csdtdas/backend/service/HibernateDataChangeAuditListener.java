@@ -120,8 +120,17 @@ public class HibernateDataChangeAuditListener implements PostInsertEventListener
             return Map.of("referenceType", proxy.getHibernateLazyInitializer().getPersistentClass().getSimpleName(),
                     "id", String.valueOf(proxy.getHibernateLazyInitializer().getIdentifier()));
         }
-        if (value instanceof Collection<?> collection) return Map.of("collectionSize", collection.size());
-        if (value instanceof Map<?, ?> map) return Map.of("mapSize", map.size());
+        if (value instanceof Collection<?> collection) {
+            return collection.stream().map(this::safeValue).toList();
+        }
+        if (value instanceof Map<?, ?> map) {
+            Map<String, Object> safe = new LinkedHashMap<>();
+            map.forEach((key, item) -> {
+                String field = String.valueOf(key);
+                safe.put(field, isSensitive(field) ? "[REDACTED]" : safeValue(item));
+            });
+            return safe;
+        }
         Class<?> type = value.getClass();
         while (type != null && type != Object.class) {
             for (Field field : type.getDeclaredFields()) {
