@@ -65,7 +65,7 @@ function Field({ label, hint, required = true, ...props }) {
 
 function SlideLayers({ slides, index }) {
     return slides.map((s, i) => (
-        <div key={i} aria-hidden={i !== index} className="absolute inset-0"
+        <div key={s.id ?? `fallback-${i}`} aria-hidden={i !== index} className="absolute inset-0"
              style={{
                  opacity: i === index ? 1 : 0, transition: 'opacity 1.4s ease-in-out',
                  backgroundColor: 'var(--accent)', backgroundImage: `url("${s.image}")`,
@@ -104,6 +104,7 @@ function Home() {
             .then((list) => {
                 if (!Array.isArray(list) || list.length === 0) return
                 setSlides(list.map((s, i) => ({
+                    id: s.id,
                     eyebrow: s.eyebrow, heading: s.heading, body: s.body,
                     image: s.hasImage ? slideImageUrl(s) : FALLBACK[i % FALLBACK.length].image,
                 })))
