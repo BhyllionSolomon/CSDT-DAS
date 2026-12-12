@@ -64,7 +64,6 @@ function MyCaScores() {
             {presentationData?.courses?.length > 0 && <section className="card p-4 mb-5">
                 <div className="mb-3">
                     <h3 className="font-bold text-lg">Class presentation scores</h3>
-                    <p className="text-xs theme-text-muted">Your lecturer's five-criterion class presentation assessment is shown here, even while full application activation is pending.</p>
                 </div>
                 <div className="space-y-3">
                     {presentationData.courses.map(course => {
