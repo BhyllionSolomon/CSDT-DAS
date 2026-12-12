@@ -162,6 +162,14 @@ public class AccessControlFilter extends OncePerRequestFilter {
 
         boolean get = "GET".equals(method);
 
+        // Direct-message inbox and conversation reads are available to every student account.
+        // Keep this explicit: these routes are required by the Messages page, including FYP-only accounts.
+        if (get && (path.equals("/api/messages/direct/inbox")
+                || path.equals("/api/messages/direct/unread")
+                || path.equals("/api/messages/direct/search")
+                || path.matches("^/api/messages/direct/\\d+(?:/typing)?$")
+                || path.matches("^/api/messages/direct/attachments/\\d+$"))) return null;
+
         if (get && (STUDENT_OPEN_GET.matcher(path).matches() || STUDENT_FIXED_GET.matcher(path).matches()
                 || path.equals("/api/push/public-key"))) return null;
         if ("POST".equals(method) && (STUDENT_FIXED_POST.matcher(path).matches()
