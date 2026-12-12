@@ -119,19 +119,16 @@ function RegistrationPlanner({ studentId, sessionId, semester, staff, onRegister
                     </ul>
                 )}
             </Section>
-            <Section title={`Optional electives (${opt.offered.filter(c => (c.status || '').toUpperCase() === 'E').length})`} bar="bg-indigo-600">
-                <p className="px-4 py-2 text-xs theme-text-muted">Select electives only if you want to take additional courses. Your selected credit units update below; the current maximum is required units plus 3.</p>
-                {opt.offered.filter(c => (c.status || '').toUpperCase() === 'E').length === 0 ? (
-                    <p className="p-4 text-sm theme-text-muted">No electives are currently mapped to this programme, level and semester.</p>
-                ) : (
+            {opt.offered.some(c => (c.status || '').toUpperCase() === 'E') && (
+                <Section title="Optional electives" bar="bg-indigo-600">
                     <ul className="divide-y theme-border">
                         {opt.offered.filter(c => (c.status || '').toUpperCase() === 'E').map((c) => (
                             <Row key={c.id} c={c} checked={done.has(c.id) || !!picked[c.id]} disabled={done.has(c.id) || c.active === false}
                                  onChange={(e) => setPicked({ ...picked, [c.id]: e.target.checked })} tag={done.has(c.id) ? 'Registered' : 'Elective'} />
                         ))}
                     </ul>
-                )}
-            </Section>
+                </Section>
+            )}
 
             {staff && (
                 <div className="card p-4 mb-6">
