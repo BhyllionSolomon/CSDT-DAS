@@ -117,7 +117,7 @@ function MyProject() {
             )}
 
             {showGroup && <ProjectGroupChat sessionId={data.sessionId} onClose={() => setShowGroup(false)} />}
-            {showMessages && <ProjectStudentChat sessionId={data.sessionId} mine onClose={() => setShowMessages(false)} />}
+            {showMessages && <ProjectStudentChat sessionId={Number(searchParams.get('sessionId')) || data.sessionId} mine onClose={() => setShowMessages(false)} />}
 
             <div className="card p-4 flex items-start gap-3">
                 <ShieldCheck size={20} className="shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />
