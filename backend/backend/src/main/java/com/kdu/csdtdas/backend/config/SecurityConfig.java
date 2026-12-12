@@ -133,6 +133,11 @@ public class SecurityConfig {
                                 "/api/final-year-project/access/*/approve-project", "/api/final-year-project/access/*/reject-project",
                                 "/api/final-year-project/access/*/clear-payment").hasAnyRole("HOD", "ADMIN", "LEVEL_ADVISER")
 
+                        // Shared direct messaging and online meetings are available to every signed-in application role.
+                        // Ownership, invitation validity and meeting moderation are checked by their services.
+                        .requestMatchers("/api/messages/direct", "/api/messages/direct/**", "/api/project-meetings/**")
+                                .hasAnyRole("HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER", "STUDENT", "LAB_OFFICER", "TECHNICAL_STAFF")
+
                         // Project supervision group: service verifies allocated supervisor/student membership.
                         .requestMatchers("/api/project-suite/group", "/api/project-suite/group/**").hasAnyRole("HOD", "ADMIN", "LECTURER", "ADJUNCT", "LEVEL_ADVISER", "STUDENT")
 
