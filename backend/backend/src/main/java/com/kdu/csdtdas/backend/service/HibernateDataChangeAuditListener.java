@@ -33,11 +33,12 @@ public class HibernateDataChangeAuditListener implements PostInsertEventListener
             """;
 
     private final JdbcTemplate jdbc;
-    private final ObjectMapper mapper;
+    // Keep this mapper local: injecting SecurityConfig's ObjectMapper creates a
+    // SecurityConfig -> filters -> repositories -> EntityManagerFactory cycle.
+    private final ObjectMapper mapper = new ObjectMapper();
 
-    public HibernateDataChangeAuditListener(JdbcTemplate jdbc, ObjectMapper mapper) {
+    public HibernateDataChangeAuditListener(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
-        this.mapper = mapper;
     }
 
     @Override
