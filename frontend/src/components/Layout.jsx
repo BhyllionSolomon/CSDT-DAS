@@ -37,7 +37,7 @@ const QUICK = {
 }
 
 function NavGroup({ group, locked, onNavigate }) {
-    const [open, setOpen] = useState(false)
+    const [open, setOpen] = useState(group.label === 'COMMUNICATION')
     const Icon = GROUP_ICONS[group.label] || Settings
 
     return (
