@@ -2,8 +2,9 @@ package com.kdu.csdtdas.backend.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.persistence.EmbeddedId;
+import jakarta.persistence.Id;
 import jakarta.servlet.http.HttpServletRequest;
-import org.hibernate.Hibernate;
 import org.hibernate.event.spi.*;
 import org.hibernate.proxy.HibernateProxy;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -14,23 +15,16 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-import java.lang.reflect.Array;
+import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.temporal.TemporalAccessor;
 import java.util.*;
 
-/**
- * Captures Hibernate-managed INSERT/UPDATE/DELETE changes for every mapped entity.
- * Audit writes share the business transaction: if the audit write fails, the change
- * fails too. Passwords, tokens, cryptographic material and raw binary payloads are redacted.
- */
 @Component
 public class HibernateDataChangeAuditListener implements PostInsertEventListener,
         PostUpdateEventListener, PostDeleteEventListener {
 
-    private static final Set<String> EXCLUDED_ENTITIES = Set.of(
-            "SecurityEvent", "AuditLog", "DataChangeAudit"
-    );
+    private static final Set<String> EXCLUDED_ENTITIES = Set.of("SecurityEvent", "AuditLog", "DataChangeAudit");
     private static final String INSERT_SQL = """
             INSERT INTO data_change_audit
             (occurred_at, actor, roles, ip, request_path, entity_name, entity_id,
@@ -60,9 +54,14 @@ public class HibernateDataChangeAuditListener implements PostInsertEventListener
         Map<String, Object> before = values(names, event.getOldState());
         Map<String, Object> after = values(names, event.getState());
         Set<String> changed = new LinkedHashSet<>();
-        for (String name : names) {
-            if (isSensitive(name)) continue;
-            if (!Objects.deepEquals(before.get(name), after.get(name))) changed.add(name);
+        Object[] oldState = event.getOldState();
+        Object[] newState = event.getState();
+        if (oldState == null) {
+            changed.addAll(Arrays.asList(names));
+        } else {
+            for (int i = 0; i < Math.min(names.length, Math.min(oldState.length, newState.length)); i++) {
+                if (!Objects.deepEquals(oldState[i], newState[i])) changed.add(names[i]);
+            }
         }
         if (!changed.isEmpty()) {
             write(event.getEntity().getClass().getSimpleName(), event.getId(), "UPDATE",
@@ -104,11 +103,7 @@ public class HibernateDataChangeAuditListener implements PostInsertEventListener
         if (names == null || state == null) return result;
         for (int i = 0; i < Math.min(names.length, state.length); i++) {
             String name = names[i];
-            if (isSensitive(name)) {
-                result.put(name, "[REDACTED]");
-            } else {
-                result.put(name, safeValue(state[i]));
-            }
+            result.put(name, isSensitive(name) ? "[REDACTED]" : safeValue(state[i]));
         }
         return result;
     }
@@ -127,14 +122,22 @@ public class HibernateDataChangeAuditListener implements PostInsertEventListener
         }
         if (value instanceof Collection<?> collection) return Map.of("collectionSize", collection.size());
         if (value instanceof Map<?, ?> map) return Map.of("mapSize", map.size());
-        if (value.getClass().getName().startsWith("java.")) return String.valueOf(value);
-        try {
-            Object identifier = Hibernate.getClass(value).getDeclaredField("id");
-            return Map.of("referenceType", Hibernate.getClass(value).getSimpleName(),
-                    "reference", String.valueOf(identifier));
-        } catch (Exception ignored) {
-            return Map.of("referenceType", Hibernate.getClass(value).getSimpleName());
+        Class<?> type = value.getClass();
+        while (type != null && type != Object.class) {
+            for (Field field : type.getDeclaredFields()) {
+                if (field.isAnnotationPresent(Id.class) || field.isAnnotationPresent(EmbeddedId.class)) {
+                    try {
+                        field.setAccessible(true);
+                        return Map.of("referenceType", value.getClass().getSimpleName(),
+                                "id", String.valueOf(field.get(value)));
+                    } catch (RuntimeException | IllegalAccessException ignored) {
+                        break;
+                    }
+                }
+            }
+            type = type.getSuperclass();
         }
+        return Map.of("referenceType", value.getClass().getSimpleName());
     }
 
     private boolean isSensitive(String name) {
