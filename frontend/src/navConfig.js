@@ -19,7 +19,7 @@ export const hodGroups = [
             { to: '/timetable-admin', label: 'Timetable' },
             { to: '/students-per-session', label: 'Students Per Session' },
             { to: '/home-slides', label: 'Home Page Images' },
-            { to: '/security-log', label: 'Security Log' },
+            { to: '/security-log', label: 'System Activity Log' },
             { to: '/system-check', label: 'System Check' },
         ] },
     { label: 'Reports', items: [
