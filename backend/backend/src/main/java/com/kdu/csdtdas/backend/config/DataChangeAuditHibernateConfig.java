@@ -24,7 +24,7 @@ public class DataChangeAuditHibernateConfig {
                     @Override
                     public void integrate(Metadata metadata, BootstrapContext bootstrapContext,
                                           SessionFactoryImplementor sessionFactory) {
-                        EventListenerRegistry registry = sessionFactory.getServiceRegistry()
+                        EventListenerRegistry registry = bootstrapContext.getServiceRegistry()
                                 .getService(EventListenerRegistry.class);
                         registry.appendListeners(EventType.POST_INSERT, listener);
                         registry.appendListeners(EventType.POST_UPDATE, listener);
