@@ -33,16 +33,35 @@ function MyProject() {
         }
     }, [data])
 
-    if (error) return <div className="px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm max-w-xl">{error}</div>
-    if (!data) return <p className="theme-text-muted">Loading…</p>
+    // A message notification must still open its conversation if the general
+    // project dashboard is unavailable to this student's current access tier.
+    const notificationSessionId = Number(searchParams.get('sessionId')) || data?.sessionId
+
+    if (error || !data) {
+        return (
+            <>
+                {error
+                    ? <div className="px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm max-w-xl">{error}</div>
+                    : <p className="theme-text-muted">Loading…</p>}
+                {showMessages && notificationSessionId > 0 && (
+                    <ProjectStudentChat sessionId={notificationSessionId} mine onClose={() => setShowMessages(false)} />
+                )}
+            </>
+        )
+    }
 
     if (!data.assigned) {
         return (
-            <div className="max-w-xl">
-                <h2 className="text-2xl font-bold mb-2">My Project</h2>
-                <div className="card p-6 text-sm theme-text-muted mb-5">You have not been assigned a primary project supervisor yet. The H.O.D. assigns primary supervisors once, at the start of the project year.</div>
-                <ProjectCoSupervisionPanel />
-            </div>
+            <>
+                <div className="max-w-xl">
+                    <h2 className="text-2xl font-bold mb-2">My Project</h2>
+                    <div className="card p-6 text-sm theme-text-muted mb-5">You have not been assigned a primary project supervisor yet. The H.O.D. assigns primary supervisors once, at the start of the project year.</div>
+                    <ProjectCoSupervisionPanel />
+                </div>
+                {showMessages && notificationSessionId > 0 && (
+                    <ProjectStudentChat sessionId={notificationSessionId} mine onClose={() => setShowMessages(false)} />
+                )}
+            </>
         )
     }
 
