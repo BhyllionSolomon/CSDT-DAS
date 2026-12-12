@@ -268,7 +268,12 @@ export function getGroupsForRoles(roles = []) {
         const target = merged.get(group.label)
         group.items.forEach((item) => { if (!target.items.some(existing => existing.to === item.to)) target.items.push(item) })
     })
-    return [...merged.values()]
+    const groups = [...merged.values()]
+    // Every authenticated role, including laboratory and technical staff, can access the shared meeting area.
+    if (!groups.some(group => group.label === 'COMMUNICATION')) {
+        groups.push({ label: 'COMMUNICATION', items: [{ to: '/online-meeting', label: 'Online Communication' }] })
+    }
+    return groups
 }
 
 export function getGroupsForRole(role) { return getGroupsForRoles([role]) }
