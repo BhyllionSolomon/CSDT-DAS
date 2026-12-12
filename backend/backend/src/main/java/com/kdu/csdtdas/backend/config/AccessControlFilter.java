@@ -211,6 +211,9 @@ public class AccessControlFilter extends OncePerRequestFilter {
                 || path.equals("/api/project-suite/student-messages")
                 || path.equals("/api/project-suite/peer-messages")
                 || path.equals("/api/project-suite/group"))) return true;
+        // Restricted students still need the read-only dashboard date and notice feed.
+        if ("GET".equals(method) && (path.equals("/api/academic-sessions/today")
+                || path.equals("/api/academic-sessions/notices"))) return true;
         if (!"PROJECT_ONLY".equals(mode)) return false;
         if ("GET".equals(method) && (path.equals("/api/project-meetings/status") || path.equals("/api/project-co-supervision/mine/student"))) return true;
         if ("POST".equals(method) && path.equals("/api/project-co-supervision/redeem")) return true;
