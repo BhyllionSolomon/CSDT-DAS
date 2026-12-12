@@ -104,7 +104,7 @@ function SecurityLog() {
                                         <span className="text-xs theme-text-muted">{new Date(c.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'medium' })}</span>
                                     </div>
                                     <div className="text-xs theme-text-muted mt-2">
-                                        **{c.actor}** · {c.roles || 'Role unavailable'} · {c.ip || 'IP unavailable'} · {c.requestPath || 'Background operation'}
+                                        <strong>{c.actor}</strong> · {c.roles || 'Role unavailable'} · {c.ip || 'IP unavailable'} · {c.requestPath || 'Background operation'}
                                     </div>
                                     <details className="mt-3 border-t theme-border pt-3">
                                         <summary className="cursor-pointer text-sm font-medium">View before-and-after field values</summary>
