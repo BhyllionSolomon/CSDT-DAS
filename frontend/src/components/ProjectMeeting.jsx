@@ -19,8 +19,11 @@ function MediaTrack({ track, muted = false, video = true }) {
         element.autoplay = true
         element.playsInline = true
         if (element instanceof HTMLMediaElement) element.muted = muted
-        element.className = video ? 'w-full h-full object-contain rounded-xl bg-black' : 'hidden'
+        element.className = video ? 'block w-full h-full object-contain rounded-xl bg-black' : 'hidden'
+        element.style.width = '100%'
+        element.style.height = '100%'
         host.current.appendChild(element)
+        if (video) element.play?.().catch(() => {})
         return () => {
             track.detach(element)
             element.remove()
@@ -84,7 +87,9 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
 
                 currentRoom.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
                     if (!active) return
-                    setRemoteTracks(items => [...items.filter(x => x.track.sid !== track.sid), { track, participant, source: publication.source }])
+                    const source = publication.source || track.source || Track.Source.Unknown
+                    const trackName = publication.trackName || track.name || ''
+                    setRemoteTracks(items => [...items.filter(x => x.track.sid !== track.sid), { track, participant, source, trackName }])
                     refreshParticipants()
                 })
                 currentRoom.on(RoomEvent.TrackUnsubscribed, (track) => {
@@ -300,7 +305,12 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
         onClose?.()
     }
 
-    const remoteScreenTracks = remoteTracks.filter(x => x.track.kind === Track.Kind.Video && x.source === Track.Source.ScreenShare)
+    const isScreenPresentation = item => {
+        const source = String(item.source || '').toLowerCase().replace(/[^a-z]/g, '')
+        const name = String(item.trackName || '').toLowerCase()
+        return source.includes('screenshare') || /\.(pdf|pptx)$/.test(name)
+    }
+    const remoteScreenTracks = remoteTracks.filter(x => x.track.kind === Track.Kind.Video && isScreenPresentation(x))
     const remoteCameraTracks = remoteTracks.filter(x => x.track.kind === Track.Kind.Video && x.source !== Track.Source.ScreenShare)
     const remoteAudioTracks = remoteTracks.filter(x => x.track.kind === Track.Kind.Audio)
 
