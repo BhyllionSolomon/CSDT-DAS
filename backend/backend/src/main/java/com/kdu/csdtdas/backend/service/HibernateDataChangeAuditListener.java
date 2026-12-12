@@ -110,7 +110,13 @@ public class HibernateDataChangeAuditListener implements PostInsertEventListener
 
     private Object safeValue(Object value) {
         if (value == null) return null;
-        if (value instanceof byte[] || value.getClass().isArray()) return "[BINARY/ARRAY PAYLOAD OMITTED]";
+        if (value instanceof byte[]) return "[BINARY PAYLOAD OMITTED]";
+        if (value.getClass().isArray()) {
+            int length = java.lang.reflect.Array.getLength(value);
+            List<Object> items = new ArrayList<>(length);
+            for (int i = 0; i < length; i++) items.add(safeValue(java.lang.reflect.Array.get(value, i)));
+            return items;
+        }
         if (value instanceof CharSequence || value instanceof Number || value instanceof Boolean
                 || value instanceof Enum<?> || value instanceof TemporalAccessor || value instanceof UUID) {
             return value instanceof BigDecimal d ? d.toPlainString() : value.toString();
