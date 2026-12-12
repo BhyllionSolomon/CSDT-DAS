@@ -65,7 +65,7 @@ export const hodGroups = [
             { to: '/final-year-project-access-review', label: 'Final Year Project Registration Review' },
         ] },
     { label: 'COMMUNICATION', items: [
-            { to: '/online-meeting', label: 'Online Meeting' },
+            { to: '/online-meeting', label: 'Online Communication' },
         ] },
     { label: 'Final-Year Projects', items: [
             { to: '/project-coordinator', label: 'Project Coordinator Dashboard / Messages' },
@@ -103,7 +103,7 @@ export const lecturerGroups = [
             { to: '/course-catalogue-import', label: 'Course Catalogue (Read-only)' },
         ] },
     { label: 'COMMUNICATION', items: [
-            { to: '/online-meeting', label: 'Online Meeting' },
+            { to: '/online-meeting', label: 'Online Communication' },
         ] },
     { label: 'Teaching', items: [
             { to: '/teaching', label: 'Materials & Online Classes' },
@@ -192,7 +192,7 @@ export const adviserGroups = [
 export const studentGroups = [
     notices,
     { label: 'COMMUNICATION', items: [
-            { to: '/online-meeting', label: 'Join Online Meeting' },
+            { to: '/online-meeting', label: 'Online Communication' },
         ] },
     { label: 'Academics', items: [
             { to: '/register-courses', label: 'Course Registration' },
