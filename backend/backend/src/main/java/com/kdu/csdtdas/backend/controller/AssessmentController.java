@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/assessments")
-@CrossOrigin(origins = "*")
 public class AssessmentController {
 
     private final AssessmentService assessmentService;

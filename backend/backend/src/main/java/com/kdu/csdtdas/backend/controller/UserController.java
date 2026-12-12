@@ -14,7 +14,6 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin(origins = "*")
 public class UserController {
 
     private final UserService userService;
@@ -69,6 +68,7 @@ public class UserController {
                 request.getFullName(),
                 request.getEmail(),
                 request.getRole(),
+                request.getRoles(),
                 request.getActive(),
                 request.getProgrammeId()
         );

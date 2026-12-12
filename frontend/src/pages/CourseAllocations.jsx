@@ -3,6 +3,7 @@ import { Check, Clock, X, Plus } from 'lucide-react'
 import api from '../services/api'
 import { getAllSessions } from '../services/sessionService'
 import { getAllCourses } from '../services/courseService'
+import { useDialog } from '../context/DialogContext'
 import {
     getAllocationsForSession, offerCourse, addLecturer, linkAllocation,
     removeAllocation, previewAllocationDoc, commitAllocationDoc,
@@ -61,6 +62,7 @@ function AddLecturerBox({ accounts, onAdd, onCancel }) {
 }
 
 function CourseAllocations() {
+    const { confirm } = useDialog()
     const [sessions, setSessions] = useState([])
     const [allCourses, setAllCourses] = useState([])
     const [accounts, setAccounts] = useState([])
@@ -317,7 +319,7 @@ function CourseAllocations() {
                                                     </select>
                                                 )}
                                                 <button title="Remove" disabled={busy}
-                                                        onClick={() => window.confirm(`Remove ${r.lecturerName} from ${c.code}?`) && run(() => removeAllocation(r.id), 'Removed.')}>
+                                                        onClick={async () => { if (await confirm(`Remove ${r.lecturerName} from ${c.code}?`, { title: 'Remove lecturer', confirmText: 'Remove', danger: true })) run(() => removeAllocation(r.id), 'Removed.') }}>
                           <X size={12} />
                         </button>
                       </span>
@@ -366,7 +368,7 @@ function CourseAllocations() {
                                                 </select>
                                             )}
                                             <button title="Remove" disabled={busy}
-                                                    onClick={() => window.confirm(`Remove ${l.name} from ${r.courseCode}?`) && run(() => removeAllocation(r.id), 'Removed.')}>
+                                                    onClick={async () => { if (await confirm(`Remove ${l.name} from ${r.courseCode}?`, { title: 'Remove lecturer', confirmText: 'Remove', danger: true })) run(() => removeAllocation(r.id), 'Removed.') }}>
                                                 <X size={14} />
                                             </button>
                                         </div>

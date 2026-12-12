@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/account")
-@CrossOrigin(origins = "*")
 public class AccountSelfController {
 
     private final AccountSecurityService service;

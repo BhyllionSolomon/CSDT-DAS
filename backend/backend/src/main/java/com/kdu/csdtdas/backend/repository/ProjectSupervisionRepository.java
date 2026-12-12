@@ -23,6 +23,16 @@ public interface ProjectSupervisionRepository extends JpaRepository<ProjectSuper
     @Query("""
         SELECT p FROM ProjectSupervision p
         JOIN FETCH p.student s
+        LEFT JOIN FETCH s.programme
+        JOIN FETCH p.supervisor sup
+        JOIN FETCH p.academicSession a
+        ORDER BY sup.fullName, s.fullName
+    """)
+    List<ProjectSupervision> findAllWithDetails();
+
+    @Query("""
+        SELECT p FROM ProjectSupervision p
+        JOIN FETCH p.student s
         JOIN FETCH p.supervisor sup
         JOIN FETCH p.academicSession a
         WHERE s.id = :studentId

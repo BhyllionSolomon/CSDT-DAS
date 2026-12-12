@@ -5,6 +5,7 @@ import {
 } from '../services/clearanceService'
 import { getUnlinkedStudents, linkStudentAccount } from '../services/userService'
 import { getAllStudents } from '../services/studentService'
+import { useDialog } from '../context/DialogContext'
 
 const msg = (err) => err.response?.data?.message || err.message
 const when = (v) => (v ? new Date(v).toLocaleString('en-GB') : '')
@@ -65,6 +66,7 @@ function LinkRow({ account, students, busy, onLink }) {
 }
 
 function RegistrationApprovals() {
+    const { confirm, prompt } = useDialog()
     const [rows, setRows] = useState([])
     const [gate, setGateState] = useState(false)
     const [unlinked, setUnlinked] = useState([])
@@ -98,32 +100,32 @@ function RegistrationApprovals() {
         } catch (err) { setError(msg(err)) } finally { setBusy(false) }
     }
 
-    function toggleGate() {
+    async function toggleGate() {
         const next = !gate
-        const ok = window.confirm(next
+        const ok = await confirm(next
             ? 'Switch the lock ON? Students without an approved registration will lose access to class materials, online classes, results and analytics.\n\nTip: use "Approve everyone already registered" first.'
-            : 'Switch the lock OFF? Every student regains access.')
+            : 'Switch the lock OFF? Every student regains access.', { title: 'Change registration access', confirmText: next ? 'Switch lock on' : 'Switch lock off', danger: next })
         if (ok) act(() => setGate(next), next ? 'The lock is now ON.' : 'The lock is now OFF.')
     }
 
-    function approveEveryone() {
-        if (!window.confirm('Approve every pending request, and clear every student who has already registered courses this session?')) return
+    async function approveEveryone() {
+        if (!(await confirm('Approve every pending request, and clear every student who has already registered courses this session?', { title: 'Approve registered students', confirmText: 'Approve all' }))) return
         act(async () => {
             const result = await approveRegistered()
             setMessage(`${result.count} student(s) approved.`)
         })
     }
 
-    function reject(row) {
-        const note = window.prompt(`Why is ${row.fullName}'s invoice not accepted?`, 'Invoice code not found on the school portal.')
+    async function reject(row) {
+        const note = await prompt(`Why is ${row.fullName}'s invoice not accepted?`, 'Invoice code not found on the school portal.', { title: 'Reason for rejection', confirmText: 'Reject request' })
         if (note === null) return
         act(() => rejectClearance(row.id, note), 'Rejected. The student is now locked until they see you.')
     }
 
-    function link(account, student) {
-        const ok = window.confirm(
+    async function link(account, student) {
+        const ok = await confirm(
             `Link the account "${account.username}" to ${student.matricNumber} — ${student.fullName}?\n\n` +
-            'Only do this after checking in person that this account belongs to that student.'
+            'Only do this after checking in person that this account belongs to that student.', { title: 'Link student account', confirmText: 'Link account' }
         )
         if (ok) act(async () => {
             const result = await linkStudentAccount(account.id, student.id)
@@ -239,8 +241,7 @@ function RegistrationApprovals() {
                                         </button>
                                     )}
                                     <button disabled={busy}
-                                            onClick={() => window.confirm(`Reopen ${r.fullName}'s request? They will be able to submit again.`)
-                                                && act(() => resetClearance(r.id), 'Reopened.')}
+                                            onClick={async () => { if (await confirm(`Reopen ${r.fullName}'s request? They will be able to submit again.`, { title: 'Reopen request', confirmText: 'Reopen request' })) act(() => resetClearance(r.id), 'Reopened.') }}
                                             className="theme-text-muted hover:underline">
                                         Reopen
                                     </button>

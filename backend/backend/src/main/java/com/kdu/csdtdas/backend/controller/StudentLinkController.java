@@ -8,7 +8,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin(origins = "*")
 public class StudentLinkController {
 
     private final StudentLinkService service;
@@ -21,6 +20,11 @@ public class StudentLinkController {
     @GetMapping("/unlinked-students")
     public List<StudentLinkService.UnlinkedAccount> unlinked() {
         return service.listUnlinked();
+    }
+
+    @GetMapping("/unlinked-student-records")
+    public List<StudentLinkService.StudentOption> unlinkedStudentRecords() {
+        return service.listUnlinkedStudentRecords();
     }
 
     @PutMapping("/{userId}/link-student/{studentId}")
