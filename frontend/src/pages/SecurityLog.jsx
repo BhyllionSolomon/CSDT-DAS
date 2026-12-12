@@ -45,13 +45,13 @@ function SecurityLog() {
     return (
         <div className="max-w-5xl">
             <div className="flex justify-between items-start gap-3 flex-wrap mb-2">
-                <h2 className="text-2xl font-bold">Security Log</h2>
+                <h2 className="text-2xl font-bold">System Activity & Security Log</h2>
                 <button onClick={load} disabled={busy} className="flex items-center gap-1.5 border theme-border rounded-lg px-4 py-2 text-sm font-medium btn-press disabled:opacity-50">
                     <RefreshCw size={14} className={busy ? 'animate-spin' : ''} /> Refresh
                 </button>
             </div>
             <p className="theme-text-muted text-sm mb-6">
-                A record of blocked actions and account events, so you can see who tried to do what. The most recent 500 events are shown.
+                Records security events and authenticated data-changing requests (create, update and delete). Each activity shows the user, role, IP address, endpoint and HTTP result. Request bodies and passwords are never recorded. Read-only views are not included.
             </p>
 
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
