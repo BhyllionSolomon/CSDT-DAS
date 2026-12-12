@@ -13,10 +13,13 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @Transactional
 public class DirectMessagingService {
+    private static final ConcurrentHashMap<String, Long> TYPING_ACTIVITY = new ConcurrentHashMap<>();
+    private static final long TYPING_TTL_MILLIS = 5_000L;
     private static final long MAX_ATTACHMENT_BYTES = 5L * 1024 * 1024;
     private static final Map<String,String> ALLOWED_TYPES = Map.of(
         ".pdf","application/pdf",
@@ -37,6 +40,7 @@ public class DirectMessagingService {
     public record InboxView(Person person, String lastMessage, String lastMessageAt, boolean lastMessageMine, String lastMessageReadAt, long unreadCount) {}
     public record SendRequest(Long recipientId, String content) {}
     public record Attachment(String name, String type, byte[] data) {}
+    public record TypingView(boolean typing, String name) {}
 
     @Transactional(readOnly=true)
     public List<Person> search(String username, String query) {
@@ -64,6 +68,30 @@ public class DirectMessagingService {
         }
         return result;
     }
+
+    public TypingView setTyping(String username, Long recipientId, boolean typing) {
+        User actor = current(username);
+        User other = activeRecipient(actor, recipientId);
+        String key = recipientId + ":" + actor.getId();
+        if (typing) TYPING_ACTIVITY.put(key, System.currentTimeMillis());
+        else TYPING_ACTIVITY.remove(key);
+        return typingStatusFor(actor, other);
+    }
+
+    @Transactional(readOnly=true)
+    public TypingView typingStatus(String username, Long recipientId) {
+        User actor = current(username);
+        User other = activeRecipient(actor, recipientId);
+        return typingStatusFor(actor, other);
+    }
+
+    private TypingView typingStatusFor(User actor, User other) {
+        long now = System.currentTimeMillis();
+        TYPING_ACTIVITY.entrySet().removeIf(e -> now - e.getValue() > TYPING_TTL_MILLIS);
+        Long last = TYPING_ACTIVITY.get(actor.getId() + ":" + other.getId());
+        return new TypingView(last != null && now - last <= TYPING_TTL_MILLIS, other.getFullName());
+    }
+
     public ThreadView conversation(String username, Long recipientId) {
         User actor=current(username); User other=users.findById(recipientId).orElseThrow(()->bad("Recipient not found."));
         if (actor.getId().equals(other.getId()) || !Boolean.TRUE.equals(other.getActive())) throw bad("This recipient is unavailable.");

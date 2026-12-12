@@ -23,4 +23,12 @@ public class SecurityLogController {
         }
         return service.recent(a.getName());
     }
+
+    @GetMapping("/database-changes")
+    public List<SecurityLogService.DatabaseChange> databaseChanges(Authentication a) {
+        if (a == null || !a.isAuthenticated() || "anonymousUser".equals(a.getPrincipal())) {
+            throw new IllegalArgumentException("You must be signed in.");
+        }
+        return service.databaseChanges(a.getName());
+    }
 }

@@ -4,7 +4,9 @@ import { useAuth } from '../context/AuthContext'
 import api from '../services/api'
 import ProjectStudentChat from '../components/ProjectStudentChat'
 import ProjectGroupChat from '../components/ProjectGroupChat'
-import { getCases, errorOf, OUTCOME_LABEL, OUTCOME_TONE } from '../services/projectSuiteService'
+import ProjectMeeting from '../components/ProjectMeeting'
+import { Video, Mic } from 'lucide-react'
+import { getCases, errorOf, OUTCOME_LABEL, OUTCOME_TONE, getProjectMeetingStatus, getMyCoSupervisedStudents, issueProjectCoSupervisionInvitation } from '../services/projectSuiteService'
 import { Donut } from '../components/ProjectCharts'
 import { getAllSessions } from '../services/sessionService'
 import { currentSessionOf } from '../utils/registrationHelpers'
@@ -28,6 +30,47 @@ function ProjectCases() {
     const [showGroupDiscussion, setShowGroupDiscussion] = useState(false)
     const [activation, setActivation] = useState({})
     const [activationTarget, setActivationTarget] = useState(null)
+    const [meetingAvailable, setMeetingAvailable] = useState(false)
+    const [meetingStatusChecked, setMeetingStatusChecked] = useState(false)
+    const [meetingMode, setMeetingMode] = useState(null)
+    const [coRows, setCoRows] = useState([])
+    const [coMatric, setCoMatric] = useState('')
+    const [coInvite, setCoInvite] = useState(null)
+    const [coBusy, setCoBusy] = useState(false)
+    const [coMeeting, setCoMeeting] = useState(null)
+
+    useEffect(() => {
+        getProjectMeetingStatus()
+            .then(result => setMeetingAvailable(result?.available === true))
+            .catch(() => setMeetingAvailable(false))
+            .finally(() => setMeetingStatusChecked(true))
+    }, [])
+
+    useEffect(() => {
+        if (!sessionId || sessionId === 'ALL' || all || !cases) {
+            setCoRows([])
+            return
+        }
+        getMyCoSupervisedStudents(Number(sessionId)).then(setCoRows).catch(() => setCoRows([]))
+    }, [sessionId, all, cases])
+    
+    async function inviteCoSupervisee(event) {
+        event.preventDefault()
+        if (!sessionId || sessionId === 'ALL' || !coMatric.trim()) return
+        setCoBusy(true)
+        setError(null)
+        setCoInvite(null)
+        try {
+            const invitation = await issueProjectCoSupervisionInvitation(coMatric.trim(), Number(sessionId))
+            setCoInvite(invitation)
+            setCoMatric('')
+            setCoRows(await getMyCoSupervisedStudents(Number(sessionId)))
+        } catch (e) {
+            setError(errorOf(e))
+        } finally {
+            setCoBusy(false)
+        }
+    }
 
     useEffect(() => {
         getAllSessions().then(rows => {
@@ -130,6 +173,46 @@ function ProjectCases() {
                             <button type="button" onClick={() => setShowGroupDiscussion(true)} className="rounded-lg accent-gradient px-4 py-2 text-sm font-semibold text-white">Open Group Discussion · {cases.length} students</button>
                         </div>
                     )}
+                    {!all && sessionId !== 'ALL' && (
+                        <section className="card p-4 mb-5">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h3 className="font-semibold">Online Project Meeting</h3>
+                                    <p className="text-sm theme-text-muted">Start an audio or video conference with your allocated project students. They can join using their own CSDT-DAS accounts.</p>
+                                </div>
+                                {meetingAvailable ? (
+                                    <div className="flex flex-wrap gap-2">
+                                        <button type="button" onClick={() => setMeetingMode('AUDIO')} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold border theme-border"><Mic size={16}/> Start audio meeting</button>
+                                        <button type="button" onClick={() => setMeetingMode('VIDEO')} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold accent-gradient text-white"><Video size={16}/> Start video conference</button>
+                                    </div>
+                                ) : <span className="text-xs theme-text-muted">{meetingStatusChecked ? 'Online meetings are not enabled on the active server.' : 'Checking online meeting availability…'}</span>}
+                            </div>
+                        </section>
+                    )}
+                    {!all && sessionId !== 'ALL' && (
+                        <section className="card p-4 mb-5">
+                            <h3 className="font-semibold mb-1">Co-supervised Students</h3>
+                            <p className="text-sm theme-text-muted mb-3">Invite an already allocated student by matriculation number. This adds meeting access only; it does not change the primary supervisor or grant group-chat/document access.</p>
+                            <form onSubmit={inviteCoSupervisee} className="flex flex-wrap gap-2 mb-3">
+                                <input value={coMatric} onChange={event => setCoMatric(event.target.value.toUpperCase())} placeholder="Student matriculation number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]" />
+                                <button type="submit" disabled={coBusy || !coMatric.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{coBusy ? 'Issuing…' : 'Issue private code'}</button>
+                            </form>
+                            {coInvite && <div className="rounded-lg border theme-border p-3 mb-3">
+                                <p className="text-sm font-semibold">Share this code privately with {coInvite.studentName}</p>
+                                <p className="font-mono text-xl font-bold tracking-widest my-2">{coInvite.code}</p>
+                                <p className="text-xs theme-text-muted">Expires: {new Date(coInvite.expiresAt).toLocaleString('en-GB')}. The student must redeem it while signed in to their own account.</p>
+                            </div>}
+                            {coRows.length === 0 ? <p className="text-sm theme-text-muted">No students have activated co-supervision with you for this session.</p> : (
+                                <div className="divide-y theme-border">{coRows.map((student, index) => <div key={student.matricNumber + index} className="py-3 flex flex-wrap items-center justify-between gap-2">
+                                    <div><p className="text-sm font-semibold">{student.fullName}</p><p className="text-xs theme-text-muted">{student.matricNumber} · {student.programme}</p></div>
+                                    <div className="flex gap-2">
+                                        <button type="button" onClick={() => setCoMeeting({ sessionId: student.sessionId, supervisorId: student.coSupervisorId, mode: 'AUDIO' })} className="border theme-border rounded-lg px-3 py-2 text-xs">Audio meeting</button>
+                                        <button type="button" onClick={() => setCoMeeting({ sessionId: student.sessionId, supervisorId: student.coSupervisorId, mode: 'VIDEO' })} className="accent-gradient text-white rounded-lg px-3 py-2 text-xs">Video meeting</button>
+                                    </div>
+                                </div>)}</div>
+                            )}
+                        </section>
+                    )}
                     <div className="card p-4 mb-6">
                         <p className="font-semibold mb-3">Where your students stand</p>
                         <Donut sub="students" data={[
@@ -180,6 +263,8 @@ function ProjectCases() {
                 </>
             )}
             {showGroupDiscussion && <ProjectGroupChat sessionId={Number(sessionId)} onClose={() => setShowGroupDiscussion(false)} />}
+            {meetingMode && <ProjectMeeting sessionId={Number(sessionId)} mode={meetingMode} onClose={() => setMeetingMode(null)} />}
+            {coMeeting && <ProjectMeeting sessionId={coMeeting.sessionId} supervisorId={coMeeting.supervisorId} mode={coMeeting.mode} onClose={() => setCoMeeting(null)} />}
             {selectedStudent && <ProjectStudentChat sessionId={selectedStudent.allocationSessionId || Number(sessionId)} studentUserId={selectedStudent.studentUserId} onClose={() => setSelectedStudent(null)} />}
             {activationTarget && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="activation-modal-title">

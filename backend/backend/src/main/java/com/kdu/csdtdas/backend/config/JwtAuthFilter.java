@@ -2,6 +2,7 @@ package com.kdu.csdtdas.backend.config;
 
 import com.kdu.csdtdas.backend.util.JwtUtil;
 import com.kdu.csdtdas.backend.repository.UserRepository;
+import com.kdu.csdtdas.backend.service.SecurityAuditService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,17 +16,18 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.stream.Stream;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final UserRepository userRepository;
+    private final SecurityAuditService securityAuditService;
 
-    public JwtAuthFilter(JwtUtil jwtUtil, UserRepository userRepository) {
+    public JwtAuthFilter(JwtUtil jwtUtil, UserRepository userRepository, SecurityAuditService securityAuditService) {
         this.jwtUtil = jwtUtil;
         this.userRepository = userRepository;
+        this.securityAuditService = securityAuditService;
     }
 
     @Override
@@ -36,20 +38,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
 
         String header = request.getHeader("Authorization");
-
         if (header != null && header.startsWith("Bearer ")) {
-
             String token = header.substring(7);
-
             if (jwtUtil.isTokenValid(token)) {
-
                 String username = jwtUtil.extractUsername(token);
                 var user = userRepository.findByUsername(username).orElse(null);
                 if (user != null && Boolean.TRUE.equals(user.getActive())) {
                     List<String> roles = user.getRoles().stream().toList();
                     var authToken = new UsernamePasswordAuthenticationToken(
-                            username,
-                            null,
+                            username, null,
                             roles.stream().filter(r -> r != null && !r.isBlank()).distinct()
                                     .map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toList()
                     );
@@ -58,6 +55,28 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             }
         }
 
-        filterChain.doFilter(request, response);
+        try {
+            filterChain.doFilter(request, response);
+        } finally {
+            String method = request.getMethod();
+            String uri = request.getRequestURI();
+            boolean changesData = "POST".equals(method) || "PUT".equals(method)
+                    || "PATCH".equals(method) || "DELETE".equals(method);
+            boolean excluded = uri.startsWith("/api/auth/")
+                    || uri.equals("/api/payments/paystack/webhook")
+                    || uri.startsWith("/api/security-log");
+            var authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (changesData && !excluded && authentication != null && authentication.isAuthenticated()
+                    && !"anonymousUser".equals(authentication.getPrincipal())) {
+                String username = authentication.getName();
+                String roles = authentication.getAuthorities().stream()
+                        .map(a -> a.getAuthority().startsWith("ROLE_")
+                                ? a.getAuthority().substring(5) : a.getAuthority())
+                        .distinct().sorted().reduce((a, b) -> a + "," + b).orElse("USER");
+                String ip = request.getRemoteAddr();
+                String detail = method + " " + uri + " | HTTP " + response.getStatus();
+                securityAuditService.record(username, roles, ip, "DATA_CHANGE", detail);
+            }
+        }
     }
 }

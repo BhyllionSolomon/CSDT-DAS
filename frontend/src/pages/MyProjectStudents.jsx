@@ -4,6 +4,10 @@ import { getMyStudents } from '../services/projectService'
 import api from '../services/api'
 import ProjectStudentChat from '../components/ProjectStudentChat'
 import ProjectGroupChat from '../components/ProjectGroupChat'
+import ProjectMeeting from '../components/ProjectMeeting'
+import { getProjectMeetingStatus } from '../services/projectSuiteService'
+import { Video, Mic } from 'lucide-react'
+import { getMyCoSupervisedStudents, issueProjectCoSupervisionInvitation } from '../services/projectSuiteService'
 
 const msg = (err) => err.response?.data?.message || err.message
 
@@ -17,6 +21,17 @@ function MyProjectStudents() {
     const [fypCodes, setFypCodes] = useState([])
     const [fypCodeSummary, setFypCodeSummary] = useState(null)
     const [issuingCodes, setIssuingCodes] = useState(false)
+    const [showFypCodeConfirm, setShowFypCodeConfirm] = useState(false)
+    const [coRows, setCoRows] = useState([])
+    const [coMatric, setCoMatric] = useState('')
+    const [coInvite, setCoInvite] = useState(null)
+    const [coBusy, setCoBusy] = useState(false)
+    const [coMeeting, setCoMeeting] = useState(null)
+    const [meetingAvailable, setMeetingAvailable] = useState(false)
+    const [meetingStatusChecked, setMeetingStatusChecked] = useState(false)
+    const [primaryMeetingMode, setPrimaryMeetingMode] = useState(null)
+    const [currentSessionId, setCurrentSessionId] = useState(null)
+    const sessionId = Number(searchParams.get('sessionId')) || rows[0]?.sessionId || currentSessionId
 
     useEffect(() => {
         const studentUserId = Number(searchParams.get('openMessagesFor'))
@@ -25,11 +40,37 @@ function MyProjectStudents() {
     }, [searchParams])
 
     useEffect(() => {
+        getProjectMeetingStatus().then(v => setMeetingAvailable(v?.available === true)).catch(() => setMeetingAvailable(false)).finally(() => setMeetingStatusChecked(true))
+    }, [])
+
+    useEffect(() => {
         getMyStudents().then(setRows).catch((e) => setError(msg(e))).finally(() => setLoading(false))
     }, [])
 
+    useEffect(() => {
+        if (!sessionId) {
+            api.get('/academic-sessions').then(({ data }) => {
+                const current = Array.isArray(data) ? data.find(s => s.current && s.active) || data.find(s => s.active) : null
+                if (current?.id) setCurrentSessionId(current.id)
+            }).catch(() => {})
+            return
+        }
+        getMyCoSupervisedStudents(sessionId).then(setCoRows).catch((e) => setError(msg(e)))
+    }, [sessionId])
+
+    async function issueCoInvitation(e) {
+        e.preventDefault()
+        if (!sessionId || !coMatric.trim()) return
+        setCoBusy(true); setError(null); setCoInvite(null)
+        try {
+            setCoInvite(await issueProjectCoSupervisionInvitation(coMatric.trim(), sessionId))
+            setCoMatric('')
+            setCoRows(await getMyCoSupervisedStudents(sessionId))
+        } catch (e) { setError(msg(e)) }
+        finally { setCoBusy(false) }
+    }
+
     async function issueFypCodes() {
-        if (!window.confirm('Generate separate FYP activation codes for your allocated students who already have CSDT-DAS accounts?')) return
         setIssuingCodes(true); setError(null); setFypCodes([]); setFypCodeSummary(null)
         try {
             const { data } = await api.post('/activation-codes/mine/fyp-issue')
@@ -47,9 +88,31 @@ function MyProjectStudents() {
             <p className="theme-text-muted text-sm mb-4">The final-year students assigned to you for project supervision this session.</p>
             {rows.length > 0 && <div className="flex flex-wrap gap-2 mb-5">
                 <button onClick={() => setShowGroup(true)} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold">Open Group Discussion · {rows.length} students</button>
-                <button onClick={issueFypCodes} disabled={issuingCodes} className="border theme-border rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">
+                <button onClick={() => setShowFypCodeConfirm(true)} disabled={issuingCodes} className="border theme-border rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">
                     {issuingCodes ? 'Generating…' : 'Issue FYP codes to existing accounts'}
                 </button>
+            </div>}
+            {rows.length > 0 && <section className="card p-4 mb-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 className="font-semibold">Online Project Meeting</h3>
+                        <p className="text-sm theme-text-muted">Start an audio or video conference with your assigned project students. Students can join from their own CSDT-DAS accounts.</p>
+                    </div>
+                    {meetingAvailable ? <div className="flex flex-wrap gap-2">
+                        <button onClick={() => setPrimaryMeetingMode('AUDIO')} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold border theme-border"><Mic size={16}/> Start audio meeting</button>
+                        <button onClick={() => setPrimaryMeetingMode('VIDEO')} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold accent-gradient text-white"><Video size={16}/> Start video conference</button>
+                    </div> : <span className="text-xs theme-text-muted">{meetingStatusChecked ? 'Online meetings are not enabled on the active server yet.' : 'Checking online meeting availability…'}</span>}
+                </div>
+            </section>}
+            {showFypCodeConfirm && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="fyp-code-confirm-title">
+                <div className="w-full max-w-md rounded-2xl border theme-border bg-[var(--surface)] p-6 shadow-2xl">
+                    <h3 id="fyp-code-confirm-title" className="text-lg font-bold">Generate FYP activation codes?</h3>
+                    <p className="mt-2 text-sm theme-text-muted">Generate separate FYP activation codes for your allocated students who already have CSDT-DAS accounts? Existing active FYP access will not be replaced.</p>
+                    <div className="mt-6 flex justify-end gap-3">
+                        <button type="button" onClick={() => setShowFypCodeConfirm(false)} className="rounded-lg border theme-border px-4 py-2 text-sm font-semibold">Cancel</button>
+                        <button type="button" disabled={issuingCodes} onClick={() => { setShowFypCodeConfirm(false); issueFypCodes() }} className="rounded-lg accent-gradient px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{issuingCodes ? 'Generating…' : 'Generate codes'}</button>
+                    </div>
+                </div>
             </div>}
             {fypCodeSummary && fypCodes.length === 0 && <p className="card p-3 mb-5 text-sm theme-text-muted">No new FYP codes were needed. Existing FYP activations or pending codes were left unchanged; students without accounts still need the separate account-creation process.</p>}
             {fypCodes.length > 0 && <section className="card p-4 mb-5 space-y-2">
@@ -61,6 +124,27 @@ function MyProjectStudents() {
                 </table></div>
             </section>}
 
+            {sessionId && <section className="card p-4 mb-5">
+                <h3 className="font-semibold mb-1">Co-supervised Students</h3>
+                <p className="text-sm theme-text-muted mb-3">Invite an already allocated student using their matriculation number. This creates a separate meeting-only relationship; it does not change their primary supervisor or grant group messages or document access.</p>
+                <form onSubmit={issueCoInvitation} className="flex flex-wrap gap-2 mb-3">
+                    <input value={coMatric} onChange={e => setCoMatric(e.target.value.toUpperCase())} placeholder="Student matriculation number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]"/>
+                    <button disabled={coBusy || !coMatric.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{coBusy ? 'Issuing…' : 'Issue private code'}</button>
+                </form>
+                {coInvite && <div className="rounded-lg border theme-border p-3 mb-3">
+                    <p className="text-sm font-semibold">Share this code privately with {coInvite.studentName}</p>
+                    <p className="font-mono text-xl font-bold tracking-widest my-2">{coInvite.code}</p>
+                    <p className="text-xs theme-text-muted">Expires: {new Date(coInvite.expiresAt).toLocaleString('en-GB')}. The code is shown only once. The student must redeem it while signed in to their own existing account.</p>
+                </div>}
+                {coRows.length === 0 ? <p className="text-sm theme-text-muted">No students have activated co-supervision with you for this session.</p> :
+                    <div className="divide-y theme-border">{coRows.map((s, i) => <div key={s.matricNumber + i} className="py-3 flex flex-wrap items-center justify-between gap-2">
+                        <div><p className="text-sm font-semibold">{s.fullName}</p><p className="text-xs theme-text-muted">{s.matricNumber} · {s.programme}</p></div>
+                        <div className="flex gap-2">
+                            <button onClick={() => setCoMeeting({sessionId:s.sessionId, supervisorId:s.coSupervisorId, mode:'AUDIO'})} className="border theme-border rounded-lg px-3 py-2 text-xs">Audio meeting</button>
+                            <button onClick={() => setCoMeeting({sessionId:s.sessionId, supervisorId:s.coSupervisorId, mode:'VIDEO'})} className="accent-gradient text-white rounded-lg px-3 py-2 text-xs">Video meeting</button>
+                        </div>
+                    </div>)}</div>}
+            </section>}
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
 
             {rows.length === 0 ? (
@@ -90,6 +174,8 @@ function MyProjectStudents() {
             )}
             {showGroup && rows[0]?.sessionId && <ProjectGroupChat sessionId={rows[0].sessionId} onClose={() => setShowGroup(false)} />}
             {chatTarget && <ProjectStudentChat sessionId={chatTarget.sessionId} studentUserId={chatTarget.studentUserId} onClose={() => setChatTarget(null)} />}
+            {coMeeting && <ProjectMeeting sessionId={coMeeting.sessionId} supervisorId={coMeeting.supervisorId} mode={coMeeting.mode} onClose={() => setCoMeeting(null)} />}
+            {primaryMeetingMode && rows[0]?.sessionId && <ProjectMeeting sessionId={rows[0].sessionId} mode={primaryMeetingMode} onClose={() => setPrimaryMeetingMode(null)} />}
         </div>
     )
 }

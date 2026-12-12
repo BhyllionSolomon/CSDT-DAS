@@ -18,6 +18,13 @@ public class DirectMessagingController {
     public Object unread(Authentication auth){return service.unread(auth.getName());}
     @GetMapping("/inbox")
     public Object inbox(Authentication auth){return service.inbox(auth.getName());}
+    @GetMapping("/{recipientId}/typing")
+    public Object typingStatus(@PathVariable Long recipientId, Authentication auth){return service.typingStatus(auth.getName(),recipientId);}
+    @PostMapping("/{recipientId}/typing")
+    public Object setTyping(@PathVariable Long recipientId,@RequestBody TypingRequest request,Authentication auth){
+        return service.setTyping(auth.getName(),recipientId,request != null && Boolean.TRUE.equals(request.typing()));
+    }
+    public record TypingRequest(Boolean typing) {}
     @GetMapping("/{recipientId}")
     public Object conversation(@PathVariable Long recipientId,Authentication auth){return service.conversation(auth.getName(),recipientId);}
     @PostMapping

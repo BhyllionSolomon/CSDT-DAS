@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { getProfile, requestChange, confirmChange } from '../services/authService'
+import PushNotificationSettings from '../components/PushNotificationSettings'
 
 const ROLE_LABEL = {
     HOD: 'Head of Department',
@@ -183,6 +184,8 @@ function MyAccount() {
                     </div>
                 ))}
             </div>
+
+            <PushNotificationSettings />
 
             <div className="card p-4 mt-6 flex gap-3 text-sm">
                 <ShieldCheck size={18} className="shrink-0 mt-0.5" style={{ color: 'var(--accent)' }} />

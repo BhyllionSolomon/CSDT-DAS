@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
     Settings, LogOut, ChevronRight, Lock, ExternalLink, Menu, X, Home, CalendarDays, UserCheck, LineChart,
-    ClipboardCheck, FlaskConical, Wallet, MessageSquare, FileSpreadsheet, Mail, Bell,
+    ClipboardCheck, FlaskConical, Wallet, MessageSquare, FileSpreadsheet, Mail, Bell, RefreshCw,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { getGroupsForRoles, GROUP_ICONS, LAB_ROLES } from '../navConfig'
@@ -37,11 +37,11 @@ const QUICK = {
 }
 
 function NavGroup({ group, locked, onNavigate }) {
-    const [open, setOpen] = useState(false)
+    const [open, setOpen] = useState(group.label === 'COMMUNICATION')
     const Icon = GROUP_ICONS[group.label] || Settings
 
     return (
-        <div className="mb-1 px-3">
+        <div className="csdt-nav-group mb-1 px-3">
             <button
                 onClick={() => setOpen(!open)}
                 className="w-full flex items-center gap-2 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-white/50 hover:text-white btn-press rounded-lg hover:bg-white/5"
@@ -68,7 +68,7 @@ function NavGroup({ group, locked, onNavigate }) {
                                      className={({ isActive }) =>
                                          `flex items-center justify-between px-4 py-1.5 rounded-lg text-sm font-medium transition-all btn-press ${
                                              isLocked ? 'text-white/35 hover:bg-white/5'
-                                                 : isActive ? 'accent-gradient text-white shadow-lg shadow-black/20'
+                                                 : isActive ? 'csdt-nav-link-active accent-gradient text-white shadow-lg shadow-black/20'
                                                      : 'text-white/60 hover:bg-white/5 hover:text-white'
                                          }`}>
                                 {item.label}
@@ -86,8 +86,8 @@ function Sidebar({ groups, locked, user, isLab, logout, onNavigate }) {
     const initials = (user?.fullName || '?').split(' ').map((n) => n[0]).slice(0, 2).join('')
 
     return (
-        <aside className="w-72 theme-sidebar text-white flex flex-col h-full">
-            <div className="p-6 flex items-center gap-3 shrink-0">
+        <aside className="csdt-sidebar w-72 theme-sidebar text-white flex flex-col h-full">
+            <div className="csdt-brand p-6 flex items-center gap-3 shrink-0">
                 <Logo className="w-10 h-10" />
                 <div>
                     <h1 className="text-lg font-bold">CSDT-DAS</h1>
@@ -110,7 +110,7 @@ function Sidebar({ groups, locked, user, isLab, logout, onNavigate }) {
                 </div>
             )}
 
-            <div className="p-4 mx-3 mb-3 rounded-xl bg-white/5 space-y-3 shrink-0">
+            <div className="csdt-account-panel p-4 mx-3 mb-3 rounded-xl bg-white/5 space-y-3 shrink-0">
                 <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full accent-gradient flex items-center justify-center text-xs font-bold shrink-0">{initials}</div>
                     <div className="min-w-0">
@@ -212,8 +212,15 @@ function Layout() {
         let active = true
         const checkMessages = async () => {
             try {
+                // Student-only accounts (especially PROJECT_ONLY accounts) must not poll
+                // the coordinator inbox: AccessControlFilter correctly denies that endpoint.
+                // Only staff accounts that can use the coordinator inbox should request it.
+                const userRoles = user?.roles?.length ? user.roles : [user?.role]
+                const isStudentAccount = userRoles.includes('STUDENT')
+                const hasStaffInboxRole = userRoles.some(role => ['HOD', 'ADMIN', 'LECTURER', 'ADJUNCT', 'LEVEL_ADVISER'].includes(role))
+                const canReadCoordinatorInbox = !isStudentAccount || hasStaffInboxRole
                 const [coordinatorRows, studentRows, directRows] = await Promise.all([
-                    getUnreadCoordinatorMessages().catch(() => []),
+                    canReadCoordinatorInbox ? getUnreadCoordinatorMessages().catch(() => []) : Promise.resolve([]),
                     getUnreadStudentProjectMessages().catch(() => []),
                     api.get('/messages/direct/unread').then(response => response.data || []).catch(() => []),
                 ])
@@ -221,15 +228,11 @@ function Layout() {
                 const unread = [
                     ...(Array.isArray(coordinatorRows) ? coordinatorRows.map(message => ({ ...message, kind: 'COORDINATOR' })) : []),
                     ...(Array.isArray(studentRows) ? studentRows.map(message => ({ ...message, kind: 'STUDENT_PROJECT' })) : []),
-                    ...(Array.isArray(directRows) ? directRows.map(message => ({ ...message, kind: 'DIRECT', recipient: user?.fullName })) : []),
+                    ...(Array.isArray(directRows) ? directRows.map(message => ({ ...message, kind: 'DIRECT', recipient: user?.fullName, unread: true })) : []),
                 ].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
-                setUnreadMessageCount(unread.length)
-                // Update an exact unread badge where the platform supports the Badging API.
-                if (unread.length > 0 && 'setAppBadge' in navigator) {
-                    navigator.setAppBadge(unread.length).catch(() => {})
-                } else if (unread.length === 0 && 'clearAppBadge' in navigator) {
-                    navigator.clearAppBadge().catch(() => {})
-                }
+                // The reminder feed also includes read conversations awaiting a reply.
+                // Only unread messages should contribute to the red count and launcher badge.
+                setUnreadMessageCount(unread.filter(message => message.kind === 'DIRECT' || message.unread === true).length)
                 setMessageAlerts(unread.filter(message => !dismissedMessageIds.current.has(`${message.kind}-${message.id}`)).slice(0, 5))
                 if (initialMessageLoad.current) {
                     unread.forEach(message => seenMessageIds.current.add(`${message.kind}-${message.id}`))
@@ -241,12 +244,8 @@ function Layout() {
                     if (seenMessageIds.current.has(messageKey)) return
                     seenMessageIds.current.add(messageKey)
                     playMessageBell()
-                    if (message.kind !== 'DIRECT' && message.kind !== 'COORDINATOR' && 'Notification' in window && Notification.permission === 'granted') {
-                        new Notification(`New message from ${message.sender}`, {
-                            body: message.content,
-                            tag: `csdtdas-message-${message.kind}-${message.id}`
-                        })
-                    }
+                    // Device-level notifications are delivered by the Web Push service worker.
+                    // Keep this poll responsible for the in-app alert panel and sound only.
                 })
             } catch {
                 // Message alerts must never interrupt normal navigation.
@@ -256,6 +255,36 @@ function Layout() {
         const timer = window.setInterval(checkMessages, 7000)
         return () => { active = false; window.clearInterval(timer) }
     }, [user?.id, user?.username])
+
+    // Keep the installed-app badge and OS push notifications aligned with
+    // the real unread count. Do not clear the badge merely because the app opens.
+    useEffect(() => {
+        if (!user) return
+        const syncLauncherBadge = () => {
+            if (unreadMessageCount > 0) {
+                navigator.setAppBadge?.(unreadMessageCount).catch(() => {})
+            } else {
+                navigator.clearAppBadge?.().catch(() => {})
+            }
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.ready
+                    .then(registration => registration.active?.postMessage({
+                        type: 'CSDT_SYNC_UNREAD_COUNT',
+                        unreadCount: unreadMessageCount,
+                    }))
+                    .catch(() => {})
+            }
+        }
+        syncLauncherBadge()
+        document.addEventListener('visibilitychange', syncLauncherBadge)
+        window.addEventListener('focus', syncLauncherBadge)
+        window.addEventListener('pageshow', syncLauncherBadge)
+        return () => {
+            document.removeEventListener('visibilitychange', syncLauncherBadge)
+            window.removeEventListener('focus', syncLauncherBadge)
+            window.removeEventListener('pageshow', syncLauncherBadge)
+        }
+    }, [user?.id, unreadMessageCount])
 
     // Students: find out whether the H.O.D has approved their registration.
     useEffect(() => {
@@ -288,15 +317,18 @@ function Layout() {
 
     const groups = projectOnly
         ? [{ label: 'Access', items: [{ to: '/student-activation', label: 'Full Application Activation' }] },
+           { label: 'COMMUNICATION', items: [{ to: '/online-meeting', label: 'Online Communication' }] },
            { label: 'Final Year Project', items: [
             { to: '/my-project', label: 'My Project & Supervisor Messages' },
+            { to: '/messages', label: 'Messages & Inbox' },
             { to: '/my-project-supervisor', label: 'My Project Supervisor' },
             { to: '/final-year-project-journal', label: 'Project Journal & Study Time' },
             { to: '/project-peer-messages', label: 'Project Peer Messages' },
             { to: '/project-survey', label: 'Project Integrity Form' },
           ] }]
         : registrationOnly
-            ? [{ label: 'Access', items: [{ to: '/student-activation', label: 'Full Application Activation' }] }]
+            ? [{ label: 'Access', items: [{ to: '/student-activation', label: 'Full Application Activation' }] },
+               { label: 'COMMUNICATION', items: [{ to: '/online-meeting', label: 'Online Communication' }] }]
             : fullNoFyp
                 ? [...baseGroups.map(group => ({ ...group, items: group.items.filter(item => !FYP_STUDENT_PATHS.has(item.to)) })),
                    { label: 'Access', items: [{ to: '/student-activation', label: 'FYP Activation' }] }]
@@ -306,9 +338,9 @@ function Layout() {
         && !projectOnly && !registrationOnly && finalYearProjectAccess?.paymentStatus !== 'CLEARED'
     useEffect(() => {
         if (user?.role !== 'STUDENT') return
-        if (registrationOnly && location.pathname !== '/student-activation') {
+        if (registrationOnly && !['/student-activation', '/online-meeting'].includes(location.pathname)) {
             navigate('/student-activation', { replace: true })
-        } else if (projectOnly && !['/student-activation','/my-project','/my-project-supervisor','/final-year-project-journal','/project-survey','/project-peer-messages'].includes(location.pathname)) {
+        } else if (projectOnly && !['/student-activation','/online-meeting','/my-project','/messages','/my-project-supervisor','/final-year-project-journal','/project-survey','/project-peer-messages'].includes(location.pathname)) {
             navigate('/my-project', { replace: true })
         } else if (fullNoFyp && FYP_STUDENT_PATHS.has(location.pathname)) {
             navigate('/student-activation', { replace: true })
@@ -318,17 +350,18 @@ function Layout() {
     const sidebar = (onNavigate) => <Sidebar groups={groups} locked={locked} user={user} isLab={isLab} logout={logout} onNavigate={onNavigate} />
 
     return (
-        <div className="lg:flex" style={{ minHeight: '100dvh' }}>
+        <div className="csdt-app-shell lg:flex" style={{ minHeight: '100dvh' }}>
 
             {/* computers: fixed side menu */}
             <div className="hidden lg:block sticky top-0 h-screen shrink-0">{sidebar()}</div>
 
             {/* phones: top bar */}
-            <header className="lg:hidden sticky top-0 z-30 theme-sidebar text-white flex items-center gap-3 px-3"
+            <header className="csdt-mobile-header lg:hidden sticky top-0 z-30 theme-sidebar text-white flex items-center gap-3 px-3"
                     style={{ height: 'calc(3.5rem + env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)' }}>
                 <button onClick={() => setDrawer(true)} aria-label="Open menu" className="p-2 -ml-1 btn-press"><Menu size={22} /></button>
                 <Logo className="w-8 h-8" />
                 <span className="font-bold flex-1">CSDT-DAS</span>
+                <button type="button" onClick={() => window.location.reload()} aria-label="Refresh app" title="Refresh app" className="p-2 rounded-lg hover:bg-white/10 btn-press"><RefreshCw size={19} /></button>
                 <ThemeSwitcher />
             </header>
 
@@ -343,15 +376,26 @@ function Layout() {
                 </div>
             )}
 
-            <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 animate-in">
+            <main className="csdt-main flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 animate-in">
                 <InstallAppPrompt />
-                <div className="no-print flex justify-end mb-3">
+                <div className="no-print flex justify-end items-center gap-2 mb-3">
+                    <button
+                        type="button"
+                        onClick={() => window.location.reload()}
+                        aria-label="Refresh app"
+                        title="Refresh app without signing out"
+                        className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 shadow-sm hover:shadow-md"
+                        style={{ background: 'var(--surface)', color: 'var(--text)', borderColor: 'var(--border)' }}
+                    >
+                        <RefreshCw size={17} />
+                        <span className="text-sm font-semibold">Refresh App</span>
+                    </button>
                     <button
                         type="button"
                         onClick={() => navigate('/messages')}
                         aria-label={unreadMessageCount ? `Inbox, ${unreadMessageCount} unread messages` : 'Open inbox'}
                         title="Open messages and search recipients"
-                        className="relative inline-flex items-center gap-2 rounded-xl border px-3 py-2 shadow-sm hover:shadow-md"
+                        className="csdt-inbox-trigger relative inline-flex items-center gap-2 rounded-xl border px-3 py-2 shadow-sm hover:shadow-md"
                         style={{ background: 'var(--surface)', color: 'var(--text)', borderColor: 'var(--border)' }}
                     >
                         <Bell size={19} style={{ color: unreadMessageCount ? '#dc2626' : 'var(--accent)' }} />
@@ -365,17 +409,17 @@ function Layout() {
                     </button>
                 </div>
                 {messageAlerts.length > 0 && (
-                    <section className="no-print mb-5 rounded-xl border shadow-sm overflow-hidden" style={{ borderColor: '#dc2626', background: 'var(--surface)', color: 'var(--text)' }} aria-live="polite">
+                    <section className="csdt-alert-panel no-print mb-5 rounded-xl border shadow-sm overflow-hidden" style={{ borderColor: '#dc2626', background: 'var(--surface)', color: 'var(--text)' }} aria-live="polite">
                         <div className="flex items-center justify-between gap-3 px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
-                            <div className="flex items-center gap-2"><Bell size={18} style={{ color: '#dc2626' }} /><div><p className="font-bold text-sm">Messages needing your attention</p><p className="text-xs" style={{ color: 'var(--text-muted)' }}>{unreadMessageCount} message{unreadMessageCount === 1 ? '' : 's'} unread or awaiting your reply</p></div></div>
+                            <div className="flex items-center gap-2"><Bell size={18} style={{ color: '#dc2626' }} /><div><p className="font-bold text-sm">Messages needing your attention</p><p className="text-xs" style={{ color: 'var(--text-muted)' }}>Unread messages and conversations awaiting your reply</p></div></div>
                             <button onClick={() => { messageAlerts.forEach(message => dismissedMessageIds.current.add(`${message.kind}-${message.id}`)); setMessageAlerts([]) }} className="text-xs underline">Dismiss</button>
                         </div>
                         <div className="max-h-72 overflow-y-auto divide-y" style={{ borderColor: 'var(--border)' }}>
                             {messageAlerts.map(message => (
                                 <button key={`${message.kind}-${message.id}`} onClick={() => {
-                                    if (message.kind === 'DIRECT') navigate('/messages')
+                                    if (message.kind === 'DIRECT') navigate(`/messages?openUserId=${message.senderId}`)
                                     else if (message.kind === 'STUDENT_PROJECT') {
-                                        if (user?.role === 'STUDENT') navigate('/my-project?openMessages=1')
+                                        if (user?.role === 'STUDENT') navigate(`/my-project?openMessages=1&sessionId=${message.sessionId || ''}`)
                                         else navigate(`/my-project-students?openMessagesFor=${message.studentUserId}&sessionId=${message.sessionId}`)
                                     } else navigate('/project-coordinator?view=messages')
                                 }} className="w-full text-left px-4 py-3 hover:opacity-80">
@@ -397,7 +441,7 @@ function Layout() {
             </main>
 
             {/* phones: bottom shortcuts */}
-            <nav className="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 theme-sidebar text-white grid"
+            <nav className="csdt-bottom-nav no-print lg:hidden fixed bottom-0 inset-x-0 z-30 theme-sidebar text-white grid"
                  style={{ gridTemplateColumns: `repeat(${quick.length}, 1fr)`, paddingBottom: 'env(safe-area-inset-bottom)' }}>
                 {quick.map(([to, label, Icon]) => (
                     <NavLink key={to} to={to} end={to === '/'}

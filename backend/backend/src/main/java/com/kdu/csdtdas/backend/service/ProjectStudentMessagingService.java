@@ -17,9 +17,12 @@ public class ProjectStudentMessagingService {
     private final ProjectSupervisionRepository supervisions;
     private final ProjectStudentMessageRepository messages;
     private final ProjectStudentMessageAttachmentRepository attachments;
+    private final WebPushNotificationService pushNotifications;
     public ProjectStudentMessagingService(UserRepository users, ProjectSupervisionRepository supervisions,
-            ProjectStudentMessageRepository messages, ProjectStudentMessageAttachmentRepository attachments) {
+            ProjectStudentMessageRepository messages, ProjectStudentMessageAttachmentRepository attachments,
+            WebPushNotificationService pushNotifications) {
         this.users=users; this.supervisions=supervisions; this.messages=messages; this.attachments=attachments;
+        this.pushNotifications=pushNotifications;
     }
     public record MessageDto(Long id, Long senderId, String sender, Long recipientId, String content,
             String createdAt, String readAt, String attachmentName, String attachmentType, boolean mine) {}
@@ -82,6 +85,11 @@ public class ProjectStudentMessagingService {
             message.setAttachmentType(type);
         }
         messages.save(message); if(bytes!=null) attachments.save(new ProjectStudentMessageAttachment(message,bytes));
+        User recipient = message.getRecipient();
+        String target = isStudent
+            ? "/my-project-students?openMessagesFor=" + actor.getId() + "&sessionId=" + sessionId
+            : "/my-project?openMessages=1";
+        pushNotifications.notifyUser(recipient.getId(), actor.getFullName(), message.getId(), target);
         return thread(actor,p,student);
     }
     @Transactional(readOnly = true)

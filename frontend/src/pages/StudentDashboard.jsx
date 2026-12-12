@@ -7,7 +7,7 @@ function StudentDashboard() {
     if (!user.studentId) {
         return (
             <div>
-                <h2 className="text-2xl font-bold text-slate-800 mb-2">Welcome, {user.fullName}</h2>
+                <h2 className="text-2xl font-bold mb-2" style={{ color: "var(--text)" }}>Welcome, {user.fullName}</h2>
                 <div className="bg-amber-50 border border-amber-300 rounded-lg p-4 text-sm text-amber-800">
                     Your account isn't linked to a student record yet. If you've just been
                     added to the department's roster, try signing up again with your matric
@@ -25,8 +25,8 @@ function StudentDashboard() {
 
     return (
         <div>
-            <h2 className="text-2xl font-bold text-slate-800 mb-1">Welcome, {user.fullName}</h2>
-            <p className="text-sm text-slate-500 mb-6">{user.matricNumber}</p>
+            <h2 className="text-2xl font-bold mb-1" style={{ color: "var(--text)" }}>Welcome, {user.fullName}</h2>
+            <p className="text-sm mb-6 font-medium" style={{ color: "var(--text-muted)" }}>{user.matricNumber}</p>
 
             <div className="grid grid-cols-2 gap-4">
                 {links.map((l) => (
@@ -35,8 +35,8 @@ function StudentDashboard() {
                         to={l.to}
                         className="bg-white rounded-lg shadow p-6 hover:shadow-md transition-shadow"
                     >
-                        <p className="font-semibold text-slate-800">{l.label}</p>
-                        <p className="text-sm text-slate-500">{l.desc}</p>
+                        <p className="font-semibold" style={{ color: "var(--text)" }}>{l.label}</p>
+                        <p className="text-sm" style={{ color: "var(--text-muted)" }}>{l.desc}</p>
                     </Link>
                 ))}
             </div>

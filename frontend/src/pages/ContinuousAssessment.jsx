@@ -27,6 +27,7 @@ function ContinuousAssessment() {
     const [presentationSearch, setPresentationSearch] = useState('')
     const [activePresentationStudentId, setActivePresentationStudentId] = useState('')
     const [presentationMarks, setPresentationMarks] = useState({})
+    const [presentationCriteria, setPresentationCriteria] = useState([{ label: '', maxMark: '2' }])
     const lastSubmissionCount = useRef(0)
 
     useEffect(() => {
@@ -72,29 +73,37 @@ function ContinuousAssessment() {
 
     async function createClassPresentation() {
         if (!courseId || !sel) return
-        const criteria = [
-            'Understanding of the course',
-            'Ability to speak clearly',
-            'Keeping to time',
-            'Ability to illustrate',
-            'Evidence of personal development',
-        ]
-        const existingTitles = new Set(presentationItems.map(item => item.title))
-        const missingCriteria = criteria.filter(criterion => !existingTitles.has(`Class Presentation — ${criterion}`))
+        const criteria = presentationCriteria.map(c => ({ label: c.label.trim(), maxMark: Number(c.maxMark) }))
+        if (!criteria.length || criteria.some(c => !c.label || !Number.isFinite(c.maxMark) || c.maxMark <= 0)) {
+            setError('Enter a name and a positive maximum mark for every evaluation metric.')
+            return
+        }
+        const duplicate = criteria.find((c, index) => criteria.findIndex(x => x.label.toLowerCase() === c.label.toLowerCase()) !== index)
+        if (duplicate) { setError(`The metric "${duplicate.label}" appears more than once.`); return }
+        const existing = new Set(presentationItems.map(item => item.title.replace('Class Presentation — ', '').trim().toLowerCase()))
+        const missing = criteria.filter(c => !existing.has(c.label.toLowerCase()))
+        if (!missing.length) { setError('There are no new metrics to save. Add a new metric first.'); return }
         act(async () => {
-            for (const criterion of missingCriteria) {
+            for (const criterion of missing) {
                 const created = await createCaItem({
                     courseId: Number(courseId), sessionId: Number(sel.sessionId), semester: sel.semester,
-                    category: 'PRESENTATION', title: `Class Presentation — ${criterion}`,
-                    maxMark: 2, instructions: `Lecturer's in-class grading criterion. Score out of 2. Five criteria make 10 marks in total.`,
+                    category: 'PRESENTATION', title: `Class Presentation — ${criterion.label}`,
+                    maxMark: criterion.maxMark,
+                    instructions: `Lecturer-defined in-class evaluation metric. Maximum score: ${criterion.maxMark}.`,
                     dueAt: null,
                 })
                 await updateCaItem(created.id, { released: true })
             }
-        }, 'Presentation marking sheet is complete. You can now grade students directly in class.')
+        }, 'Evaluation metrics saved. You can now grade students using your rubric.')
     }
 
     const presentationItems = sheet?.items.filter(i => i.category === 'PRESENTATION' && i.title?.startsWith('Class Presentation —')) || []
+    useEffect(() => {
+        // Saved metrics are immutable here so changes cannot silently invalidate existing student scores.
+        // Lecturers can add new metrics without disturbing previously recorded marks.
+        setPresentationCriteria([{ label: '', maxMark: '2' }])
+    }, [sheet])
+    const presentationTotalMax = presentationItems.reduce((sum, item) => sum + Number(item.max || 0), 0)
     const presentationStudents = (sheet?.students || []).filter(s => {
         const q = presentationSearch.trim().toLowerCase()
         return !q || (s.fullName || '').toLowerCase().includes(q) || (s.matricNumber || '').toLowerCase().includes(q)
@@ -111,14 +120,14 @@ function ContinuousAssessment() {
     }
 
     async function savePresentationStudent() {
-        if (!activePresentationStudent || presentationItems.length !== 5) return
+        if (!activePresentationStudent || presentationItems.length === 0) return
         setBusy(true); setError(null); setNotice(null)
         try {
             for (const item of presentationItems) {
                 const value = presentationMarks[item.id]
                 if (value === '' || value == null) continue
                 const score = Number(value)
-                if (!Number.isFinite(score) || score < 0 || score > 2) throw new Error('Each presentation criterion must be between 0 and 2.')
+                if (!Number.isFinite(score) || score < 0 || score > Number(item.max)) throw new Error(`"${item.title.replace('Class Presentation — ', '')}" must be between 0 and ${item.max}.`)
                 await saveCaScores(item.id, [{ studentId: activePresentationStudent.studentId, score }])
             }
             await load()
@@ -240,18 +249,28 @@ function ContinuousAssessment() {
             {sheet && <>
                 <div className="card p-4 mb-5">
                     <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                        <div><b>Class Presentation</b><p className="text-xs theme-text-muted">Prepare the lecturer's five-criterion marking sheet. This does not post an activity or request anything from students.</p></div>
-                        <button type="button" onClick={createClassPresentation} disabled={busy || presentationItems.length === 5}
-                            className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">
-                            {presentationItems.length === 5 ? 'Marking sheet ready' : presentationItems.length > 0 ? 'Complete marking sheet' : 'Prepare marking sheet (10 marks)'}
-                        </button>
+                        <div><b>Class Presentation</b><p className="text-xs theme-text-muted">Create your own evaluation metrics and assign a maximum mark to each. The total is calculated automatically; there is no fixed number of metrics or fixed 10-mark total.</p></div>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs theme-text-muted mb-4">
-                        {['Understanding of the course','Ability to speak clearly','Keeping to time','Ability to illustrate','Evidence of personal development'].map((label, index) => <div key={label} className="rounded-lg border theme-border p-2">{index + 1}. {label} <b className="float-right">/2</b></div>)}
+                    {presentationItems.length > 0 && <div className="rounded-lg border theme-border p-3 mb-3">
+                        <b className="text-sm">Saved evaluation metrics</b>
+                        <div className="mt-2 space-y-1">{presentationItems.map((item, index) => <div key={item.id} className="flex justify-between gap-3 text-sm"><span>{index + 1}. {item.title.replace('Class Presentation — ', '')}</span><b>/ {item.max}</b></div>)}</div>
+                        <div className="border-t theme-border mt-2 pt-2 text-sm font-semibold">Saved rubric total: {presentationTotalMax} marks</div>
+                    </div>}
+                    <div className="rounded-lg border theme-border p-3 mb-4">
+                        <div className="flex items-center justify-between gap-2 mb-3"><b className="text-sm">Add evaluation metric</b><button type="button" onClick={() => setPresentationCriteria(prev => [...prev, { label: '', maxMark: '2' }])} className="text-sm underline">+ Add metric</button></div>
+                        <div className="space-y-2">
+                            {presentationCriteria.map((criterion, index) => <div key={index} className="grid grid-cols-1 sm:grid-cols-[1fr_130px_auto] gap-2 items-end">
+                                <label className="text-xs theme-text-muted">Metric {index + 1}<input value={criterion.label} maxLength={100} onChange={e => setPresentationCriteria(prev => prev.map((c, i) => i === index ? { ...c, label: e.target.value } : c))} placeholder="e.g. Technical accuracy" className="block w-full border theme-border rounded-lg px-3 py-2 mt-1 text-sm" /></label>
+                                <label className="text-xs theme-text-muted">Maximum mark<input type="number" min="0.01" step="0.01" value={criterion.maxMark} onChange={e => setPresentationCriteria(prev => prev.map((c, i) => i === index ? { ...c, maxMark: e.target.value } : c))} className="block w-full border theme-border rounded-lg px-3 py-2 mt-1 text-sm" /></label>
+                                <button type="button" disabled={presentationCriteria.length === 1} onClick={() => setPresentationCriteria(prev => prev.filter((_, i) => i !== index))} className="text-red-600 text-xs underline disabled:opacity-30 pb-2">Remove</button>
+                            </div>)}
+                        </div>
+                        <div className="flex flex-wrap justify-between items-center gap-3 mt-3"><span className="text-sm font-semibold">New metrics total: {round(presentationCriteria.reduce((sum, c) => sum + (Number(c.maxMark) || 0), 0))} marks</span><button type="button" onClick={createClassPresentation} disabled={busy || !presentationCriteria.length} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{busy ? 'Saving…' : presentationItems.length ? 'Save added metrics' : 'Save evaluation metrics'}</button></div>
+                        {presentationItems.length > 0 && <p className="text-xs theme-text-muted mt-2">Previously saved metrics are kept unchanged to protect recorded scores. Add any additional metrics above.</p>}
                     </div>
                     <div className="rounded-xl border theme-border p-4 mb-4">
                         <h3 className="font-semibold mb-1">Grade a student presenting now</h3>
-                        <p className="text-xs theme-text-muted mb-3">Search by student name or matric number. Select the presenter, score each criterion out of 2, then save before the next student presents.</p>
+                        <p className="text-xs theme-text-muted mb-3">Search by student name or matric number. Select the presenter, score each metric up to its stated maximum, then save before the next student presents.</p>
                         <input
                             type="search"
                             value={presentationSearch}
@@ -273,13 +292,13 @@ function ContinuousAssessment() {
                         {activePresentationStudent && (
                             <div className="mt-4 rounded-lg bg-black/5 p-3">
                                 <div className="font-semibold mb-3">{activePresentationStudent.fullName} <span className="text-xs font-normal theme-text-muted">{activePresentationStudent.matricNumber}</span></div>
-                                {presentationItems.length === 5 ? (
+                                {presentationItems.length > 0 ? (
                                     <>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                             {presentationItems.map((item, index) => (
                                                 <label key={item.id} className="text-sm">
-                                                    {index + 1}. {item.title.replace('Class Presentation — ', '')} <span className="theme-text-muted">(/2)</span>
-                                                    <input type="number" min="0" max="2" step="0.5"
+                                                    {index + 1}. {item.title.replace('Class Presentation — ', '')} <span className="theme-text-muted">(/{item.max})</span>
+                                                    <input type="number" min="0" max={item.max} step="0.01"
                                                         value={presentationMarks[item.id] ?? ''}
                                                         onChange={e => setPresentationMarks(prev => ({ ...prev, [item.id]: e.target.value }))}
                                                         className="block w-full border theme-border rounded-lg px-3 py-2 mt-1" />
@@ -287,14 +306,14 @@ function ContinuousAssessment() {
                                             ))}
                                         </div>
                                         <div className="flex items-center justify-between gap-3 mt-4">
-                                            <b>Total: {presentationItems.reduce((sum, item) => sum + (Number(presentationMarks[item.id]) || 0), 0)} / 10</b>
+                                            <b>Total: {round(presentationItems.reduce((sum, item) => sum + (Number(presentationMarks[item.id]) || 0), 0))} / {presentationTotalMax}</b>
                                             <button type="button" onClick={savePresentationStudent} disabled={busy}
                                                 className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-semibold disabled:opacity-50">
                                                 {busy ? 'Saving…' : 'Save this student’s marks'}
                                             </button>
                                         </div>
                                     </>
-                                ) : <p className="text-sm text-amber-700">The five-criterion marking sheet is not ready. Use “Prepare marking sheet” above first.</p>}
+                                ) : <p className="text-sm text-amber-700">Save your evaluation metrics above before grading a presenter.</p>}
                             </div>
                         )}
                     </div>

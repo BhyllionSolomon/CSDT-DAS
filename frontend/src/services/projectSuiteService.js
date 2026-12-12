@@ -58,3 +58,17 @@ export const sendProjectGroupMessage = (sessionId, content, file) => {
     return data(api.post('/project-suite/group', body))
 }
 export const downloadProjectGroupAttachment = (messageId) => api.get(`/project-suite/group/messages/${messageId}/attachment`, { responseType: 'blob' })
+
+export const createProjectMeetingToken = (sessionId, mode, supervisorId, invitationCode) => invitationCode
+    ? data(api.post('/project-meetings/join', { invitationCode, mode }))
+    : data(api.post('/project-meetings/token', { sessionId, mode, ...(supervisorId ? { supervisorId } : {}) }))
+export const createMeetingInvitation = (sessionId, mode = 'VIDEO') => data(api.post('/project-meetings/invite', { sessionId, mode }))
+
+export const getProjectMeetingStatus = () => data(api.get('/project-meetings/status'))
+
+export const issueProjectCoSupervisionInvitation = (matricNumber, sessionId) => data(api.post('/project-co-supervision/invitations', { matricNumber, sessionId }))
+export const getMyCoSupervisedStudents = (sessionId) => data(api.get('/project-co-supervision/mine', { params: { sessionId } }))
+export const redeemProjectCoSupervisionInvitation = (code) => data(api.post('/project-co-supervision/redeem', { code }))
+export const getMyCoSupervisors = () => data(api.get('/project-co-supervision/mine/student'))
+
+export const muteProjectMeetingParticipant = (sessionId, supervisorId, identity, trackSid) => data(api.post('/project-meetings/mute', { sessionId, ...(supervisorId ? { supervisorId } : {}), identity, trackSid }))

@@ -94,6 +94,7 @@ import MyExamTimetable from './pages/MyExamTimetable'
 import AdviserStudentMonitoring from './pages/AdviserStudentMonitoring'
 import StudentActivation from './pages/StudentActivation'
 import DirectMessages from './pages/DirectMessages'
+import OnlineMeeting from './pages/OnlineMeeting'
 
 // Keep the application routes here; routes.jsx is reserved for role-based navigation.
 const protectedRoutes = [
@@ -185,6 +186,7 @@ const protectedRoutes = [
     { path: 'adviser-monitoring', element: <AdviserStudentMonitoring /> },
     { path: 'student-activation', element: <StudentActivation /> },
     { path: 'messages', element: <DirectMessages /> },
+    { path: 'online-meeting', element: <OnlineMeeting /> },
 ]
 
 function App() {

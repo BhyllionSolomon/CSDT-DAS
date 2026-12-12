@@ -19,7 +19,7 @@ export const hodGroups = [
             { to: '/timetable-admin', label: 'Timetable' },
             { to: '/students-per-session', label: 'Students Per Session' },
             { to: '/home-slides', label: 'Home Page Images' },
-            { to: '/security-log', label: 'Security Log' },
+            { to: '/security-log', label: 'System Activity Log' },
             { to: '/system-check', label: 'System Check' },
         ] },
     { label: 'Reports', items: [
@@ -64,6 +64,9 @@ export const hodGroups = [
             { to: '/advisers', label: 'Manage Advisers' },
             { to: '/final-year-project-access-review', label: 'Final Year Project Registration Review' },
         ] },
+    { label: 'COMMUNICATION', items: [
+            { to: '/online-meeting', label: 'Online Communication' },
+        ] },
     { label: 'Final-Year Projects', items: [
             { to: '/project-coordinator', label: 'Project Coordinator Dashboard / Messages' },
             { to: '/final-year-project-supervision', label: 'Supervision Hours & Performance' },
@@ -98,6 +101,9 @@ export const lecturerGroups = [
             { to: '/', label: 'My Courses' },
             { to: '/claim-courses', label: 'Claim Course' },
             { to: '/course-catalogue-import', label: 'Course Catalogue (Read-only)' },
+        ] },
+    { label: 'COMMUNICATION', items: [
+            { to: '/online-meeting', label: 'Online Communication' },
         ] },
     { label: 'Teaching', items: [
             { to: '/teaching', label: 'Materials & Online Classes' },
@@ -185,6 +191,9 @@ export const adviserGroups = [
 
 export const studentGroups = [
     notices,
+    { label: 'COMMUNICATION', items: [
+            { to: '/online-meeting', label: 'Online Communication' },
+        ] },
     { label: 'Academics', items: [
             { to: '/register-courses', label: 'Course Registration' },
             { to: '/my-registration', label: 'Registration & Payment' },
@@ -259,7 +268,12 @@ export function getGroupsForRoles(roles = []) {
         const target = merged.get(group.label)
         group.items.forEach((item) => { if (!target.items.some(existing => existing.to === item.to)) target.items.push(item) })
     })
-    return [...merged.values()]
+    const groups = [...merged.values()]
+    // Every authenticated role, including laboratory and technical staff, can access the shared meeting area.
+    if (!groups.some(group => group.label === 'COMMUNICATION')) {
+        groups.push({ label: 'COMMUNICATION', items: [{ to: '/online-meeting', label: 'Online Communication' }] })
+    }
+    return groups
 }
 
 export function getGroupsForRole(role) { return getGroupsForRoles([role]) }
@@ -271,5 +285,5 @@ export const GROUP_ICONS = {
     'Results': ClipboardCheck, 'Exams': FileSpreadsheet, 'Teaching': Video,
     'Learning': Video, 'Attendance': ClipboardCheck, 'Continuous Assessment': ClipboardCheck,
     'Exam Scoresheet': FileSpreadsheet, 'Programme': BookOpen, 'Academics': GraduationCap,
-    'My Results': FileSpreadsheet, 'Laboratory': FlaskConical,
+    'My Results': FileSpreadsheet, 'Laboratory': FlaskConical, 'COMMUNICATION': Video,
 }
