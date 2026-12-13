@@ -30,6 +30,24 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
             @Param("programmeIds") List<Long> programmeIds
     );
 
+    @Query("""
+        SELECT COUNT(st) > 0
+        FROM Student st, Course c
+        JOIN c.programmes p
+        WHERE st.id = :studentId
+          AND c.id = :courseId
+          AND st.department.id = c.department.id
+          AND st.level.id = c.level.id
+          AND st.academicSession.id = :sessionId
+          AND p.id = st.programme.id
+          AND UPPER(st.status) = 'ACTIVE'
+    """)
+    boolean existsActiveStudentInCourseCohort(
+            @Param("studentId") Long studentId,
+            @Param("courseId") Long courseId,
+            @Param("sessionId") Long sessionId
+    );
+
     Optional<Student> findByMatricNumber(String matricNumber);
 
     Optional<Student> findByUserUsername(String username);
