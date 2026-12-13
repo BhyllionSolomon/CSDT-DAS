@@ -150,7 +150,7 @@ public class OnlineClassService {
         boolean teacher = accessService.canTeach(user, courseId, sessionId, oc.getSemester());
 
         if (!teacher) {
-            if (!accessService.isRegistered(user, courseId, sessionId, oc.getSemester())) {
+            if (!accessService.canAccessCourseAsStudent(user, courseId, sessionId, oc.getSemester())) {
                 throw new IllegalArgumentException("You are not registered for this course.");
             }
             if (!"LIVE".equals(oc.getStatus())) {
