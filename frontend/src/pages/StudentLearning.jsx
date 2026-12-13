@@ -111,7 +111,7 @@ function StudentLearning() {
         <div>
             <h2 className="text-2xl font-bold mb-2">Class Materials &amp; Online Classes</h2>
             <p className="theme-text-muted text-sm mb-6">
-                Notes, slides, live classes and laboratory manuals for the courses you have registered this session.
+                Notes, slides, live classes and laboratory manuals available to your active programme and level cohort.
             </p>
 
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
@@ -131,8 +131,7 @@ function StudentLearning() {
                 <div className="space-y-6">
                     {classes.length === 0 && (
                         <div className="card p-6 theme-text-muted text-sm">
-                            No online classes yet. If your lecturers are teaching online, they will appear here
-                            once you have registered the course.
+                            No online classes yet. Classes for your active programme and level cohort will appear here when your lecturers schedule them.
                         </div>
                     )}
                     {liveNow.length > 0 && (
@@ -239,7 +238,7 @@ function StudentLearning() {
             {tab === 'materials' && (
                 Object.keys(byCourse).length === 0 ? (
                     <div className="card p-6 theme-text-muted text-sm">
-                        No materials yet. Your lecturers' notes will appear here for each course you have registered.
+                        No materials yet. Your lecturers' notes will appear here when they upload materials for your programme and level cohort.
                     </div>
                 ) : (
                     <div className="space-y-6">
