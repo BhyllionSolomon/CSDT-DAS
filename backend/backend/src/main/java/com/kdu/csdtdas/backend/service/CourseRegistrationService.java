@@ -77,7 +77,7 @@ public class CourseRegistrationService {
         }
 
         boolean alreadyRegistered = courseRegistrationRepository
-                .existsByStudentIdAndCourseIdAndAcademicSessionIdAndSemester(
+                .existsActiveRegistration(
                         studentId, courseId, academicSessionId, semester
                 );
 
@@ -211,7 +211,7 @@ public class CourseRegistrationService {
                     .orElseThrow(() -> new IllegalArgumentException("Course not found: " + courseId));
 
             boolean already = courseRegistrationRepository
-                    .existsByStudentIdAndCourseIdAndAcademicSessionIdAndSemester(
+                    .existsActiveRegistration(
                             studentId, course.getId(), academicSessionId, cleanSemester
                     );
             if (already) { skipped++; continue; }
@@ -258,7 +258,7 @@ public class CourseRegistrationService {
         for (Student student : candidates) {
 
             boolean alreadyRegistered = courseRegistrationRepository
-                    .existsByStudentIdAndCourseIdAndAcademicSessionIdAndSemester(
+                    .existsActiveRegistration(
                             student.getId(), courseId, academicSessionId, cleanSemester
                     );
 

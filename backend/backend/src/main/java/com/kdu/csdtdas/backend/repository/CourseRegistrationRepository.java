@@ -55,11 +55,20 @@ public interface CourseRegistrationRepository extends JpaRepository<CourseRegist
             @Param("semester") String semester
     );
 
-    boolean existsByStudentIdAndCourseIdAndAcademicSessionIdAndSemester(
-            Long studentId,
-            Long courseId,
-            Long academicSessionId,
-            String semester
+    @Query("""
+        SELECT CASE WHEN COUNT(cr) > 0 THEN true ELSE false END
+        FROM CourseRegistration cr
+        WHERE cr.student.id = :studentId
+          AND cr.course.id = :courseId
+          AND cr.academicSession.id = :academicSessionId
+          AND UPPER(cr.semester) = UPPER(:semester)
+          AND cr.status = 'REGISTERED'
+    """)
+    boolean existsActiveRegistration(
+            @Param("studentId") Long studentId,
+            @Param("courseId") Long courseId,
+            @Param("academicSessionId") Long academicSessionId,
+            @Param("semester") String semester
     );
 
     @Query("""
