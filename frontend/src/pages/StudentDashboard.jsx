@@ -21,6 +21,7 @@ function StudentDashboard() {
         { label: 'Application Activation', to: '/student-activation', desc: 'Manage full CSDT-DAS and separate FYP access' },
         { label: 'Register Courses', to: '/register-courses', desc: 'Carry-overs first, then this semester' },
         { label: 'My Results', to: `/students/${user.studentId}/results`, desc: 'Scores, CGPA, academic history' },
+        { label: 'Class Materials & Online Classes', to: '/student-learning', desc: 'View lecturer notes, slides and live classes' },
     ]
 
     return (
