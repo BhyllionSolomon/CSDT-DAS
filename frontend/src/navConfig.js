@@ -122,6 +122,7 @@ export const lecturerGroups = [
         ] },
     { label: 'Students', items: [
             { to: '/lecturer-students', label: 'My Courses & Students' },
+            { to: '/registration-status', label: 'Student Registration & Full Activation' },
         ] },
     { label: 'Attendance', items: [
             { to: '/attendance', label: 'Take Attendance' },
