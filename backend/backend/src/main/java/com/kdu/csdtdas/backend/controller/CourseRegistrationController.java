@@ -287,7 +287,6 @@ public class CourseRegistrationController {
                     .anyMatch(a -> a.getCourse().getLevel().getId().equals(levelId)
                             && a.getCourse().getProgrammes().stream().anyMatch(p -> p.getId().equals(programmeId)));
             if (teachesGroup) return;
-            throw new AccessDeniedException("You can view registration status only for a programme and level where you have an allocated course in the selected session.");
         }
         if (!user.getRoles().contains("LEVEL_ADVISER")) {
             throw new AccessDeniedException("Only the HOD, Admin, assigned Level Adviser or allocated lecturer may view this registration status.");
