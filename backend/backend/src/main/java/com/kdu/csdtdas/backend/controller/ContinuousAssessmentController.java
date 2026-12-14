@@ -60,6 +60,12 @@ public class ContinuousAssessmentController {
         return service.aggregate(name(a), body);
     }
 
+    @PostMapping("/ca/reopen")
+    public ResponseEntity<Void> reopen(@RequestBody CaDTOs.AggregateRequest body, Authentication a) {
+        service.reopen(name(a), body);
+        return ResponseEntity.noContent().build();
+    }
+
 
     @PostMapping(value = "/ca/items/{id}/brief", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<String> uploadBrief(@PathVariable Long id, @RequestParam("file") MultipartFile file, Authentication a) {

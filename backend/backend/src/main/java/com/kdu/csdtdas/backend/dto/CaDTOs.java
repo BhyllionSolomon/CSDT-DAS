@@ -12,7 +12,8 @@ public final class CaDTOs {
                           String instructions, LocalDateTime dueAt, int submissionCount, String assignmentFileName) {}
     public record StudentRow(Long studentId, String matricNumber, String fullName, Map<Long, Double> scores,
                              Map<Long, LocalDateTime> recordedAt, double total, double rawTotal) {}
-    public record Sheet(double cap, double allocated, List<ItemRow> items, List<StudentRow> students) {}
+    public record Sheet(double cap, double allocated, List<ItemRow> items, List<StudentRow> students,
+                        boolean finalised, LocalDateTime finalisedAt) {}
     public record ItemRequest(Long courseId, Long sessionId, String semester, String category, String title,
                               BigDecimal maxMark, String instructions, LocalDateTime dueAt) {}
     public record ItemUpdate(String title, BigDecimal maxMark, Boolean released, String instructions, LocalDateTime dueAt) {}

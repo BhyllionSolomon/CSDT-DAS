@@ -10,4 +10,6 @@ public interface CaFinalScoreRepository extends JpaRepository<CaFinalScore, Long
             Long studentId, Long courseId, Long sessionId, String semester);
     List<CaFinalScore> findByCourseIdAndAcademicSessionIdAndSemester(
             Long courseId, Long sessionId, String semester);
+    boolean existsByCourseIdAndAcademicSessionIdAndSemester(Long courseId, Long sessionId, String semester);
+    void deleteByCourseIdAndAcademicSessionIdAndSemester(Long courseId, Long sessionId, String semester);
 }

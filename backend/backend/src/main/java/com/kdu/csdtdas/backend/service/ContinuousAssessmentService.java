@@ -150,13 +150,19 @@ public class ContinuousAssessmentService {
                     recordedAt, normalized.doubleValue(), raw.doubleValue()));
         }
 
-        return new CaDTOs.Sheet(CAP.doubleValue(), allocated(courseId, sessionId, sem, null).doubleValue(), itemRows, rows);
+        List<CaFinalScore> finalRecords = finalScoreRepository.findByCourseIdAndAcademicSessionIdAndSemester(courseId, sessionId, sem);
+        boolean finalised = !finalRecords.isEmpty();
+        LocalDateTime finalisedAt = finalRecords.stream().map(CaFinalScore::getAggregatedAt).filter(java.util.Objects::nonNull)
+                .max(LocalDateTime::compareTo).orElse(null);
+        return new CaDTOs.Sheet(CAP.doubleValue(), allocated(courseId, sessionId, sem, null).doubleValue(),
+                itemRows, rows, finalised, finalisedAt);
     }
 
     public CaDTOs.ItemRow createItem(String username, CaDTOs.ItemRequest req) {
         User user = staff(username);
         String sem = clean(req.semester());
         authorize(user, req.courseId(), req.sessionId(), sem);
+        ensureOpen(req.courseId(), req.sessionId(), sem);
 
         String category = req.category() == null ? "" : req.category().trim().toUpperCase();
         if (!CATEGORIES.contains(category)) throw bad("Choose Practical, Assignment, Class presentation or Test.");
@@ -226,6 +232,7 @@ public class ContinuousAssessmentService {
     public CaDTOs.ItemRow updateItem(String username, Long id, CaDTOs.ItemUpdate req) {
         CaItem item = item(id);
         authorize(staff(username), item.getCourse().getId(), item.getAcademicSession().getId(), item.getSemester());
+        ensureOpen(item.getCourse().getId(), item.getAcademicSession().getId(), item.getSemester());
 
         if (req.title() != null) item.setTitle(title(req.title()));
         if (req.instructions() != null) item.setInstructions(cleanInstructions(req.instructions()));
@@ -251,6 +258,7 @@ public class ContinuousAssessmentService {
     public void deleteItem(String username, Long id) {
         CaItem item = item(id);
         authorize(staff(username), item.getCourse().getId(), item.getAcademicSession().getId(), item.getSemester());
+        ensureOpen(item.getCourse().getId(), item.getAcademicSession().getId(), item.getSemester());
         scoreRepository.deleteByItemId(id);
         submissionRepository.deleteByItemId(id);
         itemRepository.delete(item);
@@ -262,6 +270,7 @@ public class ContinuousAssessmentService {
         CaItem item = item(itemId);
         Long courseId = item.getCourse().getId();
         authorize(user, courseId, item.getAcademicSession().getId(), item.getSemester());
+        ensureOpen(courseId, item.getAcademicSession().getId(), item.getSemester());
 
         if (entries == null || entries.isEmpty()) return;
 
@@ -309,6 +318,7 @@ public class ContinuousAssessmentService {
         User lecturer = staff(username);
         String sem = clean(request.semester());
         authorize(lecturer, request.courseId(), request.sessionId(), sem);
+        ensureOpen(request.courseId(), request.sessionId(), sem);
         BigDecimal rawAvailable = allocated(request.courseId(), request.sessionId(), sem, null);
         if (rawAvailable.signum() <= 0) throw bad("Create at least one CA activity before aggregation.");
         Course course = courseRepository.findById(request.courseId()).orElseThrow(() -> bad("Course not found."));
@@ -333,6 +343,19 @@ public class ContinuousAssessmentService {
                     student.getFullName(), raw.doubleValue(), finalMark.doubleValue()));
         }
         return rows;
+    }
+
+    /** Reopens a finalised CA for authorised corrections without deleting assessment marks. */
+    public void reopen(String username, CaDTOs.AggregateRequest request) {
+        User lecturer = staff(username);
+        String sem = clean(request.semester());
+        authorize(lecturer, request.courseId(), request.sessionId(), sem);
+        if (!finalScoreRepository.existsByCourseIdAndAcademicSessionIdAndSemester(
+                request.courseId(), request.sessionId(), sem)) {
+            throw bad("This CA has not been finalised.");
+        }
+        finalScoreRepository.deleteByCourseIdAndAcademicSessionIdAndSemester(
+                request.courseId(), request.sessionId(), sem);
     }
 
     // --------------------------------------------------------- student uploads / lecturer marking
@@ -400,6 +423,7 @@ public class ContinuousAssessmentService {
         User lecturer = staff(username);
         CaItem item = sub.getItem();
         authorize(lecturer, item.getCourse().getId(), item.getAcademicSession().getId(), item.getSemester());
+        ensureOpen(item.getCourse().getId(), item.getAcademicSession().getId(), item.getSemester());
         if (request == null || request.score() == null || request.score().signum() < 0
                 || request.score().compareTo(item.getMaxMark()) > 0)
             throw bad("Enter a score between zero and " + item.getMaxMark() + ".");
@@ -531,6 +555,12 @@ public class ContinuousAssessmentService {
         }
         courses.sort(Comparator.comparing(CaDTOs.MyCourse::code));
         return new CaDTOs.Mine(CAP.doubleValue(), courses);
+    }
+
+    private void ensureOpen(Long courseId, Long sessionId, String semester) {
+        if (finalScoreRepository.existsByCourseIdAndAcademicSessionIdAndSemester(courseId, sessionId, semester)) {
+            throw bad("This CA has been finalised. Reopen it before making further changes.");
+        }
     }
 
     // ---------------------------------------------------------------- helpers
