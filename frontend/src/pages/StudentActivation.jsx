@@ -72,14 +72,14 @@ export default function StudentActivation() {
                         {fullActive ? 'Activated' : 'Not activated'}
                     </span>
                 </div>
-                <p className="text-sm theme-text-muted">Your Level Adviser issues this code after checking your school-fees payment slip. It unlocks the general department application. It does not unlock FYP.</p>
+                <p className="text-sm theme-text-muted">Your Level Adviser or an authorised lecturer teaching your programme and level issues this code after checking your school-fees payment slip. It unlocks the general department application. It does not unlock FYP.</p>
                 {fullActive ? (
                     <p className="text-sm text-green-700">Your full application access is active.</p>
                 ) : (
                     <form onSubmit={activateFull} className="space-y-3">
-                        <label className="block text-sm font-medium" htmlFor="full-activation-code">Level Adviser full-application code</label>
+                        <label className="block text-sm font-medium" htmlFor="full-activation-code">Full-application activation code</label>
                         <input id="full-activation-code" value={fullCode} onChange={(e) => setFullCode(e.target.value)} required autoComplete="off"
-                            placeholder="Enter the code issued by your Level Adviser" className="w-full border theme-border rounded-lg px-3 py-2 text-sm" />
+                            placeholder="Enter the code issued by your Level Adviser or lecturer" className="w-full border theme-border rounded-lg px-3 py-2 text-sm" />
                         <button disabled={busy} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">
                             {busy ? 'Checking…' : 'Activate Full Application'}
                         </button>
