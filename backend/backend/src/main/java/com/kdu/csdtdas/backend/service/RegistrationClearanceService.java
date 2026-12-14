@@ -9,6 +9,7 @@ import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.AcademicSessionRepository;
 import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
+import com.kdu.csdtdas.backend.repository.CourseAllocationRepository;
 import com.kdu.csdtdas.backend.repository.AppSettingRepository;
 import com.kdu.csdtdas.backend.repository.CourseRegistrationRepository;
 import com.kdu.csdtdas.backend.repository.RegistrationClearanceRepository;
@@ -49,6 +50,7 @@ public class RegistrationClearanceService {
     private final AcademicSessionRepository sessionRepository;
     private final CourseRegistrationRepository registrationRepository;
     private final AdviserAssignmentRepository adviserAssignmentRepository;
+    private final CourseAllocationRepository courseAllocationRepository;
 
     public RegistrationClearanceService(
             RegistrationClearanceRepository repository,
@@ -57,7 +59,8 @@ public class RegistrationClearanceService {
             UserRepository userRepository,
             AcademicSessionRepository sessionRepository,
             CourseRegistrationRepository registrationRepository,
-            AdviserAssignmentRepository adviserAssignmentRepository
+            AdviserAssignmentRepository adviserAssignmentRepository,
+            CourseAllocationRepository courseAllocationRepository
     ) {
         this.repository = repository;
         this.settingRepository = settingRepository;
@@ -66,7 +69,7 @@ public class RegistrationClearanceService {
         this.sessionRepository = sessionRepository;
         this.registrationRepository = registrationRepository;
         this.adviserAssignmentRepository = adviserAssignmentRepository;
-        this.adviserAssignmentRepository = adviserAssignmentRepository;
+        this.courseAllocationRepository = courseAllocationRepository;
     }
 
     // ------------------------------------------------------------ student side
@@ -112,6 +115,32 @@ public class RegistrationClearanceService {
         return one(clearance);
     }
 
+    /** Lecturer may issue the full-application code only within a programme and level where they teach an allocated course. */
+    public ClearanceDTOs.Entry issueByLecturer(Long studentId, String actor) {
+        User lecturer = userRepository.findByUsername(actor).orElseThrow(() -> new IllegalArgumentException("Lecturer account not found."));
+        if (lecturer.getRoles().stream().noneMatch(Set.of("LECTURER", "ADJUNCT")::contains)) throw new SecurityException("Only a lecturer can issue this activation code.");
+        Student student = studentRepository.findByIdWithDetails(studentId).orElseThrow(() -> new IllegalArgumentException("Student not found."));
+        if (student.getProgramme() == null || student.getLevel() == null) throw new IllegalArgumentException("The student must have a programme and level on the official roster.");
+        AcademicSession session = requireSession();
+        boolean assigned = courseAllocationRepository.findByLecturerId(lecturer.getId()).stream()
+                .filter(a -> a.getAcademicSession().getId().equals(session.getId()))
+                .anyMatch(a -> a.getCourse().getLevel().getId().equals(student.getLevel().getId())
+                        && a.getCourse().getProgrammes().stream().anyMatch(p -> p.getId().equals(student.getProgramme().getId())));
+        if (!assigned) throw new SecurityException("You can issue full-application codes only to students in a programme and level where you teach an allocated course.");
+        RegistrationClearance clearance = repository.findByStudentIdAndAcademicSessionId(studentId, session.getId())
+                .orElseGet(() -> blank(student, session, "PAYMENT SLIP VERIFIED", "LECTURER-SLIP-" + studentId, "LECTURER"));
+        if ("APPROVED".equals(clearance.getStatus()) && Set.of("LEVEL_ADVISER", "LECTURER").contains(clearance.getSource()))
+            throw new IllegalArgumentException("This student already has full CSDT-DAS access activated for " + session.getName() + ".");
+        clearance.setInvoiceCode("PAYMENT SLIP VERIFIED");
+        clearance.setInvoiceKey("LECTURER-SLIP-" + studentId);
+        clearance.setRegistrationCode(newRegistrationCode(session));
+        clearance.setSource("LECTURER");
+        clearance.setStatus("PENDING");
+        clearance.setNote("Payment slip checked by the student's assigned course lecturer. This code activates full CSDT-DAS access.");
+        decide(clearance, actor);
+        repository.save(clearance);
+        return one(clearance);
+    }
     public ClearanceDTOs.Status activateWithRegistrationCode(String username, String suppliedCode) {
         Student student = studentOf(username);
         if (student.getLevel() == null || !Integer.valueOf(400).equals(student.getLevel().getLevelNumber())) {
