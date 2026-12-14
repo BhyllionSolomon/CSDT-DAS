@@ -4,6 +4,7 @@ import com.kdu.csdtdas.backend.dto.StudentRequest;
 import com.kdu.csdtdas.backend.dto.StudentResponse;
 import com.kdu.csdtdas.backend.dto.StudentSessionRecord;
 import com.kdu.csdtdas.backend.entity.AcademicSession;
+import com.kdu.csdtdas.backend.entity.CourseAllocation;
 import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
@@ -111,8 +112,11 @@ public class StudentController {
         if (!canViewStudentDirectory(actor, coordinator)) {
             throw new AccessDeniedException("You do not have permission to view the student directory.");
         }
+        List<CourseAllocation> lecturerAllocations =
+                actor.getRoles().contains("LECTURER") || actor.getRoles().contains("ADJUNCT")
+                        ? courseAllocationRepository.findByLecturerId(actor.getId()) : List.of();
         List<Student> visible = studentService.getAllStudents().stream()
-                .filter(student -> canViewStudent(actor, student, coordinator))
+                .filter(student -> canViewStudent(actor, student, coordinator, lecturerAllocations))
                 .toList();
         List<StudentResponse> students = visible.stream()
                 .map(studentMapper::toResponse)
@@ -239,13 +243,21 @@ public class StudentController {
     }
 
     private boolean canViewStudent(User user, Student student, boolean coordinator) {
+        return canViewStudent(user, student, coordinator, null);
+    }
+
+    private boolean canViewStudent(
+            User user, Student student, boolean coordinator, List<CourseAllocation> lecturerAllocations
+    ) {
         var roles = user.getRoles();
         if (roles.contains("HOD") || roles.contains("ADMIN") || coordinator) return true;
         if (roles.contains("STUDENT")) {
             return user.getStudent() != null && user.getStudent().getId().equals(student.getId());
         }
         if (roles.contains("LECTURER") || roles.contains("ADJUNCT")) {
-            boolean teachesGroup = courseAllocationRepository.findByLecturerId(user.getId()).stream()
+            List<CourseAllocation> allocations = lecturerAllocations != null
+                    ? lecturerAllocations : courseAllocationRepository.findByLecturerId(user.getId());
+            boolean teachesGroup = allocations.stream()
                     .anyMatch(a -> student.getProgramme() != null && student.getLevel() != null
                             && a.getCourse().getLevel().getId().equals(student.getLevel().getId())
                             && a.getCourse().getProgrammes().stream()
