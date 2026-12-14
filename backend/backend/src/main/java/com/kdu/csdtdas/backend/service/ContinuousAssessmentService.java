@@ -118,9 +118,11 @@ public class ContinuousAssessmentService {
         List<CaItem> items = itemRepository.findByCourseIdAndAcademicSessionIdAndSemesterOrderByIdAsc(courseId, sessionId, sem);
 
         Map<Long, Map<Long, BigDecimal>> byStudent = new HashMap<>();
+        Map<Long, Map<Long, LocalDateTime>> recordedAtByStudent = new HashMap<>();
         Map<Long, Integer> marked = new HashMap<>();
         for (CaScore s : scoreRepository.findForCourse(courseId, sessionId, sem)) {
             byStudent.computeIfAbsent(s.getStudent().getId(), k -> new HashMap<>()).put(s.getItem().getId(), s.getScore());
+            recordedAtByStudent.computeIfAbsent(s.getStudent().getId(), k -> new HashMap<>()).put(s.getItem().getId(), s.getRecordedAt());
             marked.merge(s.getItem().getId(), 1, Integer::sum);
         }
 
@@ -143,8 +145,9 @@ public class ContinuousAssessmentService {
             BigDecimal allocatedMarks = allocated(courseId, sessionId, sem, null);
             BigDecimal normalized = allocatedMarks.signum() == 0 ? BigDecimal.ZERO
                     : raw.multiply(CAP).divide(allocatedMarks, 2, RoundingMode.HALF_UP);
+            Map<Long, LocalDateTime> recordedAt = recordedAtByStudent.getOrDefault(s.getId(), Map.of());
             rows.add(new CaDTOs.StudentRow(s.getId(), s.getMatricNumber(), s.getFullName(), scores,
-                    normalized.doubleValue(), raw.doubleValue()));
+                    recordedAt, normalized.doubleValue(), raw.doubleValue()));
         }
 
         return new CaDTOs.Sheet(CAP.doubleValue(), allocated(courseId, sessionId, sem, null).doubleValue(), itemRows, rows);
