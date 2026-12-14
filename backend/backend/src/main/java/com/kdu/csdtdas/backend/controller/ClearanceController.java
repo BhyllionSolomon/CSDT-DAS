@@ -70,13 +70,6 @@ public class ClearanceController {
         return service.assistedClear(body.studentId(), body.invoiceCode(), name(authentication));
     }
 
-    @PostMapping("/lecturer/activate/{studentId}")
-    public ClearanceDTOs.Entry lecturerActivate(
-            @PathVariable Long studentId, Authentication authentication
-    ) {
-        return service.lecturerActivate(studentId, name(authentication));
-    }
-
     @PostMapping("/approve-registered")
     public ClearanceDTOs.Count approveRegistered(Authentication authentication) {
         return service.approveRegistered(name(authentication));
