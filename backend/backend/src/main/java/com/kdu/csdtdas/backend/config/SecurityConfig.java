@@ -79,7 +79,6 @@ public class SecurityConfig {
 
                         // Registration clearance: students submit, the H.O.D decides.
                         .requestMatchers("/api/clearance/mine", "/api/clearance/submit").hasRole("STUDENT")
-                        .requestMatchers("/api/clearance/lecturer/**").hasAnyRole("LECTURER", "ADJUNCT")
                         .requestMatchers("/api/clearance/**").hasAnyRole("HOD", "ADMIN")
 
                         // H.O.D only
