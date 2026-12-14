@@ -46,6 +46,23 @@ public class ActivationCodeController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
     }
 
+    @GetMapping("/course/status")
+    public StudentSignupService.Status courseStatus(
+            @RequestParam Long courseId, @RequestParam Long sessionId, @RequestParam String semester,
+            Authentication a) {
+        return service.statusForCourse(name(a), courseId, sessionId, semester);
+    }
+
+    @PostMapping("/course/issue")
+    public ResponseEntity<StudentSignupService.IssueResult> issueForCourse(
+            @RequestBody CourseIssueRequest body, Authentication a, HttpServletRequest request) {
+        StudentSignupService.IssueResult result = service.issueForCourse(name(a), ClientIp.of(request),
+                body.courseId(), body.sessionId(), body.semester(), Boolean.TRUE.equals(body.regenerate()));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
+    }
+
+    public record CourseIssueRequest(Long courseId, Long sessionId, String semester, Boolean regenerate) {}
+
     @GetMapping("/status")
     public StudentSignupService.Status status(@RequestParam Long programmeId, @RequestParam Long levelId, Authentication a) {
         return service.status(name(a), programmeId, levelId);
