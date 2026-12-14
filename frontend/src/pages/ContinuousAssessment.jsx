@@ -132,6 +132,10 @@ function ContinuousAssessment() {
         return !q || (s.fullName || '').toLowerCase().includes(q) || (s.matricNumber || '').toLowerCase().includes(q)
     })
     const activePresentationStudent = sheet?.students.find(s => String(s.studentId) === String(activePresentationStudentId))
+    const completedPresentations = (student) => presentationRounds.filter(round =>
+        round.items.length > 0 && round.items.every(item => student.scores[item.id] != null)
+    ).length
+    const assessmentStatus = (student, item) => student.scores[item.id] == null ? 'Not assessed' : 'Marked'
 
     function choosePresentationStudent(student) {
         setActivePresentationStudentId(String(student.studentId))
@@ -144,11 +148,17 @@ function ContinuousAssessment() {
 
     async function savePresentationStudent() {
         if (!activePresentationStudent || presentationItems.length === 0) return
+        const missingMetric = presentationItems.find(item =>
+            presentationMarks[item.id] === '' || presentationMarks[item.id] == null
+        )
+        if (missingMetric) {
+            setError(`Enter a mark for every metric before saving this presentation. Missing: ${missingMetric.title.replace(/^Class Presentation(?: #\\d+)? — /, '')}.`)
+            return
+        }
         setBusy(true); setError(null); setNotice(null)
         try {
             for (const item of presentationItems) {
                 const value = presentationMarks[item.id]
-                if (value === '' || value == null) continue
                 const score = Number(value)
                 if (!Number.isFinite(score) || score < 0 || score > Number(item.max)) throw new Error(`"${item.title.replace(/^Class Presentation(?: #\d+)? — /, '')}" must be between 0 and ${item.max}.`)
                 await saveCaScores(item.id, [{ studentId: activePresentationStudent.studentId, score }])
@@ -383,7 +393,7 @@ function ContinuousAssessment() {
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm text-left">
                             <thead style={{ backgroundColor: 'var(--surface-soft)' }}><tr>
-                                <th className="px-3 py-2">Student</th>
+                                <th className="px-3 py-2">Student</th><th className="px-3 py-2">Presentations completed</th>
                                 {sheet.items.map((i) => <th key={i.id} className="px-2 py-2 min-w-[135px] align-top">
                                     <b className="block">{i.title}</b><span className="block text-xs theme-text-muted">{caLabel(i.category)} · /{i.max}</span>
                                     {i.dueAt && <span className="block text-[11px] theme-text-muted">Due {dateText(i.dueAt)}</span>}{i.assignmentFileName && <span className="block text-[11px] theme-text-muted">Brief: {i.assignmentFileName}</span>}
@@ -397,8 +407,26 @@ function ContinuousAssessment() {
                             </tr></thead>
                             <tbody className="divide-y theme-border">
                                 {sheet.students.map((s) => <tr key={s.studentId}>
-                                    <td className="px-3 py-2"><b>{s.fullName}</b><span className="block text-xs theme-text-muted">{s.matricNumber}</span></td>
-                                    {sheet.items.map((i) => <td key={i.id} className="px-2 py-2"><input type="number" min="0" max={i.max} step="0.01" value={cell(i.id,s)} onChange={(e) => setCell(i.id,s.studentId,e.target.value)} className="w-20 border theme-border rounded px-2 py-1"/></td>)}
+                                    <td className="px-3 py-2">
+                                        <b>{s.fullName}</b><span className="block text-xs theme-text-muted">{s.matricNumber}</span>
+                                        <details className="mt-1 text-xs">
+                                            <summary className="cursor-pointer underline theme-text-muted">Assessment history</summary>
+                                            <div className="mt-2 space-y-1 min-w-[220px]">
+                                                {sheet.items.map(item => <div key={item.id} className="flex justify-between gap-3 border-b theme-border pb-1">
+                                                    <span>{item.title}</span>
+                                                    <span className="text-right whitespace-nowrap">
+                                                        <b>{s.scores[item.id] == null ? 'Not assessed' : `${s.scores[item.id]} / ${item.max}`}</b>
+                                                        <span className="block theme-text-muted">{s.recordedAt?.[item.id] ? dateText(s.recordedAt[item.id]) : 'No mark recorded'}</span>
+                                                    </span>
+                                                </div>)}
+                                            </div>
+                                        </details>
+                                    </td>
+                                    <td className="px-3 py-2 text-center font-semibold">{completedPresentations(s)}</td>
+                                    {sheet.items.map((i) => <td key={i.id} className="px-2 py-2">
+                                        <input type="number" min="0" max={i.max} step="0.01" placeholder="Not assessed" value={cell(i.id,s)} onChange={(e) => setCell(i.id,s.studentId,e.target.value)} className="w-24 border theme-border rounded px-2 py-1"/>
+                                        <span className="block text-[11px] theme-text-muted mt-1">{assessmentStatus(s,i)}{s.recordedAt?.[i.id] ? ` · ${dateText(s.recordedAt[i.id])}` : ''}</span>
+                                    </td>)}
                                     <td className="px-3 py-2">{rawTotal(s)}</td><td className="px-3 py-2 font-bold">{total(s)} / 30</td>
                                 </tr>)}
                             </tbody>
