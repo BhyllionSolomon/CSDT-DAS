@@ -349,7 +349,7 @@ function ContinuousAssessment() {
                                             {presentationItems.map((item, index) => (
                                                 <label key={item.id} className="text-sm">
                                                     {index + 1}. {item.title.replace(/^Class Presentation(?: #\d+)? — /, '')} <span className="theme-text-muted">(/{item.max})</span>
-                                                    <input type="number" min="0" max={item.max} step="0.01"
+                                                    <input type="number" min="0" max={item.max} step="0.01" disabled={sheet.finalised}
                                                         value={presentationMarks[item.id] ?? ''}
                                                         onChange={e => setPresentationMarks(prev => ({ ...prev, [item.id]: e.target.value }))}
                                                         className="block w-full border theme-border rounded-lg px-3 py-2 mt-1" />
@@ -392,7 +392,7 @@ function ContinuousAssessment() {
                             <textarea rows="3" maxLength="3000" value={form.instructions} onChange={(e) => setForm({ ...form, instructions: e.target.value })} placeholder="Describe the task, format, practical requirements and submission instructions." className="block w-full border theme-border rounded-lg px-3 py-2 mt-1" />
                         </label>
                         <label className="md:col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.publish} onChange={(e) => setForm({ ...form, publish: e.target.checked })} /> Post to students immediately</label>
-                        <div className="md:col-span-2"><button disabled={busy} className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-medium disabled:opacity-50">{busy ? 'Saving…' : form.publish ? 'Create and post assessment' : 'Save as draft'}</button></div>
+                        <div className="md:col-span-2"><button disabled={busy || sheet.finalised} className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-medium disabled:opacity-50">{busy ? 'Saving…' : form.publish ? 'Create and post assessment' : 'Save as draft'}</button></div>
                     </form>
                 </div>
 
