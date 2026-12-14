@@ -7,6 +7,7 @@ import com.kdu.csdtdas.backend.entity.AcademicSession;
 import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
+import com.kdu.csdtdas.backend.repository.CourseAllocationRepository;
 import com.kdu.csdtdas.backend.repository.StaffProfileRepository;
 import com.kdu.csdtdas.backend.service.UserService;
 import org.springframework.security.core.Authentication;
@@ -34,6 +35,7 @@ public class StudentController {
     private final AcademicSessionRepository academicSessionRepository;
     private final UserService userService;
     private final AdviserAssignmentRepository adviserAssignmentRepository;
+    private final CourseAllocationRepository courseAllocationRepository;
     private final StaffProfileRepository staffProfileRepository;
 
     public StudentController(
@@ -44,7 +46,8 @@ public class StudentController {
             AcademicSessionRepository academicSessionRepository,
             UserService userService,
             AdviserAssignmentRepository adviserAssignmentRepository,
-            StaffProfileRepository staffProfileRepository
+            StaffProfileRepository staffProfileRepository,
+            CourseAllocationRepository courseAllocationRepository
     ) {
         this.studentService = studentService;
         this.studentMapper = studentMapper;
@@ -54,6 +57,7 @@ public class StudentController {
         this.userService = userService;
         this.adviserAssignmentRepository = adviserAssignmentRepository;
         this.staffProfileRepository = staffProfileRepository;
+        this.courseAllocationRepository = courseAllocationRepository;
     }
 
     @PostMapping
@@ -226,7 +230,8 @@ public class StudentController {
     private boolean canViewStudentDirectory(User user, boolean coordinator) {
         var roles = user.getRoles();
         return roles.contains("HOD") || roles.contains("ADMIN")
-                || roles.contains("LEVEL_ADVISER") || coordinator;
+                || roles.contains("LEVEL_ADVISER") || roles.contains("LECTURER")
+                || roles.contains("ADJUNCT") || coordinator;
     }
 
     private boolean canViewStudent(User user, Student student) {
@@ -238,6 +243,14 @@ public class StudentController {
         if (roles.contains("HOD") || roles.contains("ADMIN") || coordinator) return true;
         if (roles.contains("STUDENT")) {
             return user.getStudent() != null && user.getStudent().getId().equals(student.getId());
+        }
+        if (roles.contains("LECTURER") || roles.contains("ADJUNCT")) {
+            boolean teachesGroup = courseAllocationRepository.findByLecturerId(user.getId()).stream()
+                    .anyMatch(a -> student.getProgramme() != null && student.getLevel() != null
+                            && a.getCourse().getLevel().getId().equals(student.getLevel().getId())
+                            && a.getCourse().getProgrammes().stream()
+                            .anyMatch(p -> p.getId().equals(student.getProgramme().getId())));
+            if (teachesGroup) return true;
         }
         if (roles.contains("LEVEL_ADVISER")) {
             var assignments = adviserAssignmentRepository.findActiveByUser(user.getId());
