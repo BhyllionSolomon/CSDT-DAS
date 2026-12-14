@@ -28,7 +28,7 @@ function RegistrationStatus() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
 
-    const [programmeId, setProgrammeId] = useState(isAdviser ? user.programmeId : '')
+    const [programmeId, setProgrammeId] = useState(isAdviser && !isLecturer ? user.programmeId : '')
     const [levelId, setLevelId] = useState('')
     const [academicSessionId, setAcademicSessionId] = useState('')
     const [semester, setSemester] = useState('FIRST')
@@ -90,7 +90,7 @@ function RegistrationStatus() {
             {issued && <div className="mb-4 card p-4 border border-green-300"><p className="font-semibold">Full CSDT-DAS activation code issued for {issued.name}</p><p className="font-mono text-2xl my-2">{issued.code}</p><p className="text-xs theme-text-muted">Give this code privately to the student. They enter it during account creation or on Application Activation. Confirm the student payment slip before issuing.</p></div>}
 
             <div className="card p-4 mb-6 flex gap-4 items-end flex-wrap">
-                {!isAdviser && (
+                {(!isAdviser || isLecturer) && (
                     <div>
                         <label className="block text-sm font-medium mb-1">Programme</label>
                         <select value={programmeId} onChange={(e) => setProgrammeId(e.target.value)}
