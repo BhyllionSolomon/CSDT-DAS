@@ -63,16 +63,6 @@ public class ActivationCodeController {
 
     public record CourseIssueRequest(Long courseId, Long sessionId, String semester, Boolean regenerate) {}
 
-    @PostMapping("/course/student/issue")
-    public ResponseEntity<StudentSignupService.IssuedCode> issueForCourseStudent(
-            @RequestBody CourseStudentIssueRequest body, Authentication a, HttpServletRequest request) {
-        StudentSignupService.IssuedCode result = service.issueForCourseStudent(name(a), ClientIp.of(request),
-                body.courseId(), body.sessionId(), body.semester(), body.studentId());
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
-    }
-
-    public record CourseStudentIssueRequest(Long courseId, Long sessionId, String semester, Long studentId) {}
-
     @GetMapping("/status")
     public StudentSignupService.Status status(@RequestParam Long programmeId, @RequestParam Long levelId, Authentication a) {
         return service.status(name(a), programmeId, levelId);
