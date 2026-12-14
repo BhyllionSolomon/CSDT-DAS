@@ -8,7 +8,6 @@ import com.kdu.csdtdas.backend.entity.RegistrationClearance;
 import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.AcademicSessionRepository;
-import com.kdu.csdtdas.backend.repository.CourseAllocationRepository;
 import com.kdu.csdtdas.backend.repository.AppSettingRepository;
 import com.kdu.csdtdas.backend.repository.CourseRegistrationRepository;
 import com.kdu.csdtdas.backend.repository.RegistrationClearanceRepository;
@@ -48,7 +47,6 @@ public class RegistrationClearanceService {
     private final UserRepository userRepository;
     private final AcademicSessionRepository sessionRepository;
     private final CourseRegistrationRepository registrationRepository;
-    private final CourseAllocationRepository allocationRepository;
 
     public RegistrationClearanceService(
             RegistrationClearanceRepository repository,
@@ -56,8 +54,7 @@ public class RegistrationClearanceService {
             StudentRepository studentRepository,
             UserRepository userRepository,
             AcademicSessionRepository sessionRepository,
-            CourseRegistrationRepository registrationRepository,
-            CourseAllocationRepository allocationRepository
+            CourseRegistrationRepository registrationRepository
     ) {
         this.repository = repository;
         this.settingRepository = settingRepository;
@@ -65,7 +62,6 @@ public class RegistrationClearanceService {
         this.userRepository = userRepository;
         this.sessionRepository = sessionRepository;
         this.registrationRepository = registrationRepository;
-        this.allocationRepository = allocationRepository;
     }
 
     // ------------------------------------------------------------ student side
@@ -209,49 +205,6 @@ public class RegistrationClearanceService {
         repository.save(c);
 
         return one(c);
-    }
-
-    /** Lecturer-issued full activation, limited to students registered for a course allocated to that lecturer. */
-    public ClearanceDTOs.Entry lecturerActivate(Long studentId, String actor) {
-        User lecturer = userRepository.findByUsername(actor)
-                .orElseThrow(() -> new IllegalArgumentException("Lecturer account not found."));
-        if (!"LECTURER".equalsIgnoreCase(lecturer.getRole())
-                && !"ADJUNCT".equalsIgnoreCase(lecturer.getRole())) {
-            throw new IllegalArgumentException("Only lecturers can use lecturer-issued activation.");
-        }
-
-        Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new IllegalArgumentException("Student not found."));
-        AcademicSession session = requireSession();
-
-        List<CourseRegistration> registrations =
-                registrationRepository.findByStudentIdAndAcademicSessionId(studentId, session.getId());
-        boolean assignedStudent = registrations.stream()
-                .filter(r -> "REGISTERED".equalsIgnoreCase(r.getStatus()))
-                .anyMatch(r -> allocationRepository.findForCourse(
-                                r.getCourse().getId(), session.getId(), r.getSemester())
-                        .stream().anyMatch(a -> a.getLecturer() != null
-                                && a.getLecturer().getId().equals(lecturer.getId())));
-
-        if (!assignedStudent) {
-            throw new IllegalArgumentException(
-                    "You can activate only students registered for a course assigned to you in the current session.");
-        }
-
-        String invoiceCode = "LECTURER-CLEARED";
-        String invoiceKey = "LECTURER-" + studentId;
-        RegistrationClearance clearance = repository
-                .findByStudentIdAndAcademicSessionId(studentId, session.getId())
-                .orElseGet(() -> blank(student, session, invoiceCode, invoiceKey, "LECTURER"));
-
-        clearance.setInvoiceCode(invoiceCode);
-        clearance.setInvoiceKey(invoiceKey);
-        clearance.setSource("LECTURER");
-        clearance.setStatus("APPROVED");
-        clearance.setNote("Full access activated by the student's assigned lecturer. Payment evidence checked by lecturer.");
-        decide(clearance, actor);
-        repository.save(clearance);
-        return one(clearance);
     }
 
     /** Approves everything waiting, and clears every student who already registered courses this session. */
