@@ -135,7 +135,15 @@ function ContinuousAssessment() {
     const completedPresentations = (student) => presentationRounds.filter(round =>
         round.items.length > 0 && round.items.every(item => student.scores[item.id] != null)
     ).length
-    const assessmentStatus = (student, item) => student.scores[item.id] == null ? 'Not assessed' : 'Marked'
+    const assessmentStatus = (student, item) => {
+        if (item.category === 'ASSIGNMENT') {
+            const status = student.submissionStatus?.[item.id]
+            if (status === 'SUBMITTED') return 'Submitted, awaiting mark'
+            if (status === 'GRADED' || student.scores[item.id] != null) return 'Marked'
+            return 'Not submitted'
+        }
+        return student.scores[item.id] == null ? 'Not assessed' : 'Marked'
+    }
 
     function choosePresentationStudent(student) {
         setActivePresentationStudentId(String(student.studentId))
@@ -427,7 +435,8 @@ function ContinuousAssessment() {
                                                     <span>{item.title}</span>
                                                     <span className="text-right whitespace-nowrap">
                                                         <b>{s.scores[item.id] == null ? 'Not assessed' : `${s.scores[item.id]} / ${item.max}`}</b>
-                                                        <span className="block theme-text-muted">{s.recordedAt?.[item.id] ? dateText(s.recordedAt[item.id]) : 'No mark recorded'}</span>
+                                                        <span className="block theme-text-muted">{s.submittedAt?.[item.id] ? `Submitted ${dateText(s.submittedAt[item.id])}` : s.recordedAt?.[item.id] ? dateText(s.recordedAt[item.id]) : 'No mark recorded'}</span>
+                                                        {item.category === 'ASSIGNMENT' && <span className="block theme-text-muted">{assessmentStatus(s,item)}</span>}
                                                     </span>
                                                 </div>)}
                                             </div>
@@ -436,7 +445,7 @@ function ContinuousAssessment() {
                                     <td className="px-3 py-2 text-center font-semibold">{completedPresentations(s)}</td>
                                     {sheet.items.map((i) => <td key={i.id} className="px-2 py-2">
                                         <input type="number" min="0" max={i.max} step="0.01" placeholder="Not assessed" value={cell(i.id,s)} disabled={sheet.finalised} onChange={(e) => setCell(i.id,s.studentId,e.target.value)} className="w-24 border theme-border rounded px-2 py-1"/>
-                                        <span className="block text-[11px] theme-text-muted mt-1">{assessmentStatus(s,i)}{s.recordedAt?.[i.id] ? ` · ${dateText(s.recordedAt[i.id])}` : ''}</span>
+                                        <span className="block text-[11px] theme-text-muted mt-1">{assessmentStatus(s,i)}{s.recordedAt?.[i.id] ? ` · Marked ${dateText(s.recordedAt[i.id])}` : ''}{s.submittedAt?.[i.id] ? ` · Submitted ${dateText(s.submittedAt[i.id])}` : ''}</span>
                                     </td>)}
                                     <td className="px-3 py-2">{rawTotal(s)}</td><td className="px-3 py-2 font-bold">{total(s)} / 30</td>
                                 </tr>)}
