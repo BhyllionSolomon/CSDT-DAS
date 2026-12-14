@@ -30,6 +30,9 @@ function LecturerStudents() {
     const [query, setQuery] = useState('')
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
+    const [activating, setActivating] = useState({})
+    const [activationCodes, setActivationCodes] = useState({})
+    const [activationError, setActivationError] = useState(null)
 
     useEffect(() => {
         let active = true
