@@ -3,10 +3,12 @@ package com.kdu.csdtdas.backend.service;
 import com.kdu.csdtdas.backend.dto.LoginResponse;
 import com.kdu.csdtdas.backend.entity.AdviserAssignment;
 import com.kdu.csdtdas.backend.entity.PendingSignup;
+import com.kdu.csdtdas.backend.entity.CourseAllocation;
 import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.entity.StudentActivationCode;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.AdviserAssignmentRepository;
+import com.kdu.csdtdas.backend.repository.CourseAllocationRepository;
 import com.kdu.csdtdas.backend.repository.LevelRepository;
 import com.kdu.csdtdas.backend.repository.PendingSignupRepository;
 import com.kdu.csdtdas.backend.repository.ProjectSupervisionRepository;
@@ -67,6 +69,8 @@ public class StudentSignupService {
     public record Status(int students, int withAccount, int withUnusedCode, int withoutCode) {}
 
     private final StudentRepository studentRepository;
+    private final CourseAllocationRepository courseAllocationRepository;
+    private final TeachingAccessService teachingAccessService;
     private final UserRepository userRepository;
     private final StudentActivationCodeRepository codeRepository;
     private final PendingSignupRepository pendingRepository;
@@ -83,6 +87,8 @@ public class StudentSignupService {
 
     public StudentSignupService(
             StudentRepository studentRepository,
+            CourseAllocationRepository courseAllocationRepository,
+            TeachingAccessService teachingAccessService,
             UserRepository userRepository,
             StudentActivationCodeRepository codeRepository,
             PendingSignupRepository pendingRepository,
@@ -97,6 +103,8 @@ public class StudentSignupService {
             @Value("${app.verification.secret:${jwt.secret:}}") String secret
     ) {
         this.studentRepository = studentRepository;
+        this.courseAllocationRepository = courseAllocationRepository;
+        this.teachingAccessService = teachingAccessService;
         this.userRepository = userRepository;
         this.codeRepository = codeRepository;
         this.pendingRepository = pendingRepository;
@@ -589,6 +597,96 @@ public class StudentSignupService {
             else none++;
         }
         return new Status(allocated.size(), accounts, unused, none);
+    }
+
+    /** Full application activation codes for the active cohort of a course assigned to this lecturer. */
+    @Transactional(readOnly = true)
+    public Status statusForCourse(String actorUsername, Long courseId, Long sessionId, String semester) {
+        User actor = userRepository.findByUsername(actorUsername).orElseThrow(() -> bad("User not found."));
+        requireCourseLecturer(actor, courseId, sessionId, semester);
+        List<Student> students = courseCohort(courseId, sessionId);
+        Set<Long> linked = linkedStudentIds();
+        int accounts = 0, unused = 0, none = 0;
+        for (Student student : students) {
+            if (linked.contains(student.getId())) { accounts++; continue; }
+            StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElse(null);
+            if (code != null && code.getUsedAt() == null) unused++; else none++;
+        }
+        return new Status(students.size(), accounts, unused, none);
+    }
+
+    /** Issue full CSDT-DAS activation codes for the lecturer's own course cohort, never FYP-only codes. */
+    @Transactional
+    public IssueResult issueForCourse(String actorUsername, String ip, Long courseId, Long sessionId,
+                                      String semester, boolean regenerate) {
+        User actor = userRepository.findByUsername(actorUsername).orElseThrow(() -> bad("User not found."));
+        requireCourseLecturer(actor, courseId, sessionId, semester);
+        LocalDateTime now = LocalDateTime.now();
+        Set<Long> linked = linkedStudentIds();
+        int issued = 0, had = 0, accounts = 0;
+        List<IssuedCode> out = new ArrayList<>();
+        for (Student student : courseCohort(courseId, sessionId)) {
+            if (linked.contains(student.getId())) { accounts++; continue; }
+            StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElse(null);
+            if (code != null && code.getUsedAt() == null && !regenerate) { had++; continue; }
+            String plain = newActivationCode();
+            if (code == null) code = new StudentActivationCode();
+            code.setStudent(student);
+            code.setCodeHash(hash("activation", student.getId(), plain));
+            code.setIssuedBy(actor.getUsername());
+            code.setIssuedAt(now);
+            code.setUsedAt(null);
+            code.setFailedAttempts(0);
+            code.setLockedUntil(null);
+            codeRepository.save(code);
+            out.add(new IssuedCode(student.getMatricNumber(), student.getFullName(),
+                    plain.substring(0, 4) + "-" + plain.substring(4)));
+            issued++;
+        }
+        audit.record(actor.getUsername(), String.valueOf(actor.getRole()).toUpperCase(),
+                ip, "LECTURER_COURSE_ACTIVATION_CODES_ISSUED",
+                issued + " full activation code(s) for course " + courseId + ", session " + sessionId + ", " + semester);
+        return new IssueResult(issued, had, accounts, out);
+    }
+
+    private CourseAllocation requireCourseLecturer(User actor, Long courseId, Long sessionId, String semester) {
+        if (courseId == null || sessionId == null || semester == null || semester.isBlank()) {
+            throw bad("Choose an allocated course, session and semester.");
+        }
+        if (actor.getRoles().stream().noneMatch(Set.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER")::contains)) {
+            throw bad("Only an assigned lecturer can issue full activation codes for a course.");
+        }
+        String sem = semester.trim().toUpperCase();
+        if (!teachingAccessService.canTeach(actor, courseId, sessionId, sem)) {
+            throw bad("You are not assigned to teach this course for the selected session and semester.");
+        }
+        return courseAllocationRepository.findForCourse(courseId, sessionId, sem).stream()
+                .filter(a -> a.getLecturer() != null && a.getLecturer().getId().equals(actor.getId()))
+                .findFirst().orElseThrow(() -> bad("Your lecturer allocation for this course could not be verified."));
+    }
+
+    private List<Student> courseCohort(Long courseId, Long sessionId) {
+        CourseAllocation allocation = courseAllocationRepository.findForCourse(courseId, sessionId,
+                courseAllocationRepository.findForCourse(courseId, sessionId, "FIRST").stream().findFirst()
+                        .map(CourseAllocation::getSemester).orElse("SECOND"))
+                .stream().findFirst().orElse(null);
+        if (allocation == null) {
+            allocation = courseAllocationRepository.findByAcademicSessionIdAndSemester(sessionId, "FIRST").stream()
+                    .filter(a -> a.getCourse().getId().equals(courseId)).findFirst().orElse(null);
+        }
+        if (allocation == null) {
+            allocation = courseAllocationRepository.findByAcademicSessionIdAndSemester(sessionId, "SECOND").stream()
+                    .filter(a -> a.getCourse().getId().equals(courseId)).findFirst().orElse(null);
+        }
+        if (allocation == null) throw bad("Course allocation was not found.");
+        var course = allocation.getCourse();
+        if (course.getProgrammes() == null || course.getProgrammes().isEmpty()) {
+            throw bad("This course has no programme cohort linked. Ask the H.O.D to check the course setup.");
+        }
+        List<Long> programmeIds = course.getProgrammes().stream().map(p -> p.getId()).toList();
+        return studentRepository.findActiveCourseCohort(course.getDepartment().getId(),
+                course.getLevel().getId(), sessionId, programmeIds).stream()
+                .sorted(Comparator.comparing(Student::getFullName, String.CASE_INSENSITIVE_ORDER)).toList();
     }
 
     @Transactional(readOnly = true)
