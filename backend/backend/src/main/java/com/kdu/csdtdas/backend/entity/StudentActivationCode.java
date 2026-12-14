@@ -23,6 +23,10 @@ public class StudentActivationCode {
     @Column(length = 100)
     private String issuedBy;
 
+    /** COURSE distinguishes full lecturer-issued codes from legacy FYP-supervisor codes. */
+    @Column(length = 20)
+    private String issuedFor;
+
     @Column(nullable = false)
     private LocalDateTime issuedAt;
 
@@ -49,6 +53,8 @@ public class StudentActivationCode {
     public void setCodeHash(String codeHash) { this.codeHash = codeHash; }
     public String getIssuedBy() { return issuedBy; }
     public void setIssuedBy(String issuedBy) { this.issuedBy = issuedBy; }
+    public String getIssuedFor() { return issuedFor; }
+    public void setIssuedFor(String issuedFor) { this.issuedFor = issuedFor; }
     public LocalDateTime getIssuedAt() { return issuedAt; }
     public void setIssuedAt(LocalDateTime issuedAt) { this.issuedAt = issuedAt; }
     public LocalDateTime getUsedAt() { return usedAt; }
