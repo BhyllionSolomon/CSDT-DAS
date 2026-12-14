@@ -651,42 +651,6 @@ public class StudentSignupService {
         return new IssueResult(issued, had, accounts, out);
     }
 
-    /** Issue a full CSDT-DAS code for exactly one student in the lecturer's allocated course cohort. */
-    @Transactional
-    public IssuedCode issueForCourseStudent(String actorUsername, String ip, Long courseId, Long sessionId,
-                                            String semester, Long studentId) {
-        User actor = userRepository.findByUsername(actorUsername).orElseThrow(() -> bad("User not found."));
-        requireCourseLecturer(actor, courseId, sessionId, semester);
-        if (studentId == null) throw bad("Choose a student to activate.");
-        Student student = courseCohort(courseId, sessionId, semester).stream()
-                .filter(candidate -> candidate.getId().equals(studentId))
-                .findFirst().orElseThrow(() -> bad("This student is not in the selected course cohort."));
-        if (!"ACTIVE".equalsIgnoreCase(student.getStatus())) throw bad("This student record is not active.");
-        if (linkedStudentIds().contains(student.getId())) throw bad("This student already has a CSDT-DAS account.");
-        StudentActivationCode existing = codeRepository.findByStudentId(student.getId()).orElse(null);
-        if (existing != null && existing.getUsedAt() == null) {
-            throw bad("An unused activation code already exists for this student. Use the Full Activation Codes page to replace it if necessary.");
-        }
-
-        String plain = newActivationCode();
-        StudentActivationCode code = existing == null ? new StudentActivationCode() : existing;
-        code.setStudent(student);
-        code.setCodeHash(hash("activation", student.getId(), plain));
-        code.setIssuedBy(actor.getUsername());
-        code.setIssuedFor("COURSE");
-        code.setIssuedAt(LocalDateTime.now());
-        code.setUsedAt(null);
-        code.setFailedAttempts(0);
-        code.setLockedUntil(null);
-        codeRepository.save(code);
-
-        audit.record(actor.getUsername(), String.valueOf(actor.getRole()).toUpperCase(), ip,
-                "LECTURER_STUDENT_ACTIVATION_CODE_ISSUED",
-                "full activation code issued for " + student.getMatricNumber() + " in course " + courseId);
-        return new IssuedCode(student.getMatricNumber(), student.getFullName(),
-                plain.substring(0, 4) + "-" + plain.substring(4));
-    }
-
     private CourseAllocation requireCourseLecturer(User actor, Long courseId, Long sessionId, String semester) {
         if (courseId == null || sessionId == null || semester == null || semester.isBlank()) {
             throw bad("Choose an allocated course, session and semester.");
