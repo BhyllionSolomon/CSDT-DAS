@@ -30,9 +30,6 @@ function LecturerStudents() {
     const [query, setQuery] = useState('')
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
-    const [activationCodes, setActivationCodes] = useState({})
-    const [activationBusy, setActivationBusy] = useState({})
-    const [activationMessages, setActivationMessages] = useState({})
 
     useEffect(() => {
         let active = true
@@ -79,30 +76,6 @@ function LecturerStudents() {
         else setLoading(false)
         return () => { active = false }
     }, [user?.id])
-
-    async function issueStudentCode(group, student) {
-        const key = String(student.studentId)
-        setActivationBusy(current => ({ ...current, [key]: true }))
-        setActivationMessages(current => ({ ...current, [key]: '' }))
-        setError(null)
-        try {
-            const { data } = await api.post('/activation-codes/course/student/issue', {
-                courseId: group.courseId,
-                sessionId: group.academicSessionId,
-                semester: group.semester,
-                studentId: student.studentId,
-            })
-            setActivationCodes(current => ({ ...current, [key]: data.code }))
-            setActivationMessages(current => ({ ...current, [key]: 'Code generated. Share it privately with this student.' }))
-        } catch (err) {
-            setActivationMessages(current => ({
-                ...current,
-                [key]: err.response?.data?.message || err.message || 'Unable to issue an activation code.',
-            }))
-        } finally {
-            setActivationBusy(current => ({ ...current, [key]: false }))
-        }
-    }
 
     const totalCohortPlaces = groups.reduce((sum, group) => sum + group.students.length, 0)
     const totalRegistrations = groups.reduce(
@@ -211,7 +184,6 @@ function LecturerStudents() {
                                             <th className="px-4 py-3">Matriculation number</th>
                                             <th className="px-4 py-3">Student name</th>
                                             <th className="px-4 py-3">Course status</th>
-                                            <th className="px-4 py-3">CSDT-DAS access</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y theme-border">
@@ -228,27 +200,6 @@ function LecturerStudents() {
                                                             ? 'Registered'
                                                             : 'Cohort member — registration not confirmed'}
                                                     </span>
-                                                </td>
-                                                <td className="px-4 py-3 min-w-56">
-                                                    {activationCodes[String(student.studentId)] ? (
-                                                        <div className="space-y-1">
-                                                            <span className="font-mono font-bold tracking-wider">{activationCodes[String(student.studentId)]}</span>
-                                                            <p className="text-xs text-green-700">New full activation code. Share privately.</p>
-                                                        </div>
-                                                    ) : (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => issueStudentCode(group, student)}
-                                                            disabled={Boolean(activationBusy[String(student.studentId)])}
-                                                            className="rounded-lg px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
-                                                            style={{ backgroundColor: 'var(--accent)' }}
-                                                        >
-                                                            {activationBusy[String(student.studentId)] ? 'Generating…' : 'Issue full activation code'}
-                                                        </button>
-                                                    )}
-                                                    {activationMessages[String(student.studentId)] && (
-                                                        <p className="mt-1 text-xs theme-text-muted">{activationMessages[String(student.studentId)]}</p>
-                                                    )}
                                                 </td>
                                             </tr>
                                         ))}
