@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { getAllSessions } from '../services/sessionService'
 import { getRegistrationStatus } from '../services/registrationStatusService'
 import api from '../services/api'
-import { issueAdviserRegistrationCode } from '../services/clearanceService'
+import { issueAdviserRegistrationCode, issueLecturerRegistrationCode } from '../services/clearanceService'
 
 async function getAllProgrammes() { return (await api.get('/programmes')).data }
 async function getAllLevels() { return (await api.get('/levels')).data }
@@ -17,7 +17,10 @@ const LEVEL_CODES = ['100', '200', '300', '400']
 
 function RegistrationStatus() {
     const { user } = useAuth()
-    const isAdviser = user.role === 'LEVEL_ADVISER'
+    const roles = user?.roles?.length ? user.roles : [user?.role]
+    const isAdviser = roles.includes('LEVEL_ADVISER')
+    const isLecturer = roles.some((role) => ['LECTURER', 'ADJUNCT'].includes(role))
+    const canIssue = isAdviser || isLecturer
 
     const [programmes, setProgrammes] = useState([])
     const [levels, setLevels] = useState([])
@@ -46,8 +49,9 @@ function RegistrationStatus() {
     async function issueCode(student) {
         setError(null); setIssued(null); setIssuingId(student.studentId)
         try {
-            const result = await issueAdviserRegistrationCode(student.studentId)
-            setIssued({ studentId: student.studentId, name: student.fullName, code: result.registrationCode })
+            const studentId = student.studentId || student.id
+            const result = isLecturer ? await issueLecturerRegistrationCode(studentId) : await issueAdviserRegistrationCode(studentId)
+            setIssued({ studentId, name: student.fullName, code: result.registrationCode })
         } catch (err) { setError(err.response?.data?.message || err.message) }
         finally { setIssuingId(null) }
     }
@@ -75,7 +79,7 @@ function RegistrationStatus() {
 
     return (
         <div>
-            <h2 className="text-2xl font-bold mb-2">Registration Status</h2>
+            <h2 className="text-2xl font-bold mb-2">Registration Status & Full Activation</h2>
             <p className="theme-text-muted text-sm mb-6">
                 {isAdviser
                     ? `See which ${user.programmeName} students have completed course registration.`
@@ -83,7 +87,7 @@ function RegistrationStatus() {
             </p>
 
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
-            {issued && <div className="mb-4 card p-4 border border-green-300"><p className="font-semibold">Registration code issued for {issued.name}</p><p className="font-mono text-2xl my-2">{issued.code}</p><p className="text-xs theme-text-muted">Give this code privately to the student. It is required to activate course registration.</p></div>}
+            {issued && <div className="mb-4 card p-4 border border-green-300"><p className="font-semibold">Full CSDT-DAS activation code issued for {issued.name}</p><p className="font-mono text-2xl my-2">{issued.code}</p><p className="text-xs theme-text-muted">Give this code privately to the student. They enter it during account creation or on Application Activation. Confirm the student payment slip before issuing.</p></div>}
 
             <div className="card p-4 mb-6 flex gap-4 items-end flex-wrap">
                 {!isAdviser && (
@@ -143,7 +147,7 @@ function RegistrationStatus() {
                                     </td>
                                     <td className="px-4 py-2">{r.fullName}</td>
                                     <td className="px-4 py-2 text-right theme-text-muted">{r.coursesRegistered} courses · {r.totalUnits} units</td>
-                                    {isAdviser && <td className="px-4 py-2 text-right"><button disabled={!!issuingId} onClick={() => issueCode(r)} className="accent-gradient text-white rounded-lg px-3 py-1.5 text-xs disabled:opacity-50">{issuingId === r.studentId ? 'Issuing…' : 'Verify slip & issue code'}</button></td>}
+                                    {canIssue && <td className="px-4 py-2 text-right"><button disabled={!!issuingId} onClick={() => issueCode(r)} className="accent-gradient text-white rounded-lg px-3 py-1.5 text-xs disabled:opacity-50">{issuingId === r.studentId ? 'Issuing…' : 'Verify payment & issue full code'}</button></td>}
                                 </tr>
                             ))}
                             </tbody>
@@ -161,6 +165,7 @@ function RegistrationStatus() {
                                 <tr key={s.id}>
                                     <td className="px-4 py-2 font-medium">{s.matricNumber}</td>
                                     <td className="px-4 py-2">{s.fullName}</td>
+                                    {canIssue && <td className="px-4 py-2 text-right"><button disabled={!!issuingId} onClick={() => issueCode(s)} className="accent-gradient text-white rounded-lg px-3 py-1.5 text-xs disabled:opacity-50">{issuingId === s.id ? "Issuing…" : "Verify payment & issue full code"}</button></td>}
                                 </tr>
                             ))}
                             </tbody>
