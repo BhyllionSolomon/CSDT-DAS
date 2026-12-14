@@ -12,6 +12,9 @@ export async function activateRegistrationCode(registrationCode) {
 export async function issueAdviserRegistrationCode(studentId) {
     return (await api.post(`/clearance/adviser/${studentId}/issue`)).data
 }
+export async function issueLecturerRegistrationCode(studentId) {
+    return (await api.post(`/clearance/lecturer/${studentId}/issue`)).data
+}
 export async function getMyForm() {
     return (await api.get('/registration-form/mine')).data
 }
