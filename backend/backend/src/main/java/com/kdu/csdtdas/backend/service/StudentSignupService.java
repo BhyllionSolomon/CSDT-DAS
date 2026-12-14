@@ -604,7 +604,7 @@ public class StudentSignupService {
     public Status statusForCourse(String actorUsername, Long courseId, Long sessionId, String semester) {
         User actor = userRepository.findByUsername(actorUsername).orElseThrow(() -> bad("User not found."));
         requireCourseLecturer(actor, courseId, sessionId, semester);
-        List<Student> students = courseCohort(courseId, sessionId);
+        List<Student> students = courseCohort(courseId, sessionId, semester);
         Set<Long> linked = linkedStudentIds();
         int accounts = 0, unused = 0, none = 0;
         for (Student student : students) {
@@ -625,7 +625,7 @@ public class StudentSignupService {
         Set<Long> linked = linkedStudentIds();
         int issued = 0, had = 0, accounts = 0;
         List<IssuedCode> out = new ArrayList<>();
-        for (Student student : courseCohort(courseId, sessionId)) {
+        for (Student student : courseCohort(courseId, sessionId, semester)) {
             if (linked.contains(student.getId())) { accounts++; continue; }
             StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElse(null);
             if (code != null && code.getUsedAt() == null && !regenerate) { had++; continue; }
@@ -665,20 +665,10 @@ public class StudentSignupService {
                 .findFirst().orElseThrow(() -> bad("Your lecturer allocation for this course could not be verified."));
     }
 
-    private List<Student> courseCohort(Long courseId, Long sessionId) {
-        CourseAllocation allocation = courseAllocationRepository.findForCourse(courseId, sessionId,
-                courseAllocationRepository.findForCourse(courseId, sessionId, "FIRST").stream().findFirst()
-                        .map(CourseAllocation::getSemester).orElse("SECOND"))
-                .stream().findFirst().orElse(null);
-        if (allocation == null) {
-            allocation = courseAllocationRepository.findByAcademicSessionIdAndSemester(sessionId, "FIRST").stream()
-                    .filter(a -> a.getCourse().getId().equals(courseId)).findFirst().orElse(null);
-        }
-        if (allocation == null) {
-            allocation = courseAllocationRepository.findByAcademicSessionIdAndSemester(sessionId, "SECOND").stream()
-                    .filter(a -> a.getCourse().getId().equals(courseId)).findFirst().orElse(null);
-        }
-        if (allocation == null) throw bad("Course allocation was not found.");
+    private List<Student> courseCohort(Long courseId, Long sessionId, String semester) {
+        CourseAllocation allocation = courseAllocationRepository.findForCourse(
+                courseId, sessionId, semester.trim().toUpperCase()).stream().findFirst()
+                .orElseThrow(() -> bad("Course allocation was not found."));
         var course = allocation.getCourse();
         if (course.getProgrammes() == null || course.getProgrammes().isEmpty()) {
             throw bad("This course has no programme cohort linked. Ask the H.O.D to check the course setup.");
