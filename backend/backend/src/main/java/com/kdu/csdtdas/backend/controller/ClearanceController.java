@@ -37,6 +37,12 @@ public class ClearanceController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(issued);
     }
 
+    @PostMapping("/lecturer/{studentId}/issue")
+    public ResponseEntity<ClearanceDTOs.Entry> issueByLecturer(@PathVariable Long studentId, Authentication authentication) {
+        ClearanceDTOs.Entry issued = service.issueByLecturer(studentId, name(authentication));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(issued);
+    }
+
     @PostMapping("/activate")
     public ClearanceDTOs.Status activate(@RequestBody ClearanceDTOs.Activate body, Authentication authentication) {
         return service.activateWithRegistrationCode(name(authentication), body.registrationCode());
