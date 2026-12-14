@@ -19,6 +19,9 @@ function LecturerStudents() {
     const [groups, setGroups] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
+    const [activating, setActivating] = useState({})
+    const [activationCodes, setActivationCodes] = useState({})
+    const [activationError, setActivationError] = useState(null)
 
     useEffect(() => {
         async function load() {
@@ -42,12 +45,27 @@ function LecturerStudents() {
         load()
     }, [user.id])
 
+    async function activateStudent(student) {
+        setActivationError(null)
+        setActivating((current) => ({ ...current, [student.id]: true }))
+        try {
+            const response = await api.post('/clearance/lecturer/activate/' + student.id)
+            setActivationCodes((current) => ({ ...current, [student.id]: response.data.registrationCode }))
+        } catch (err) {
+            setActivationError(err.response?.data?.message || err.message)
+        } finally {
+            setActivating((current) => ({ ...current, [student.id]: false }))
+        }
+    }
+
     if (loading) return <p className="text-slate-500">Loading…</p>
     if (error) return <p className="text-red-600">{error}</p>
 
     return (
         <div>
-            <h2 className="text-2xl font-bold text-slate-800 mb-6">My Students</h2>
+            <h2 className="text-2xl font-bold text-slate-800 mb-2">My Students</h2>
+            <p className="text-sm theme-text-muted mb-4">Activate full CSDT-DAS access for students registered in courses assigned to you. Confirm their payment evidence before activating.</p>
+            {activationError && <div className="mb-4 rounded-lg bg-red-50 text-red-700 px-4 py-3 text-sm">{activationError}</div>}
 
             {groups.length === 0 && (
                 <p className="text-slate-500">You have no assigned courses yet.</p>
@@ -63,6 +81,7 @@ function LecturerStudents() {
                         <tr>
                             <th className="px-4 py-2">Matric No.</th>
                             <th className="px-4 py-2">Name</th>
+                            <th className="px-4 py-2">Full activation</th>
                         </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -70,6 +89,9 @@ function LecturerStudents() {
                             <tr key={s.id}>
                                 <td className="px-4 py-2 font-medium">{s.matricNumber}</td>
                                 <td className="px-4 py-2">{s.studentName}</td>
+                                <td className="px-4 py-2">
+                                    {activationCodes[s.id] ? <span className="text-green-700 font-semibold text-xs">Activated · {activationCodes[s.id]}</span> : <button type="button" disabled={!!activating[s.id]} onClick={() => activateStudent(s)} className="accent-gradient text-white rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-50">{activating[s.id] ? "Activating…" : "Activate full access"}</button>}
+                                </td>
                             </tr>
                         ))}
                         </tbody>
