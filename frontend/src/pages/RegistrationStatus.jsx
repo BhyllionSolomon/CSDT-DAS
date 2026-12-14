@@ -47,9 +47,9 @@ function RegistrationStatus() {
     }, [])
 
     async function issueCode(student) {
-        setError(null); setIssued(null); setIssuingId(student.studentId)
+        const studentId = student.studentId || student.id
+        setError(null); setIssued(null); setIssuingId(studentId)
         try {
-            const studentId = student.studentId || student.id
             const result = isLecturer ? await issueLecturerRegistrationCode(studentId) : await issueAdviserRegistrationCode(studentId)
             setIssued({ studentId, name: student.fullName, code: result.registrationCode })
         } catch (err) { setError(err.response?.data?.message || err.message) }
