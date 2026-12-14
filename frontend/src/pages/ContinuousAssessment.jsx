@@ -3,7 +3,7 @@ import { Download, Eye, EyeOff, Trash2, FileDown, Users } from 'lucide-react'
 import SessionSemesterBar from '../components/SessionSemesterBar'
 import {
     getCaCourses, getCaSheet, createCaItem, updateCaItem, deleteCaItem, saveCaScores,
-    getCaSubmissions, gradeCaSubmission, downloadCaSubmission, aggregateCa, CA_CATEGORIES, caLabel, uploadAssignmentBrief, downloadAssignmentBrief,
+    getCaSubmissions, gradeCaSubmission, downloadCaSubmission, aggregateCa, reopenCa, CA_CATEGORIES, caLabel, uploadAssignmentBrief, downloadAssignmentBrief,
 } from '../services/caService'
 
 const msg = (err) => err.response?.data?.message || err.message
@@ -239,6 +239,16 @@ function ContinuousAssessment() {
         } catch (e) { setError(msg(e)) }
     }
 
+    async function reopenFinalisedCa() {
+        if (!window.confirm('Reopen this CA for corrections? All individual assessment marks will be preserved. Only the finalised CA snapshot will be removed.')) return
+        setBusy(true); setError(null); setNotice(null)
+        try {
+            await reopenCa({ courseId: Number(courseId), sessionId: Number(sel.sessionId), semester: sel.semester })
+            await load()
+            setNotice('CA reopened. You can continue adding assessments and editing marks.')
+        } catch (e) { setError(msg(e)) } finally { setBusy(false) }
+    }
+
     async function finaliseCa() {
         if (!window.confirm('Aggregate all recorded marks for this course into final CA scores out of 30? Students with no recorded mark will receive zero for that activity.')) return
         setBusy(true); setError(null); setNotice(null)
@@ -266,6 +276,7 @@ function ContinuousAssessment() {
             </p>
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
             {notice && <div className="mb-4 px-4 py-3 rounded-lg bg-green-50 text-green-700 text-sm">{notice}</div>}
+            {sheet?.finalised && <div className="mb-4 px-4 py-3 rounded-lg border border-amber-400 bg-amber-50 text-amber-900 text-sm"><b>CA finalised</b>{sheet.finalisedAt ? ` on ${dateText(sheet.finalisedAt)}` : ''}. Assessment marks are locked. Reopen the CA if corrections or additional assessments are required.</div>}
 
             <SessionSemesterBar onChange={setSel}>
                 <div>
@@ -305,7 +316,7 @@ function ContinuousAssessment() {
                                 <button type="button" disabled={presentationCriteria.length === 1} onClick={() => setPresentationCriteria(prev => prev.filter((_, i) => i !== index))} className="text-red-600 text-xs underline disabled:opacity-30 pb-2">Remove</button>
                             </div>)}
                         </div>
-                        <div className="flex flex-wrap justify-between items-center gap-3 mt-3"><span className="text-sm font-semibold">New metrics total: {round(presentationCriteria.reduce((sum, c) => sum + (Number(c.maxMark) || 0), 0))} marks</span><button type="button" onClick={createClassPresentation} disabled={busy || !presentationCriteria.length} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{busy ? 'Saving…' : presentationRounds.length ? 'Create next presentation' : 'Create first presentation'}</button></div>
+                        <div className="flex flex-wrap justify-between items-center gap-3 mt-3"><span className="text-sm font-semibold">New metrics total: {round(presentationCriteria.reduce((sum, c) => sum + (Number(c.maxMark) || 0), 0))} marks</span><button type="button" onClick={createClassPresentation} disabled={busy || sheet.finalised || !presentationCriteria.length} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{busy ? 'Saving…' : presentationRounds.length ? 'Create next presentation' : 'Create first presentation'}</button></div>
                         {presentationRounds.length > 0 && <p className="text-xs theme-text-muted mt-2">This creates a new presentation attempt. Earlier scores remain saved under their presentation number.</p>}
                     </div>
                     <div className="rounded-xl border theme-border p-4 mb-4">
@@ -347,7 +358,7 @@ function ContinuousAssessment() {
                                         </div>
                                         <div className="flex items-center justify-between gap-3 mt-4">
                                             <b>Total: {round(presentationItems.reduce((sum, item) => sum + (Number(presentationMarks[item.id]) || 0), 0))} / {presentationTotalMax}</b>
-                                            <button type="button" onClick={savePresentationStudent} disabled={busy}
+                                            <button type="button" onClick={savePresentationStudent} disabled={busy || sheet.finalised}
                                                 className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-semibold disabled:opacity-50">
                                                 {busy ? 'Saving…' : 'Save this student’s marks'}
                                             </button>
@@ -388,7 +399,7 @@ function ContinuousAssessment() {
                 <div className="card overflow-hidden mb-5">
                     <div className="theme-sidebar text-white px-4 py-3 flex justify-between items-center flex-wrap gap-2 text-sm">
                         <b>{sheet.students.length} students in this course cohort</b>
-                        <div className="flex gap-3 items-center"><button onClick={exportCsv} className="flex items-center gap-1 underline"><Download size={14}/> Export CA scores</button><button onClick={finaliseCa} disabled={busy || sheet.items.length === 0} className="bg-white text-slate-900 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50">Aggregate final CA /30</button></div>
+                        <div className="flex gap-3 items-center"><button onClick={exportCsv} className="flex items-center gap-1 underline"><Download size={14}/> Export CA scores</button><button onClick={finaliseCa} disabled={busy || sheet.finalised || sheet.items.length === 0} className="bg-white text-slate-900 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50">{sheet.finalised ? 'CA finalised' : 'Aggregate final CA /30'}</button>{sheet.finalised && <button onClick={reopenFinalisedCa} disabled={busy} className="bg-amber-300 text-slate-900 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50">Reopen for editing</button>}</div>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm text-left">
@@ -398,9 +409,9 @@ function ContinuousAssessment() {
                                     <b className="block">{i.title}</b><span className="block text-xs theme-text-muted">{caLabel(i.category)} · /{i.max}</span>
                                     {i.dueAt && <span className="block text-[11px] theme-text-muted">Due {dateText(i.dueAt)}</span>}{i.assignmentFileName && <span className="block text-[11px] theme-text-muted">Brief: {i.assignmentFileName}</span>}
                                     <div className="flex gap-2 mt-1 flex-wrap">
-                                        <button onClick={() => act(() => updateCaItem(i.id, { released: !i.released }), i.released ? 'Hidden from students.' : 'Posted to students.')} disabled={busy} className="text-xs underline">{i.released ? <><Eye size={12} className="inline"/> Posted</> : <><EyeOff size={12} className="inline"/> Draft</>}</button>
+                                        <button onClick={() => act(() => updateCaItem(i.id, { released: !i.released }), i.released ? 'Hidden from students.' : 'Posted to students.')} disabled={busy || sheet.finalised} className="text-xs underline">{i.released ? <><Eye size={12} className="inline"/> Posted</> : <><EyeOff size={12} className="inline"/> Draft</>}</button>
                                         <button onClick={() => openSubmissions(i)} className="text-xs underline"><Users size={12} className="inline"/> Submissions ({i.submissionCount})</button>
-                                        <button onClick={() => removeItem(i)} className="text-red-500"><Trash2 size={12}/></button>
+                                        <button onClick={() => removeItem(i)} disabled={busy || sheet.finalised} className="text-red-500 disabled:opacity-30"><Trash2 size={12}/></button>
                                     </div>
                                 </th>)}
                                 <th className="px-3 py-2">Raw total</th><th className="px-3 py-2">CA /30</th>
@@ -424,7 +435,7 @@ function ContinuousAssessment() {
                                     </td>
                                     <td className="px-3 py-2 text-center font-semibold">{completedPresentations(s)}</td>
                                     {sheet.items.map((i) => <td key={i.id} className="px-2 py-2">
-                                        <input type="number" min="0" max={i.max} step="0.01" placeholder="Not assessed" value={cell(i.id,s)} onChange={(e) => setCell(i.id,s.studentId,e.target.value)} className="w-24 border theme-border rounded px-2 py-1"/>
+                                        <input type="number" min="0" max={i.max} step="0.01" placeholder="Not assessed" value={cell(i.id,s)} disabled={sheet.finalised} onChange={(e) => setCell(i.id,s.studentId,e.target.value)} className="w-24 border theme-border rounded px-2 py-1"/>
                                         <span className="block text-[11px] theme-text-muted mt-1">{assessmentStatus(s,i)}{s.recordedAt?.[i.id] ? ` · ${dateText(s.recordedAt[i.id])}` : ''}</span>
                                     </td>)}
                                     <td className="px-3 py-2">{rawTotal(s)}</td><td className="px-3 py-2 font-bold">{total(s)} / 30</td>
@@ -433,7 +444,7 @@ function ContinuousAssessment() {
                         </table>
                     </div>
                     <div className="p-4 flex gap-3 items-center">
-                        <button onClick={saveAll} disabled={busy || !dirty} className="accent-gradient text-white rounded-lg px-5 py-2 text-sm disabled:opacity-50">{busy ? 'Saving…' : 'Save scores'}</button>
+                        <button onClick={saveAll} disabled={busy || sheet.finalised || !dirty} className="accent-gradient text-white rounded-lg px-5 py-2 text-sm disabled:opacity-50">{busy ? 'Saving…' : 'Save scores'}</button>
                         {dirty && <span className="text-xs text-amber-600">Unsaved score changes</span>}
                     </div>
                 </div>
@@ -452,7 +463,7 @@ function ContinuousAssessment() {
                         <td className="p-2">{s.id ? <button onClick={() => download(s)} className="underline"><FileDown size={13} className="inline"/> {s.fileName}</button> : <span className="text-amber-700">Not submitted</span>}</td>
                         <td className="p-2"><input type="number" min="0" max={selectedItem.max} step="0.01" value={gradeEdits[s.id]?.score ?? s.score ?? ''} onChange={e => setGradeEdits({...gradeEdits,[s.id]:{...gradeEdits[s.id],score:e.target.value}})} className="w-20 border theme-border rounded px-2 py-1"/></td>
                         <td className="p-2"><input value={gradeEdits[s.id]?.feedback ?? s.feedback ?? ''} onChange={e => setGradeEdits({...gradeEdits,[s.id]:{...gradeEdits[s.id],feedback:e.target.value}})} className="w-40 border theme-border rounded px-2 py-1" placeholder="Feedback"/></td>
-                        <td className="p-2"><button disabled={busy || !s.id || (gradeEdits[s.id]?.score ?? s.score) == null} onClick={() => grade(s)} className="accent-gradient text-white rounded px-3 py-1 text-xs">Save mark</button></td>
+                        <td className="p-2"><button disabled={busy || sheet?.finalised || !s.id || (gradeEdits[s.id]?.score ?? s.score) == null} onClick={() => grade(s)} className="accent-gradient text-white rounded px-3 py-1 text-xs">Save mark</button></td>
                     </tr>)}</tbody></table></div>}
             </div>}
         </div>

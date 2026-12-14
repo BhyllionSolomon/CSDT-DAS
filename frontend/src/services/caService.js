@@ -21,6 +21,9 @@ export async function saveCaScores(itemId, entries) {
 export async function aggregateCa(payload) {
     return (await api.post('/ca/aggregate', payload)).data
 }
+export async function reopenCa(payload) {
+    await api.post('/ca/reopen', payload)
+}
 export async function getCaSubmissions(itemId) {
     return (await api.get(`/ca/items/${itemId}/submissions`)).data
 }
