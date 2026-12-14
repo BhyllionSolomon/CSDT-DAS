@@ -55,7 +55,7 @@ public class StudentSignupService {
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private static final String WRONG_CODE =
-            "The matric number or activation code is not correct. Ask your Level Adviser or the H.O.D. for your activation code.";
+            "The matric number or activation code is not correct. Ask your Level Adviser, assigned course lecturer or the H.O.D. for your activation code.";
     private static final String BAD_EMAIL_CODE = "That code is incorrect or has expired. Go back and request a new one.";
 
     public record Started(boolean verificationRequired, String maskedEmail, String message) {}
