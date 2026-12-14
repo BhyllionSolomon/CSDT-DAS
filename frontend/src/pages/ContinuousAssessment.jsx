@@ -152,7 +152,7 @@ function ContinuousAssessment() {
             presentationMarks[item.id] === '' || presentationMarks[item.id] == null
         )
         if (missingMetric) {
-            setError(`Enter a mark for every metric before saving this presentation. Missing: ${missingMetric.title.replace(/^Class Presentation(?: #\\d+)? — /, '')}.`)
+            setError(`Enter a mark for every metric before saving this presentation. Missing: ${missingMetric.title.replace(/^Class Presentation(?: #\d+)? — /, '')}.`)
             return
         }
         setBusy(true); setError(null); setNotice(null)
