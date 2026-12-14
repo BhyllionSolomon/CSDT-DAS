@@ -220,7 +220,7 @@ public class CourseRegistrationController {
             @PathVariable Long academicSessionId, @PathVariable String semester,
             Authentication authentication
     ) {
-        assertProgrammeLevelAccess(currentUser(authentication), programmeId, levelId);
+        assertProgrammeLevelAccess(currentUser(authentication), programmeId, levelId, academicSessionId);
         return ResponseEntity.ok(courseRegistrationService.getRegistrationStatus(
                 programmeId, levelId, academicSessionId, semester
         ));
@@ -279,10 +279,18 @@ public class CourseRegistrationController {
         if (!assigned) throw new AccessDeniedException("You may view registrations only for courses allocated to you.");
     }
 
-    private void assertProgrammeLevelAccess(User user, Long programmeId, Long levelId) {
+    private void assertProgrammeLevelAccess(User user, Long programmeId, Long levelId, Long academicSessionId) {
         if (user.getRoles().contains("HOD") || user.getRoles().contains("ADMIN")) return;
+        if (user.getRoles().contains("LECTURER") || user.getRoles().contains("ADJUNCT")) {
+            boolean teachesGroup = courseAllocationRepository.findByLecturerId(user.getId()).stream()
+                    .filter(a -> a.getAcademicSession().getId().equals(academicSessionId))
+                    .anyMatch(a -> a.getCourse().getLevel().getId().equals(levelId)
+                            && a.getCourse().getProgrammes().stream().anyMatch(p -> p.getId().equals(programmeId)));
+            if (teachesGroup) return;
+            throw new AccessDeniedException("You can view registration status only for a programme and level where you have an allocated course in the selected session.");
+        }
         if (!user.getRoles().contains("LEVEL_ADVISER")) {
-            throw new AccessDeniedException("Only the HOD, Admin or assigned Level Adviser may view this registration status.");
+            throw new AccessDeniedException("Only the HOD, Admin, assigned Level Adviser or allocated lecturer may view this registration status.");
         }
         var assignments = adviserAssignmentRepository.findActiveByUser(user.getId());
         boolean assigned = assignments.stream().anyMatch(a ->
