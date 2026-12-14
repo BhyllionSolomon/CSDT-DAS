@@ -59,7 +59,8 @@ public class RegistrationClearanceService {
             UserRepository userRepository,
             AcademicSessionRepository sessionRepository,
             CourseRegistrationRepository registrationRepository,
-            AdviserAssignmentRepository adviserAssignmentRepository
+            AdviserAssignmentRepository adviserAssignmentRepository,
+            CourseAllocationRepository allocationRepository
     ) {
         this.repository = repository;
         this.settingRepository = settingRepository;
@@ -67,6 +68,7 @@ public class RegistrationClearanceService {
         this.userRepository = userRepository;
         this.sessionRepository = sessionRepository;
         this.registrationRepository = registrationRepository;
+        this.adviserAssignmentRepository = adviserAssignmentRepository;
         this.allocationRepository = allocationRepository;
         this.adviserAssignmentRepository = adviserAssignmentRepository;
     }
