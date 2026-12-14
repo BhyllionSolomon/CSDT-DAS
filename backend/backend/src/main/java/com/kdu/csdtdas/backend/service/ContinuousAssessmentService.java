@@ -119,11 +119,20 @@ public class ContinuousAssessmentService {
 
         Map<Long, Map<Long, BigDecimal>> byStudent = new HashMap<>();
         Map<Long, Map<Long, LocalDateTime>> recordedAtByStudent = new HashMap<>();
+        Map<Long, Map<Long, String>> submissionStatusByStudent = new HashMap<>();
+        Map<Long, Map<Long, LocalDateTime>> submittedAtByStudent = new HashMap<>();
         Map<Long, Integer> marked = new HashMap<>();
         for (CaScore s : scoreRepository.findForCourse(courseId, sessionId, sem)) {
             byStudent.computeIfAbsent(s.getStudent().getId(), k -> new HashMap<>()).put(s.getItem().getId(), s.getScore());
             recordedAtByStudent.computeIfAbsent(s.getStudent().getId(), k -> new HashMap<>()).put(s.getItem().getId(), s.getRecordedAt());
             marked.merge(s.getItem().getId(), 1, Integer::sum);
+        }
+        for (CaSubmission submission : submissionRepository.findForCourse(courseId, sessionId, sem)) {
+            Long studentId = submission.getStudent().getId();
+            Long itemId = submission.getItem().getId();
+            String status = submission.getGradedAt() == null ? "SUBMITTED" : "GRADED";
+            submissionStatusByStudent.computeIfAbsent(studentId, k -> new HashMap<>()).put(itemId, status);
+            submittedAtByStudent.computeIfAbsent(studentId, k -> new HashMap<>()).put(itemId, submission.getSubmittedAt());
         }
 
         List<CaDTOs.ItemRow> itemRows = items.stream()
@@ -146,8 +155,10 @@ public class ContinuousAssessmentService {
             BigDecimal normalized = allocatedMarks.signum() == 0 ? BigDecimal.ZERO
                     : raw.multiply(CAP).divide(allocatedMarks, 2, RoundingMode.HALF_UP);
             Map<Long, LocalDateTime> recordedAt = recordedAtByStudent.getOrDefault(s.getId(), Map.of());
+            Map<Long, String> submissionStatus = submissionStatusByStudent.getOrDefault(s.getId(), Map.of());
+            Map<Long, LocalDateTime> submittedAt = submittedAtByStudent.getOrDefault(s.getId(), Map.of());
             rows.add(new CaDTOs.StudentRow(s.getId(), s.getMatricNumber(), s.getFullName(), scores,
-                    recordedAt, normalized.doubleValue(), raw.doubleValue()));
+                    recordedAt, submissionStatus, submittedAt, normalized.doubleValue(), raw.doubleValue()));
         }
 
         List<CaFinalScore> finalRecords = finalScoreRepository.findByCourseIdAndAcademicSessionIdAndSemester(courseId, sessionId, sem);
