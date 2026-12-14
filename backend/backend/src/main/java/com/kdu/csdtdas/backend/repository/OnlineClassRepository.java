@@ -11,6 +11,18 @@ import java.util.Optional;
 public interface OnlineClassRepository extends JpaRepository<OnlineClass, Long> {
 
     @Query("""
+        SELECT oc FROM OnlineClass oc
+        JOIN FETCH oc.course c
+        JOIN FETCH oc.academicSession s
+        JOIN FETCH oc.lecturer l
+        WHERE c.id = :courseId AND s.id = :sessionId AND oc.semester = :semester
+        ORDER BY oc.createdAt DESC
+    """)
+    List<OnlineClass> findForCourse(@Param("courseId") Long courseId,
+                                    @Param("sessionId") Long sessionId,
+                                    @Param("semester") String semester);
+
+    @Query("""
         SELECT DISTINCT oc FROM OnlineClass oc
         JOIN FETCH oc.course c
         JOIN FETCH oc.academicSession s

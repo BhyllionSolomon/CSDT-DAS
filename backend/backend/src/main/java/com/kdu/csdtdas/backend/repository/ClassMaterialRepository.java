@@ -11,6 +11,18 @@ import java.util.Optional;
 public interface ClassMaterialRepository extends JpaRepository<ClassMaterial, Long> {
 
     @Query("""
+        SELECT m FROM ClassMaterial m
+        JOIN FETCH m.course c
+        JOIN FETCH m.academicSession s
+        JOIN FETCH m.uploadedBy u
+        WHERE c.id = :courseId AND s.id = :sessionId AND m.semester = :semester
+        ORDER BY m.createdAt DESC
+    """)
+    List<ClassMaterial> findForCourse(@Param("courseId") Long courseId,
+                                      @Param("sessionId") Long sessionId,
+                                      @Param("semester") String semester);
+
+    @Query("""
         SELECT DISTINCT m FROM ClassMaterial m
         JOIN FETCH m.course c
         JOIN FETCH m.academicSession s
