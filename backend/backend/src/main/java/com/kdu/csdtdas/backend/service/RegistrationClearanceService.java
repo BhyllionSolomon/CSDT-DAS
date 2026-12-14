@@ -120,6 +120,7 @@ public class RegistrationClearanceService {
         User lecturer = userRepository.findByUsername(actor).orElseThrow(() -> new IllegalArgumentException("Lecturer account not found."));
         if (lecturer.getRoles().stream().noneMatch(Set.of("LECTURER", "ADJUNCT")::contains)) throw new SecurityException("Only a lecturer can issue this activation code.");
         Student student = studentRepository.findByIdWithDetails(studentId).orElseThrow(() -> new IllegalArgumentException("Student not found."));
+        if (!"ACTIVE".equalsIgnoreCase(student.getStatus())) throw new IllegalArgumentException("This student record is not active.");
         if (student.getProgramme() == null || student.getLevel() == null) throw new IllegalArgumentException("The student must have a programme and level on the official roster.");
         AcademicSession session = requireSession();
         boolean assigned = courseAllocationRepository.findByLecturerId(lecturer.getId()).stream()
@@ -145,10 +146,10 @@ public class RegistrationClearanceService {
         Student student = studentOf(username);
         AcademicSession session = requireSession();
         RegistrationClearance clearance = repository.findByStudentIdAndAcademicSessionId(student.getId(), session.getId())
-                .orElseThrow(() -> new IllegalArgumentException("No registration code has been issued yet. Take your payment slip to your Level Adviser."));
+                .orElseThrow(() -> new IllegalArgumentException("No full-application code has been issued yet. Take your payment slip to your Level Adviser or assigned course lecturer."));
         if (!Set.of("LEVEL_ADVISER", "LECTURER").contains(clearance.getSource())) throw new IllegalArgumentException("Your Level Adviser or assigned course lecturer must verify your payment slip and issue your activation code first.");
         String code = suppliedCode == null ? "" : suppliedCode.trim();
-        if (code.isBlank() || !clearance.getRegistrationCode().equalsIgnoreCase(code)) throw new IllegalArgumentException("That registration code is incorrect. Check the code issued by your Level Adviser.");
+        if (code.isBlank() || !clearance.getRegistrationCode().equalsIgnoreCase(code)) throw new IllegalArgumentException("That activation code is incorrect. Check the code issued by your Level Adviser or assigned course lecturer.");
         if (!"APPROVED".equals(clearance.getStatus())) {
             clearance.setStatus("APPROVED");
             clearance.setNote("Full CSDT-DAS application activated by the student using the code issued by the Level Adviser.");
@@ -168,7 +169,7 @@ public class RegistrationClearanceService {
         String code = suppliedCode == null ? "" : suppliedCode.trim();
         if (!Set.of("LEVEL_ADVISER", "LECTURER").contains(clearance.getSource()) || code.isBlank()
                 || !clearance.getRegistrationCode().equalsIgnoreCase(code)) {
-            throw new IllegalArgumentException("The full-application activation code is incorrect. Check with your Level Adviser.");
+            throw new IllegalArgumentException("The full-application activation code is incorrect. Check with your Level Adviser or assigned course lecturer.");
         }
         if (!"APPROVED".equals(clearance.getStatus())) {
             clearance.setStatus("APPROVED");
