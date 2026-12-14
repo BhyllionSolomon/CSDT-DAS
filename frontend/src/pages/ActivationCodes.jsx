@@ -11,7 +11,7 @@ const lecturerRole = user => hasRole(user, 'LECTURER', 'ADJUNCT', 'LEVEL_ADVISER
 
 function ActivationCodes() {
     const { user } = useAuth()
-    const [mode, setMode] = useState('course')
+    const [mode, setMode] = useState(lecturerRole(user) ? 'course' : hasRole(user, 'LEVEL_ADVISER') ? 'adviser' : 'course')
     const [allocations, setAllocations] = useState([])
     const [selectedKey, setSelectedKey] = useState('')
     const [cohort, setCohort] = useState([])
@@ -243,10 +243,10 @@ function ActivationCodes() {
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm text-left">
                                     <thead className="theme-text-muted text-xs uppercase" style={{ backgroundColor: 'var(--surface-soft)' }}>
-                                        <tr><th className="px-4 py-2">Matric number</th><th className="px-4 py-2">Student name</th><th className="px-4 py-2">Account status</th></tr>
+                                        <tr><th className="px-4 py-2">Matric number</th><th className="px-4 py-2">Student name</th></tr>
                                     </thead>
                                     <tbody className="divide-y theme-border">
-                                        {cohort.map(s => <tr key={s.studentId}><td className="px-4 py-2">{s.matricNumber}</td><td className="px-4 py-2">{s.fullName}</td><td className="px-4 py-2">{s.userId ? 'Account linked' : 'Activation required or code already issued'}</td></tr>)}
+                                        {cohort.map(s => <tr key={s.studentId}><td className="px-4 py-2">{s.matricNumber}</td><td className="px-4 py-2">{s.fullName}</td></tr>)}
                                     </tbody>
                                 </table>
                             </div>
