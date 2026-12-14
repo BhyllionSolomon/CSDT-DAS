@@ -198,6 +198,7 @@ export const studentGroups = [
     { label: 'Academics', items: [
             { to: '/register-courses', label: 'Course Registration' },
             { to: '/my-registration', label: 'Registration & Payment' },
+            { to: '/student-activation', label: 'Application Activation' },
             { to: '/timetable', label: 'Teaching Timetable' },
             { to: '/my-exam-timetable', label: 'My Examination Timetable' },
             { to: '/my-carryovers', label: 'Carry-Over Courses' },
