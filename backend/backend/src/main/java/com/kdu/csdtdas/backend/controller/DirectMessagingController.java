@@ -27,6 +27,11 @@ public class DirectMessagingController {
     public record TypingRequest(Boolean typing) {}
     @GetMapping("/{recipientId}")
     public Object conversation(@PathVariable Long recipientId,Authentication auth){return service.conversation(auth.getName(),recipientId);}
+    public record EditRequest(String content) {}
+    @PutMapping("/{messageId}")
+    public Object edit(@PathVariable Long messageId, @RequestBody EditRequest request, Authentication auth) {
+        return service.edit(auth.getName(), messageId, request == null ? null : request.content());
+    }
     @PostMapping
     public Object send(@RequestBody DirectMessagingService.SendRequest request,Authentication auth){return service.send(auth.getName(),request);}
     @PostMapping(value="/{recipientId}/attachment",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
