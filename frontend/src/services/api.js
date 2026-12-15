@@ -92,12 +92,20 @@ api.interceptors.response.use(
             return api.request(config)
         }
 
-        // Expired or missing login -> back to sign-in.
+        // Refresh the short-lived access JWT using the HttpOnly rotating session cookie.
         const url = config?.url || ''
-        if (error.response?.status === 401 && !url.startsWith('/auth/')) {
-            sessionStorage.removeItem('csdtdas_token')
-            sessionStorage.removeItem('csdtdas_user')
-            if (window.location.pathname !== '/login') window.location.assign('/login')
+        if (error.response?.status === 401 && config && !config._sessionRetry && !url.startsWith('/auth/')) {
+            config._sessionRetry = true
+            try {
+                const refreshed = await api.post('/auth/refresh')
+                sessionStorage.setItem('csdtdas_token', refreshed.data.token)
+                config.headers.Authorization = 'Bearer ' + refreshed.data.token
+                return api.request(config)
+            } catch {
+                sessionStorage.removeItem('csdtdas_token')
+                sessionStorage.removeItem('csdtdas_user')
+                if (window.location.pathname !== '/login') window.location.assign('/login')
+            }
         }
         return Promise.reject(error)
     }
