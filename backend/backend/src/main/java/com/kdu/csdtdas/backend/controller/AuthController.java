@@ -71,8 +71,12 @@ public class AuthController {
             LoginResponse login = studentSignup.register(
                     id, request.getUsername(), request.getPassword(), request.getActivationCode(),
                     request.getEmail(), ClientIp.of(http));
-            return ResponseEntity.ok(new AuthDTOs.SignupResult(false,
-                    "Account created. Sign in to use the access granted by your activation code.", login));
+            User account = userService.getByLoginIdentifier(login.getUsername());
+            var tokens = persistentLogin.create(account);
+            login.setToken(tokens.accessToken());
+            return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, refreshCookie(tokens.refreshToken()).toString())
+                    .body(new AuthDTOs.SignupResult(false,
+                    "Account created. Your secure session is ready.", login));
         }
 
         User created = userService.signup(
@@ -88,9 +92,12 @@ public class AuthController {
             ));
         }
 
-        return ResponseEntity.ok(new AuthDTOs.SignupResult(
-                false, "Account created.", loginFor(request.getUsername(), request.getPassword())
-        ));
+        LoginResponse login = loginFor(request.getUsername(), request.getPassword());
+        User account = userService.getByLoginIdentifier(request.getUsername());
+        var tokens = persistentLogin.create(account);
+        login.setToken(tokens.accessToken());
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, refreshCookie(tokens.refreshToken()).toString())
+                .body(new AuthDTOs.SignupResult(false, "Account created.", login));
     }
 
     @PostMapping("/signup/verify")
