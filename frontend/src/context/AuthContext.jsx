@@ -1,13 +1,39 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { login as loginRequest, signup as signupRequest, getCurrentUser } from '../services/authService'
+import { login as loginRequest, signup as signupRequest, getCurrentUser, refreshSession, endSession } from '../services/authService'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
+    const [authReady, setAuthReady] = useState(false)
     const [user, setUser] = useState(() => {
         const stored = sessionStorage.getItem('csdtdas_user')
         return stored ? JSON.parse(stored) : null
     })
+
+    useEffect(() => {
+        let active = true
+        async function restore() {
+            try {
+                let token = sessionStorage.getItem('csdtdas_token')
+                if (!token) {
+                    const session = await refreshSession()
+                    token = session.token
+                    sessionStorage.setItem('csdtdas_token', token)
+                }
+                const profile = await getCurrentUser()
+                if (!active) return
+                sessionStorage.setItem('csdtdas_user', JSON.stringify(profile))
+                setUser(profile)
+            } catch {
+                if (!active) return
+                sessionStorage.removeItem('csdtdas_token')
+                sessionStorage.removeItem('csdtdas_user')
+                setUser(null)
+            } finally { if (active) setAuthReady(true) }
+        }
+        restore()
+        return () => { active = false }
+    }, [])
 
     async function afterAuth(data) {
         sessionStorage.setItem('csdtdas_token', data.token)
@@ -38,6 +64,7 @@ export function AuthProvider({ children }) {
     }
 
     function logout() {
+        endSession().catch(() => {})
         sessionStorage.removeItem('csdtdas_token')
         sessionStorage.removeItem('csdtdas_user')
         setUser(null)
@@ -70,7 +97,7 @@ export function AuthProvider({ children }) {
     }, [user?.username])
 
     return (
-        <AuthContext.Provider value={{ user, login, signup, logout, refreshUser }}>
+        <AuthContext.Provider value={{ user, login, signup, logout, refreshUser, authReady }}>
             {children}
         </AuthContext.Provider>
     )
