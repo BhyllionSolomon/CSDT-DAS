@@ -241,16 +241,21 @@ function ProjectCases() {
                                     </div>
                                 </div>
 
-                                <div className="flex gap-2 flex-wrap mt-3 text-xs">
-                                    
-                                    {c.missed > 0 && <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700">{c.missed} missed</span>}
-                                    <span className={`px-2 py-0.5 rounded-full ${OUTCOME_TONE[c.latestOutcome]}`}>{OUTCOME_LABEL[c.latestOutcome]}</span>
-                                </div>
                                 {c.alerts.length > 0 && <p className="text-xs text-amber-700 mt-2">{c.alerts[0]}</p>}
                                 </Link>
+                                <div className="mt-3 flex gap-2 flex-wrap items-center text-xs">
+                                    {c.missed > 0 && <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700">{c.missed} missed</span>}
+                                    <span className={`px-2 py-0.5 rounded-full ${OUTCOME_TONE[c.latestOutcome]}`}>{OUTCOME_LABEL[c.latestOutcome]}</span>
+                                    {c.latestOutcome === 'NONE' ? (
+                                        <button type="button" disabled aria-disabled="true" title="Schedule this student's presentation first"
+                                            className="border border-slate-300 bg-slate-100 text-slate-400 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-not-allowed">Prep-Presentation</button>
+                                    ) : (
+                                        <Link to={`/project-cases/${c.id}?tab=prep-presentation`}
+                                            className="border border-emerald-400 text-emerald-700 rounded-lg px-3 py-1.5 text-xs font-semibold hover:bg-emerald-50">Prep-Presentation</Link>
+                                    )}
+                                </div>
                                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t theme-border pt-3">
                                     <Link to={`/project-cases/${c.id}?tab=meetings`} className="border theme-border rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-80">Meetings ({c.meetings})</Link>
-                                    {c.latestOutcome === 'NONE' && <Link to={`/project-cases/${c.id}?tab=presentations`} className="border border-amber-300 text-amber-700 rounded-lg px-3 py-1.5 text-xs font-semibold hover:opacity-80">Not Scheduled</Link>}
                                     {!canViewAll || !all ? <>
                                         <button type="button" onClick={() => setSelectedStudent(c)} className="rounded-lg px-3 py-1.5 text-xs font-semibold accent-gradient text-white">Send Message</button>
                                         {c.studentUserId ? <span className="text-xs text-green-700 font-semibold">Account activated</span> : <button type="button" disabled={activation[c.id]?.busy} onClick={() => { setActivationTarget(c); setActivation(current => ({ ...current, [c.id]: {} })) }} className="border theme-border rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50">Activate Student</button>}
