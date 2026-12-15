@@ -105,7 +105,7 @@ function LecturerStudents() {
         try {
             const url = '/course-access-codes/course/' + group.courseId + '/session/' + group.academicSessionId + '/semester/' + group.semester
             const response = await api.post(url)
-            setGeneratedCode({ course: group.courseCode, code: response.data.code, message: response.data.message })
+            setGeneratedCode({ groupId: String(group.id), course: group.courseCode, code: response.data.code, message: response.data.message })
         } catch (err) { setError(err.response?.data?.message || err.message || 'Unable to generate course code.') }
         finally { setIssuingCode(null) }
     }
@@ -219,7 +219,7 @@ function LecturerStudents() {
                                 </span>
                             </div>
                         </div>
-                        {activationMessage.includes(group.courseCode) && (
+                        {generatedCode?.groupId === String(group.id) && (\n                            <div className="px-4 py-3 border-b theme-border" style={{ backgroundColor: 'var(--surface-soft)' }}>\n                                <p className="font-semibold">{generatedCode.course} shared course access code</p>\n                                <p className="text-sm theme-text-muted mt-1">{generatedCode.message}</p>\n                                <div className="flex flex-wrap items-center gap-3 mt-2">\n                                    <code className="text-xl font-bold tracking-wide">{generatedCode.code}</code>\n                                    <button type="button" className="rounded-lg border theme-border px-3 py-2 text-sm font-semibold" onClick={() => navigator.clipboard?.writeText(generatedCode.code)}>Copy code</button>\n                                </div>\n                                <p className="text-xs theme-text-muted mt-1">Send this same code to all eligible students taking this course.</p>\n                            </div>\n                        )}\n                        {activationMessage.includes(group.courseCode) && (
                             <p className="px-4 py-2 text-sm text-green-700 bg-green-50">{activationMessage}</p>
                         )}
                         {group.students.length === 0 ? (
