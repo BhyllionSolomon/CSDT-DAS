@@ -1,6 +1,14 @@
 import api from './api'
 
-export async function refreshSession() {\n    return (await api.post('/auth/refresh')).data\n}\n\nexport async function endSession() {\n    return api.post('/auth/logout')\n}\n\nexport async function login(username, password) {
+export async function refreshSession() {
+    return (await api.post('/auth/refresh')).data
+}
+
+export async function endSession() {
+    return api.post('/auth/logout')
+}
+
+export async function login(username, password) {
     return (await api.post('/auth/login', { username, password })).data
 }
 
