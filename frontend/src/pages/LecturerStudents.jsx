@@ -33,6 +33,8 @@ function LecturerStudents() {
     const [refreshKey, setRefreshKey] = useState(0)
     const [activatingGroupId, setActivatingGroupId] = useState(null)
     const [activationMessage, setActivationMessage] = useState('')
+    const [generatedCode, setGeneratedCode] = useState(null)
+    const [issuingCode, setIssuingCode] = useState(null)
 
     useEffect(() => {
         let active = true
@@ -98,6 +100,16 @@ function LecturerStudents() {
         }
     }
 
+    async function issueCode(group) {
+        setIssuingCode(String(group.id)); setError(null); setGeneratedCode(null)
+        try {
+            const url = '/course-access-codes/course/' + group.courseId + '/session/' + group.academicSessionId + '/semester/' + group.semester
+            const response = await api.post(url)
+            setGeneratedCode({ course: group.courseCode, code: response.data.code, message: response.data.message })
+        } catch (err) { setError(err.response?.data?.message || err.message || 'Unable to generate course code.') }
+        finally { setIssuingCode(null) }
+    }
+
     const totalCohortPlaces = groups.reduce((sum, group) => sum + group.students.length, 0)
     const totalRegistrations = groups.reduce(
         (sum, group) => sum + group.students.filter(student => student.registrationStatus === 'REGISTERED').length, 0
@@ -137,6 +149,7 @@ function LecturerStudents() {
             </div>
 
             {error && <div className="card p-4 text-sm text-red-600">{error}</div>}
+            {generatedCode && <div className="card p-4 space-y-2"><p className="font-semibold">{generatedCode.course} shared course access code</p><p className="text-sm theme-text-muted">{generatedCode.message}</p><div className="flex items-center gap-3"><code className="text-xl font-bold">{generatedCode.code}</code><button type="button" className="rounded-lg border theme-border px-3 py-2 text-sm" onClick={() => navigator.clipboard?.writeText(generatedCode.code)}>Copy code</button></div><p className="text-xs theme-text-muted">Send this same code to all eligible students taking this course.</p></div>}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="card p-4">
@@ -194,6 +207,7 @@ function LecturerStudents() {
                                         >
                                             {activatingGroupId === String(group.id) ? 'Activating…' : 'Activate students'}
                                         </button>
+                                        <button type="button" onClick={() => issueCode(group)} disabled={issuingCode === String(group.id)} className="rounded-lg bg-white/15 px-3 py-1 text-xs font-semibold disabled:opacity-50">{issuingCode === String(group.id) ? 'Generating…' : 'Generate course code'}</button>
                                     </div>
                                     <p className="text-xs text-white/70 mt-1">
                                         {group.academicSessionName} · {group.semester} semester

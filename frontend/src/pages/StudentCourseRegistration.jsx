@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getAllSessions } from '../services/sessionService'
 import { currentSessionOf } from '../utils/registrationHelpers'
+import api from '../services/api'
 import RegistrationPlanner from '../components/RegistrationPlanner'
 
 function StudentCourseRegistration() {
@@ -11,6 +12,9 @@ function StudentCourseRegistration() {
     const [sessionId, setSessionId] = useState('')
     const [semester, setSemester] = useState('FIRST')
     const [registeredNow, setRegisteredNow] = useState(false)
+    const [joinCode, setJoinCode] = useState('')
+    const [joinMessage, setJoinMessage] = useState('')
+    const [joining, setJoining] = useState(false)
 
     useEffect(() => {
         getAllSessions().then((s) => {
@@ -19,6 +23,13 @@ function StudentCourseRegistration() {
             if (current) setSessionId(String(current.id))
         })
     }, [])
+
+    async function joinCourse(event) {
+        event.preventDefault(); setJoining(true); setJoinMessage('')
+        try { const response = await api.post('/course-access-codes/redeem', { code: joinCode }); setJoinMessage(response.data.message || 'Course joined successfully.'); setJoinCode('') }
+        catch (err) { setJoinMessage(err.response?.data?.message || err.message || 'Unable to join course.') }
+        finally { setJoining(false) }
+    }
 
     if (!user.studentId) {
         return (
@@ -36,6 +47,7 @@ function StudentCourseRegistration() {
         <div className="max-w-3xl">
             <h2 className="text-2xl font-bold mb-1">Course Registration</h2>
             <p className="theme-text-muted text-sm mb-6">{user.fullName} · {user.programmeName} · {user.levelName}</p>
+            <form onSubmit={joinCourse} className="card p-4 mb-6 space-y-3"><div><h3 className="font-semibold">Join a course with lecturer code</h3><p className="text-sm theme-text-muted">Enter the shared code sent by your lecturer. Each course has its own code.</p></div><div className="flex flex-wrap gap-2"><input value={joinCode} onChange={e => setJoinCode(e.target.value)} placeholder="Enter course access code" className="flex-1 min-w-0 border theme-border rounded-lg px-3 py-2 text-sm" /><button disabled={joining || !joinCode.trim()} className="rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" style={{background:"var(--accent)"}}>{joining ? "Joining…" : "Join course"}</button></div>{joinMessage && <p className="text-sm">{joinMessage}</p>}</form>
 
             {registeredNow && (
                 <div className="mb-4 px-4 py-3 rounded-lg bg-green-50 text-green-700 text-sm">
