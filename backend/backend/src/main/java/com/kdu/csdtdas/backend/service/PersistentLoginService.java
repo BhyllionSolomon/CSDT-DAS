@@ -29,7 +29,7 @@ public class PersistentLoginService {
         this.sessions = sessions; this.users = users; this.jwt = jwt;
     }
 
-    public record SessionTokens(String refreshToken, String accessToken) {}
+    public record SessionTokens(String refreshToken, String accessToken, User user) {}
 
     public SessionTokens create(User user) {
         byte[] bytes = new byte[48]; random.nextBytes(bytes);
@@ -38,7 +38,7 @@ public class PersistentLoginService {
         session.setUser(user); session.setTokenHash(hash(raw));
         session.setExpiresAt(LocalDateTime.now().plusDays(SESSION_DAYS));
         sessions.save(session);
-        return new SessionTokens(raw, jwt.generateToken(user.getUsername(), user.getRole(), user.getRoles()));
+        return new SessionTokens(raw, jwt.generateToken(user.getUsername(), user.getRole(), user.getRoles()), user);
     }
 
     public SessionTokens rotate(String raw) {
