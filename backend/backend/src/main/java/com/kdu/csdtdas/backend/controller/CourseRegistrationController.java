@@ -169,6 +169,31 @@ public class CourseRegistrationController {
         return ResponseEntity.ok(registrations);
     }
 
+    /** Lecturer activation is course-scoped: it registers the active cohort for this one offering only. */
+    @PostMapping("/course/{courseId}/session/{academicSessionId}/semester/{semester}/lecturer-activate")
+    public ResponseEntity<Integer> lecturerActivateCohort(
+            @PathVariable Long courseId,
+            @PathVariable Long academicSessionId,
+            @PathVariable String semester,
+            Authentication authentication
+    ) {
+        User actor = currentUser(authentication);
+        assertLecturerOwnsCourse(actor, courseId, academicSessionId, semester);
+        int activated = courseRegistrationService.registerAllMatching(courseId, academicSessionId, semester);
+        return ResponseEntity.ok(activated);
+    }
+
+    private void assertLecturerOwnsCourse(User user, Long courseId, Long sessionId, String semester) {
+        boolean lecturer = user.getRoles().stream()
+                .anyMatch(role -> Set.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER").contains(role));
+        boolean assigned = lecturer && courseAllocationRepository.findByLecturerId(user.getId()).stream().anyMatch(a ->
+                a.getCourse().getId().equals(courseId)
+                        && a.getAcademicSession().getId().equals(sessionId)
+                        && a.getSemester().equalsIgnoreCase(semester)
+                        && (a.getStatus() == null || !"INACTIVE".equalsIgnoreCase(a.getStatus())));
+        if (!assigned) throw new AccessDeniedException("You may activate students only for a course allocated to you.");
+    }
+
     @PostMapping("/course/{courseId}/session/{academicSessionId}/semester/{semester}/register-all")
     public ResponseEntity<Integer> registerAllMatching(
             @PathVariable Long courseId,

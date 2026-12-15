@@ -30,6 +30,9 @@ function LecturerStudents() {
     const [query, setQuery] = useState('')
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
+    const [refreshKey, setRefreshKey] = useState(0)
+    const [activatingGroupId, setActivatingGroupId] = useState(null)
+    const [activationMessage, setActivationMessage] = useState('')
 
     useEffect(() => {
         let active = true
@@ -75,7 +78,25 @@ function LecturerStudents() {
         if (user?.id) load()
         else setLoading(false)
         return () => { active = false }
-    }, [user?.id])
+    }, [user?.id, refreshKey])
+
+    async function activateCourseCohort(group) {
+        const key = String(group.id)
+        setActivatingGroupId(key)
+        setActivationMessage('')
+        setError(null)
+        try {
+            const response = await api.post(
+                `/course-registrations/course/${group.courseId}/session/${group.academicSessionId}/semester/${group.semester}/lecturer-activate`
+            )
+            setActivationMessage(`${response.data} student(s) activated for ${group.courseCode}. Access is limited to this course offering.`)
+            setRefreshKey(value => value + 1)
+        } catch (err) {
+            setError(err.response?.data?.message || err.message || 'Unable to activate this course cohort.')
+        } finally {
+            setActivatingGroupId(null)
+        }
+    }
 
     const totalCohortPlaces = groups.reduce((sum, group) => sum + group.students.length, 0)
     const totalRegistrations = groups.reduce(
@@ -162,7 +183,18 @@ function LecturerStudents() {
                         <div className="px-4 py-3 theme-sidebar text-white">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <p className="font-bold">{group.courseCode} — {group.courseTitle}</p>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <p className="font-bold">{group.courseCode} — {group.courseTitle}</p>
+                                        <button
+                                            type="button"
+                                            onClick={() => activateCourseCohort(group)}
+                                            disabled={activatingGroupId === String(group.id) || group.students.length === 0}
+                                            className="rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-50 px-3 py-1 text-xs font-semibold"
+                                            title="Activate the eligible student cohort for this course only"
+                                        >
+                                            {activatingGroupId === String(group.id) ? 'Activating…' : 'Activate students'}
+                                        </button>
+                                    </div>
                                     <p className="text-xs text-white/70 mt-1">
                                         {group.academicSessionName} · {group.semester} semester
                                         {group.levelName ? ` · ${group.levelName}` : ''}
@@ -173,6 +205,9 @@ function LecturerStudents() {
                                 </span>
                             </div>
                         </div>
+                        {activationMessage.includes(group.courseCode) && (
+                            <p className="px-4 py-2 text-sm text-green-700 bg-green-50">{activationMessage}</p>
+                        )}
                         {group.students.length === 0 ? (
                             <p className="p-4 text-sm theme-text-muted">No students are currently listed in this course cohort.</p>
                         ) : (
