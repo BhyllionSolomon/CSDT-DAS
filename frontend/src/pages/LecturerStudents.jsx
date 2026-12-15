@@ -219,7 +219,18 @@ function LecturerStudents() {
                                 </span>
                             </div>
                         </div>
-                        {generatedCode?.groupId === String(group.id) && (\n                            <div className="px-4 py-3 border-b theme-border" style={{ backgroundColor: 'var(--surface-soft)' }}>\n                                <p className="font-semibold">{generatedCode.course} shared course access code</p>\n                                <p className="text-sm theme-text-muted mt-1">{generatedCode.message}</p>\n                                <div className="flex flex-wrap items-center gap-3 mt-2">\n                                    <code className="text-xl font-bold tracking-wide">{generatedCode.code}</code>\n                                    <button type="button" className="rounded-lg border theme-border px-3 py-2 text-sm font-semibold" onClick={() => navigator.clipboard?.writeText(generatedCode.code)}>Copy code</button>\n                                </div>\n                                <p className="text-xs theme-text-muted mt-1">Send this same code to all eligible students taking this course.</p>\n                            </div>\n                        )}\n                        {activationMessage.includes(group.courseCode) && (
+                        {generatedCode?.groupId === String(group.id) && (
+                            <div className="px-4 py-3 border-b theme-border" style={{ backgroundColor: 'var(--surface-soft)' }}>
+                                <p className="font-semibold">{generatedCode.course} shared course access code</p>
+                                <p className="text-sm theme-text-muted mt-1">{generatedCode.message}</p>
+                                <div className="flex flex-wrap items-center gap-3 mt-2">
+                                    <code className="text-xl font-bold tracking-wide">{generatedCode.code}</code>
+                                    <button type="button" className="rounded-lg border theme-border px-3 py-2 text-sm font-semibold" onClick={() => navigator.clipboard?.writeText(generatedCode.code)}>Copy code</button>
+                                </div>
+                                <p className="text-xs theme-text-muted mt-1">Send this same code to all eligible students taking this course.</p>
+                            </div>
+                        )}
+                        {activationMessage.includes(group.courseCode) && (
                             <p className="px-4 py-2 text-sm text-green-700 bg-green-50">{activationMessage}</p>
                         )}
                         {group.students.length === 0 ? (
