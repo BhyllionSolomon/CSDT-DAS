@@ -12,6 +12,8 @@ export const saveAssessment = (id, body) => data(api.put(`/project-suite/cases/$
 export const schedulePresentation = (id, body) => data(api.post(`/project-suite/cases/${id}/presentations`, body))
 export const setOutcome = (presentationId, body) => data(api.put(`/project-suite/presentations/${presentationId}/outcome`, body))
 export const addFeedback = (presentationId, body) => data(api.post(`/project-suite/presentations/${presentationId}/feedback`, body))
+export const getPrepPresentationAssessments = (id) => data(api.get(`/project-suite/cases/${id}/prep-presentations`))
+export const savePrepPresentationAssessment = (id, body) => data(api.post(`/project-suite/cases/${id}/prep-presentations`, body))
 
 export const getMyProject = () => data(api.get('/project-suite/mine'))
 export const getMyStudentProjectThread = (sessionId) => data(api.get('/project-suite/student-messages/mine', { params: { sessionId } }))
