@@ -10,6 +10,10 @@ import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.service.CurrentUserService;
 import com.kdu.csdtdas.backend.service.StudentSignupService;
 import com.kdu.csdtdas.backend.service.UserService;
+import com.kdu.csdtdas.backend.service.PersistentLoginService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
+import java.time.Duration;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -26,16 +30,32 @@ public class AuthController {
     private final UserService userService;
     private final CurrentUserService currentUserService;
     private final StudentSignupService studentSignup;
+    private final PersistentLoginService persistentLogin;
 
-    public AuthController(UserService userService, CurrentUserService currentUserService, StudentSignupService studentSignup) {
+    public AuthController(UserService userService, CurrentUserService currentUserService, StudentSignupService studentSignup, PersistentLoginService persistentLogin) {
         this.userService = userService;
         this.currentUserService = currentUserService;
         this.studentSignup = studentSignup;
+        this.persistentLogin = persistentLogin;
     }
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
-        return ResponseEntity.ok(loginFor(request.getUsername(), request.getPassword()));
+        LoginResponse response = loginFor(request.getUsername(), request.getPassword());
+        return withSession(response, userService.getByLoginIdentifier(request.getUsername()));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(@CookieValue(value = "CSDTDAS_REFRESH", required = false) String refreshToken) {
+        var tokens = persistentLogin.rotate(refreshToken);
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, refreshCookie(tokens.refreshToken()).toString())
+                .body(loginResponse(tokens.accessToken(), tokens.user()));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@CookieValue(value = "CSDTDAS_REFRESH", required = false) String refreshToken) {
+        persistentLogin.revoke(refreshToken);
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, expiredRefreshCookie().toString()).build();
     }
 
     /**
@@ -75,7 +95,9 @@ public class AuthController {
 
     @PostMapping("/signup/verify")
     public ResponseEntity<LoginResponse> verify(@RequestBody VerifyRequest body, HttpServletRequest http) {
-        return ResponseEntity.ok(studentSignup.verify(body.idNumber(), body.code(), ClientIp.of(http)));
+        LoginResponse response = studentSignup.verify(body.idNumber(), body.code(), ClientIp.of(http));
+        User user = userService.getByLoginIdentifier(response.getUsername());
+        return withSession(response, user);
     }
 
     @PostMapping("/signup/resend")
@@ -90,6 +112,31 @@ public class AuthController {
             throw new IllegalArgumentException("Not authenticated.");
         }
         return ResponseEntity.ok(currentUserService.build(authentication.getName()));
+    }
+
+    private ResponseEntity<LoginResponse> withSession(LoginResponse response, User user) {
+        var tokens = persistentLogin.create(user);
+        response.setToken(tokens.accessToken());
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, refreshCookie(tokens.refreshToken()).toString()).body(response);
+    }
+
+    private ResponseCookie refreshCookie(String token) {
+        return ResponseCookie.from("CSDTDAS_REFRESH", token).httpOnly(true).secure(true).sameSite("None")
+                .path("/api/auth").maxAge(Duration.ofDays(PersistentLoginService.SESSION_DAYS)).build();
+    }
+
+    private ResponseCookie expiredRefreshCookie() {
+        return ResponseCookie.from("CSDTDAS_REFRESH", "").httpOnly(true).secure(true).sameSite("None")
+                .path("/api/auth").maxAge(Duration.ZERO).build();
+    }
+
+    private LoginResponse loginResponse(String token, User user) {
+        LoginResponse response = new LoginResponse(token, user.getUsername(), user.getFullName(), user.getRole());
+        if (user.getProgramme() != null) {
+            response.setProgrammeId(user.getProgramme().getId());
+            response.setProgrammeName(user.getProgramme().getName());
+        }
+        return response;
     }
 
     private LoginResponse loginFor(String username, String password) {
