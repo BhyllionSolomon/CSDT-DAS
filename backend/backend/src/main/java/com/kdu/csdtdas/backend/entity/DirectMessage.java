@@ -20,6 +20,7 @@ public class DirectMessage {
     @Column(length=120) private String attachmentType;
     private Long attachmentSize;
     @Column(nullable = false) private LocalDateTime createdAt;
+    private LocalDateTime editedAt;
     private LocalDateTime readAt;
     public DirectMessage() {}
     @PrePersist public void prePersist() { if (createdAt == null) createdAt = LocalDateTime.now(); }
@@ -31,5 +32,6 @@ public class DirectMessage {
     public String getAttachmentType(){return attachmentType;} public void setAttachmentType(String v){attachmentType=v;}
     public Long getAttachmentSize(){return attachmentSize;} public void setAttachmentSize(Long v){attachmentSize=v;}
     public LocalDateTime getCreatedAt(){return createdAt;}
+    public LocalDateTime getEditedAt(){return editedAt;} public void setEditedAt(LocalDateTime v){editedAt=v;}
     public LocalDateTime getReadAt(){return readAt;} public void setReadAt(LocalDateTime v){readAt=v;}
 }

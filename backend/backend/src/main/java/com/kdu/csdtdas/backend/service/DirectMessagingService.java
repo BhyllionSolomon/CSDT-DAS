@@ -35,7 +35,7 @@ public class DirectMessagingService {
     }
     public record Person(Long id, String fullName, String username, String role, String matricNumber, String programme, String level) {}
     public record AttachmentView(Long id, String name, String type, long size) {}
-    public record MessageView(Long id, Long senderId, String sender, Long recipientId, String content, String createdAt, String readAt, boolean mine, AttachmentView attachment) {}
+    public record MessageView(Long id, Long senderId, String sender, Long recipientId, String content, String createdAt, String editedAt, String readAt, boolean mine, AttachmentView attachment) {}
     public record ThreadView(Person person, List<MessageView> messages) {}
     public record InboxView(Person person, String lastMessage, String lastMessageAt, boolean lastMessageMine, String lastMessageReadAt, long unreadCount) {}
     public record SendRequest(Long recipientId, String content) {}
@@ -110,6 +110,25 @@ public class DirectMessagingService {
         pushNotifications.notifyUser(other.getId(), actor.getFullName(), m.getId());
         return conversation(username,other.getId());
     }
+    public ThreadView edit(String username, Long messageId, String content) {
+        User actor = current(username);
+        DirectMessage message = messages.findById(messageId).orElseThrow(() -> bad("Message not found."));
+        if (!message.getSender().getId().equals(actor.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("You can edit only messages you sent.");
+        }
+        if (message.getCreatedAt().isBefore(LocalDateTime.now().minusHours(24))) {
+            throw bad("Messages can be edited within 24 hours of sending.");
+        }
+        String revised = content == null ? "" : content.trim();
+        if (revised.isBlank() || revised.length() > 2000) {
+            throw bad("Edited message must contain 1 to 2,000 characters.");
+        }
+        message.setContent(revised);
+        message.setEditedAt(LocalDateTime.now());
+        messages.save(message);
+        return conversation(username, message.getRecipient().getId());
+    }
+
     public ThreadView sendAttachment(String username, Long recipientId, String content, MultipartFile file) {
         User actor=current(username);
         if(recipientId==null) throw bad("Select a recipient.");
@@ -165,7 +184,7 @@ public class DirectMessagingService {
         AttachmentView a=m.getAttachmentName()==null?null:attachments.findAttachmentIdByMessageId(m.getId())
             .map(id->new AttachmentView(id,m.getAttachmentName(),m.getAttachmentType(),m.getAttachmentSize()==null?0:m.getAttachmentSize()))
             .orElse(null);
-        return new MessageView(m.getId(),m.getSender().getId(),m.getSender().getFullName(),m.getRecipient().getId(),m.getContent(),m.getCreatedAt().toString(),m.getReadAt()==null?null:m.getReadAt().toString(),m.getSender().getId().equals(actor.getId()),a);
+        return new MessageView(m.getId(),m.getSender().getId(),m.getSender().getFullName(),m.getRecipient().getId(),m.getContent(),m.getCreatedAt().toString(),m.getEditedAt()==null?null:m.getEditedAt().toString(),m.getReadAt()==null?null:m.getReadAt().toString(),m.getSender().getId().equals(actor.getId()),a);
     }
     private Person person(User u){String matric=u.getStudent()==null?null:u.getStudent().getMatricNumber();String programme=u.getProgramme()==null?(u.getStudent()!=null&&u.getStudent().getProgramme()!=null?u.getStudent().getProgramme().getName():null):u.getProgramme().getName();String level=u.getLevel()==null?(u.getStudent()!=null&&u.getStudent().getLevel()!=null?u.getStudent().getLevel().getName():null):u.getLevel().getName();return new Person(u.getId(),u.getFullName(),u.getUsername(),u.getRole(),matric,programme,level);}
     private User current(String name){return users.findByUsername(name).orElseThrow(()->bad("Signed-in user not found."));}
