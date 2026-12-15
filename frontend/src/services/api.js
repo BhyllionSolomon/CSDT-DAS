@@ -14,6 +14,7 @@ export const API_URL = String(
 const api = axios.create({
     baseURL: API_URL || '/api',
     timeout: 300000, // Render Free can take several minutes to cold-start; allow the backend to wake before failing mobile requests.
+    withCredentials: true, // Send the HttpOnly refresh-session cookie; JavaScript cannot read it.
     headers: { 'Content-Type': 'application/json' },
 })
 
