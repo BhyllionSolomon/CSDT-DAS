@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Trash2 } from 'lucide-react'
 import {
     getCase, saveStage, addMeeting, deleteMeeting, saveAssessment, schedulePresentation, setOutcome, addFeedback,
-    errorOf, STATUS_LABEL, STATUS_COLOR, OUTCOME_LABEL, OUTCOME_TONE, dateTime, day, getCoordinatorStudentRating, saveCoordinatorStudentRating,
+    errorOf, STATUS_LABEL, STATUS_COLOR, OUTCOME_LABEL, OUTCOME_TONE, dateTime, day, getCoordinatorStudentRating, saveCoordinatorStudentRating, getPrepPresentationAssessments, savePrepPresentationAssessment,
 } from '../services/projectSuiteService'
 import { Donut, Ring } from '../components/ProjectCharts'
 
@@ -90,6 +90,9 @@ function ProjectCase() {
     const [form, setForm] = useState(null)
     const [coordinatorForm, setCoordinatorForm] = useState(null)
     const [when, setWhen] = useState({ scheduledAt: '', venue: '' })
+    const [prepAssessments, setPrepAssessments] = useState([])
+    const [prepMetrics, setPrepMetrics] = useState([{ name: '', score: '', comment: '' }])
+    const [prepComment, setPrepComment] = useState('')
 
     async function load() {
         const d = await getCase(id)
@@ -106,6 +109,21 @@ function ProjectCase() {
     }
 
     useEffect(() => { load().catch((e) => setError(errorOf(e))) }, [id])
+
+    async function openPrepPresentation() {
+        setBusy(true); setError(null); setNotice(null)
+        try {
+            const saved = await getPrepPresentationAssessments(id)
+            setPrepAssessments(saved)
+            setPrepMetrics([{ name: '', score: '', comment: '' }])
+            setPrepComment('')
+            setTab('prep-presentation')
+        } catch (err) { setError(errorOf(err)) } finally { setBusy(false) }
+    }
+
+    function updatePrepMetric(index, key, value) {
+        setPrepMetrics((items) => items.map((item, i) => i === index ? { ...item, [key]: value } : item))
+    }
 
     async function run(action, success) {
         setBusy(true); setError(null); setNotice(null)
@@ -141,6 +159,10 @@ function ProjectCase() {
                     <button key={key} onClick={() => setTab(key)} className={`px-4 py-2 text-sm font-medium rounded-lg btn-press ${tab === key ? 'accent-gradient text-white shadow-sm' : 'theme-text-muted'}`}>{label}</button>
                 ))}
             </div>
+            <button type="button" onClick={openPrepPresentation} disabled={busy}
+                className="mb-6 ml-2 accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold btn-press disabled:opacity-50">
+                Prep-Presentation
+            </button>
 
             {tab === 'progress' && (
                 <div className="space-y-4">
@@ -192,6 +214,73 @@ function ProjectCase() {
                             </li>
                         ))}
                     </ul></div>
+                </div>
+            )}
+
+            {tab === 'prep-presentation' && (
+                <div className="space-y-4">
+                    <div className="card p-4 space-y-3">
+                        <div>
+                            <h3 className="font-semibold">Preparatory presentation evaluation</h3>
+                            <p className="text-sm theme-text-muted">Define the criteria for this assessment. Each criterion is scored separately out of 10. This is for supervisor-student preparation and does not affect the 10 formal project stages.</p>
+                        </div>
+                        <div className="space-y-3">
+                            {prepMetrics.map((metric, index) => (
+                                <div key={index} className="rounded-lg border theme-border p-3 space-y-2">
+                                    <div className="flex gap-2 items-center">
+                                        <input value={metric.name} onChange={(e) => updatePrepMetric(index, 'name', e.target.value)} maxLength={120}
+                                            placeholder={`Evaluation criterion ${index + 1}`} className={`${field} flex-1 min-w-0`} />
+                                        <input type="number" min="0" max="10" step="0.5" value={metric.score} onChange={(e) => updatePrepMetric(index, 'score', e.target.value)}
+                                            placeholder="/10" aria-label={`Score for criterion ${index + 1} out of 10`} className={`${field} w-24`} />
+                                        <button type="button" onClick={() => setPrepMetrics((items) => items.filter((_, i) => i !== index))} disabled={prepMetrics.length === 1}
+                                            className="text-red-500 text-sm disabled:opacity-30">Remove</button>
+                                    </div>
+                                    <input value={metric.comment} onChange={(e) => updatePrepMetric(index, 'comment', e.target.value)} maxLength={500}
+                                        placeholder="Feedback for this criterion (optional)" className={`${field} w-full`} />
+                                </div>
+                            ))}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <button type="button" onClick={() => setPrepMetrics((items) => [...items, { name: '', score: '', comment: '' }])}
+                                disabled={prepMetrics.length >= 30} className="border theme-border rounded-lg px-4 py-2 text-sm">+ Add metric</button>
+                            <span className="text-sm font-semibold">Total: {prepMetrics.reduce((sum, m) => sum + (m.score === '' ? 0 : Number(m.score)), 0).toFixed(1)} / {(prepMetrics.length * 10).toFixed(1)}</span>
+                        </div>
+                        <textarea value={prepComment} onChange={(e) => setPrepComment(e.target.value)} rows={3} maxLength={2000}
+                            placeholder="Overall guidance for the student before the formal presentation" className={`${field} w-full`} />
+                        <button type="button" disabled={busy || prepMetrics.length === 0 || prepMetrics.some((m) => !m.name.trim() || m.score === '' || !Number.isFinite(Number(m.score)) || Number(m.score) < 0 || Number(m.score) > 10)}
+                            onClick={() => run(async () => {
+                                const saved = await savePrepPresentationAssessment(id, {
+                                    metrics: prepMetrics.map((m) => ({ name: m.name.trim(), score: Number(m.score), comment: m.comment })),
+                                    generalComment: prepComment,
+                                })
+                                setPrepAssessments((items) => [saved, ...items])
+                                setPrepMetrics([{ name: '', score: '', comment: '' }])
+                                setPrepComment('')
+                            }, 'Preparatory presentation assessment saved.')}
+                            className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-semibold btn-press disabled:opacity-50">Save assessment</button>
+                    </div>
+                    <div className="space-y-3">
+                        <h3 className="font-semibold">Previous preparatory assessments</h3>
+                        {prepAssessments.length === 0 && <div className="card p-4 text-sm theme-text-muted">No preparatory presentation assessment has been saved yet.</div>}
+                        {prepAssessments.map((assessment) => (
+                            <div key={assessment.id} className="card p-4 space-y-3">
+                                <div className="flex justify-between gap-3 flex-wrap text-sm">
+                                    <b>{assessment.assessedBy}</b>
+                                    <span className="theme-text-muted">{dateTime(assessment.createdAt)}</span>
+                                    <span className="font-semibold">{Number(assessment.totalScore).toFixed(1)} / {Number(assessment.totalPossible).toFixed(1)}</span>
+                                </div>
+                                <div className="divide-y theme-border">
+                                    {assessment.metrics.map((metric, i) => (
+                                        <div key={i} className="py-2 flex justify-between gap-3 text-sm flex-wrap">
+                                            <span>{metric.name}{metric.comment ? <span className="block theme-text-muted">{metric.comment}</span> : null}</span>
+                                            <b>{Number(metric.score).toFixed(1)} / 10</b>
+                                        </div>
+                                    ))}
+                                </div>
+                                {assessment.generalComment && <p className="text-sm theme-text-muted">{assessment.generalComment}</p>}
+                            </div>
+                        ))}
+                    </div>
                 </div>
             )}
 
