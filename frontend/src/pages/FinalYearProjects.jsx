@@ -205,7 +205,7 @@ export default function FinalYearProjects() {
     if (loading) return <p className="theme-text-muted">Loading project allocation…</p>
 
     return (
-        <div className="max-w-6xl space-y-5">
+        <div className="max-w-none space-y-5">
             <div>
                 <h2 className="text-2xl font-bold mb-1">Final-Year Project Allocation</h2>
                 <p className="theme-text-muted text-sm">
@@ -231,80 +231,7 @@ export default function FinalYearProjects() {
                 <span className="text-xs theme-text-muted pb-2">{supervisors.length} eligible supervisors · {assignments.length} current allocations</span>
             </div>
 
-            {isHod && (
-                <section className="card p-4 space-y-3">
-                    <div>
-                        <h3 className="font-semibold text-lg">Find a student</h3>
-                        <p className="text-xs theme-text-muted">Search by name or matric number. The result shows the student's current supervisor; reassign directly from that row.</p>
-                    </div>
-                    <input
-                        type="search"
-                        value={assignmentSearch}
-                        onChange={e => setAssignmentSearch(e.target.value)}
-                        placeholder="Type a student name or matric number…"
-                        className="w-full sm:max-w-xl border theme-border rounded-lg px-3 py-2.5 text-sm"
-                    />
-                    {assignmentSearch.trim() ? (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead className="theme-text-muted text-xs uppercase"><tr>
-                                    <th className="p-2 text-left">Student</th>
-                                    <th className="p-2 text-left">Matric number</th>
-                                    <th className="p-2 text-left">Currently assigned to</th>
-                                    <th className="p-2 text-left">Reassign to</th>
-                                </tr></thead>
-                                <tbody className="divide-y theme-border">
-                                    {matchingAssignments.map(row => (
-                                        <tr key={row.id}>
-                                            <td className="p-2 font-medium">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <span>{row.fullName}</span>
-                                                    <button onClick={() => reassign(row)} disabled={busy}
-                                                        className="accent-gradient text-white rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Reassign</button>
-                                                </div>
-                                            </td>
-                                            <td className="p-2 whitespace-nowrap">{row.matricNumber}</td>
-                                            <td className="p-2">{row.supervisorName}<div className="text-xs theme-text-muted">{row.academicSessionName}</div></td>
-                                            <td className="p-2">
-                                                <select value={assignmentSupervisor[row.id] || row.supervisorId}
-                                                    onChange={e => setAssignmentSupervisor(prev => ({ ...prev, [row.id]: e.target.value }))}
-                                                    className="border theme-border rounded-lg px-2 py-2 min-w-44">
-                                                    {supervisors.map(s => <option key={s.userId} value={s.userId}>{s.fullName}</option>)}
-                                                </select>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {matchingAssignments.length === 0 && <tr><td colSpan="5" className="p-3 theme-text-muted">No student allocation matches that search.</td></tr>}
-                                </tbody>
-                            </table>
-                        </div>
-                    ) : (
-                        <p className="text-sm theme-text-muted">Start typing to find a student. No long allocation list is displayed.</p>
-                    )}
-                </section>
-            )}
-
-            {(isHod || canManageHierarchy) && (
-                <section className="card p-4 space-y-3">
-                    <div><h3 className="font-semibold text-lg">Find and assign an unassigned student</h3>
-                        <p className="text-xs theme-text-muted">Search active 400-level students in the selected academic session, including students not yet included in an allocation draft. Assign directly from the result.</p></div>
-                    <input type="search" value={unassignedLookup} onChange={e => setUnassignedLookup(e.target.value)}
-                        placeholder="Enter student name or matric number…"
-                        className="w-full sm:max-w-xl border theme-border rounded-lg px-3 py-2.5 text-sm" />
-                    {unassignedLookup.trim() && <div className="overflow-x-auto"><table className="w-full text-sm">
-                        <thead className="theme-text-muted text-xs uppercase"><tr><th className="p-2 text-left">Student</th><th className="p-2 text-left">Matric number</th><th className="p-2 text-left">Programme</th><th className="p-2 text-left">Session / Level</th><th className="p-2 text-left">Assign supervisor</th><th className="p-2"></th></tr></thead>
-                        <tbody className="divide-y theme-border">{unassignedMatches.map(student => <tr key={student.studentId}>
-                            <td className="p-2 font-medium">{student.fullName}<div className="text-xs text-amber-700">Unassigned</div></td>
-                            <td className="p-2 whitespace-nowrap">{student.matricNumber}</td><td className="p-2">{student.programme}</td>
-                            <td className="p-2">{student.sessionName}<div className="text-xs theme-text-muted">Level {student.levelNumber}</div></td>
-                            <td className="p-2"><select value={unassignedSupervisor[student.studentId] || ''} onChange={e => setUnassignedSupervisor(prev => ({ ...prev, [student.studentId]: e.target.value }))} className="border theme-border rounded-lg px-2 py-2 min-w-44">
-                                <option value="">Select supervisor</option>{supervisors.map(s => <option key={s.userId} value={s.userId}>{s.fullName}</option>)}
-                            </select></td><td className="p-2"><button onClick={() => assignFoundStudent(student)} disabled={busy} className="accent-gradient text-white rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-40">Assign</button></td>
-                        </tr>)}{unassignedMatches.length === 0 && <tr><td colSpan="6" className="p-3 theme-text-muted">No unassigned eligible student matches this search in the selected session.</td></tr>}</tbody>
-                    </table></div>}
-                </section>
-            )}
-
+            <div className="final-year-project-workspace"><main className="final-year-project-main min-w-0">
             {draft && (
                 <section className="space-y-4">
                     <div className="card p-4">
@@ -499,6 +426,82 @@ export default function FinalYearProjects() {
                     </div>}
                 </div>
             )}
+            </main><aside className="final-year-project-tools min-w-0 space-y-4">
+            {isHod && (
+                <section className="card p-4 space-y-3">
+                    <div>
+                        <h3 className="font-semibold text-lg">Find a student</h3>
+                        <p className="text-xs theme-text-muted">Search by name or matric number. The result shows the student's current supervisor; reassign directly from that row.</p>
+                    </div>
+                    <input
+                        type="search"
+                        value={assignmentSearch}
+                        onChange={e => setAssignmentSearch(e.target.value)}
+                        placeholder="Type a student name or matric number…"
+                        className="w-full sm:max-w-xl border theme-border rounded-lg px-3 py-2.5 text-sm"
+                    />
+                    {assignmentSearch.trim() ? (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                                <thead className="theme-text-muted text-xs uppercase"><tr>
+                                    <th className="p-2 text-left">Student</th>
+                                    <th className="p-2 text-left">Matric number</th>
+                                    <th className="p-2 text-left">Currently assigned to</th>
+                                    <th className="p-2 text-left">Reassign to</th>
+                                </tr></thead>
+                                <tbody className="divide-y theme-border">
+                                    {matchingAssignments.map(row => (
+                                        <tr key={row.id}>
+                                            <td className="p-2 font-medium">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span>{row.fullName}</span>
+                                                    <button onClick={() => reassign(row)} disabled={busy}
+                                                        className="accent-gradient text-white rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Reassign</button>
+                                                </div>
+                                            </td>
+                                            <td className="p-2 whitespace-nowrap">{row.matricNumber}</td>
+                                            <td className="p-2">{row.supervisorName}<div className="text-xs theme-text-muted">{row.academicSessionName}</div></td>
+                                            <td className="p-2">
+                                                <select value={assignmentSupervisor[row.id] || row.supervisorId}
+                                                    onChange={e => setAssignmentSupervisor(prev => ({ ...prev, [row.id]: e.target.value }))}
+                                                    className="border theme-border rounded-lg px-2 py-2 min-w-44">
+                                                    {supervisors.map(s => <option key={s.userId} value={s.userId}>{s.fullName}</option>)}
+                                                </select>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    {matchingAssignments.length === 0 && <tr><td colSpan="5" className="p-3 theme-text-muted">No student allocation matches that search.</td></tr>}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : (
+                        <p className="text-sm theme-text-muted">Start typing to find a student. No long allocation list is displayed.</p>
+                    )}
+                </section>
+            )}
+
+            {(isHod || canManageHierarchy) && (
+                <section className="card p-4 space-y-3">
+                    <div><h3 className="font-semibold text-lg">Find and assign an unassigned student</h3>
+                        <p className="text-xs theme-text-muted">Search active 400-level students in the selected academic session, including students not yet included in an allocation draft. Assign directly from the result.</p></div>
+                    <input type="search" value={unassignedLookup} onChange={e => setUnassignedLookup(e.target.value)}
+                        placeholder="Enter student name or matric number…"
+                        className="w-full sm:max-w-xl border theme-border rounded-lg px-3 py-2.5 text-sm" />
+                    {unassignedLookup.trim() && <div className="overflow-x-auto"><table className="w-full text-sm">
+                        <thead className="theme-text-muted text-xs uppercase"><tr><th className="p-2 text-left">Student</th><th className="p-2 text-left">Matric number</th><th className="p-2 text-left">Programme</th><th className="p-2 text-left">Session / Level</th><th className="p-2 text-left">Assign supervisor</th><th className="p-2"></th></tr></thead>
+                        <tbody className="divide-y theme-border">{unassignedMatches.map(student => <tr key={student.studentId}>
+                            <td className="p-2 font-medium">{student.fullName}<div className="text-xs text-amber-700">Unassigned</div></td>
+                            <td className="p-2 whitespace-nowrap">{student.matricNumber}</td><td className="p-2">{student.programme}</td>
+                            <td className="p-2">{student.sessionName}<div className="text-xs theme-text-muted">Level {student.levelNumber}</div></td>
+                            <td className="p-2"><select value={unassignedSupervisor[student.studentId] || ''} onChange={e => setUnassignedSupervisor(prev => ({ ...prev, [student.studentId]: e.target.value }))} className="border theme-border rounded-lg px-2 py-2 min-w-44">
+                                <option value="">Select supervisor</option>{supervisors.map(s => <option key={s.userId} value={s.userId}>{s.fullName}</option>)}
+                            </select></td><td className="p-2"><button onClick={() => assignFoundStudent(student)} disabled={busy} className="accent-gradient text-white rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-40">Assign</button></td>
+                        </tr>)}{unassignedMatches.length === 0 && <tr><td colSpan="6" className="p-3 theme-text-muted">No unassigned eligible student matches this search in the selected session.</td></tr>}</tbody>
+                    </table></div>}
+                </section>
+            )}
+
+            </aside></div>
         </div>
     )
 }
