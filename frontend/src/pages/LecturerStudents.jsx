@@ -58,6 +58,9 @@ function LecturerStudents() {
                             studentId: student.studentId,
                             matricNumber: student.matricNumber,
                             studentName: student.fullName,
+                            connectionStatus: registeredIds.has(String(student.studentId))
+                                ? 'CONNECTED'
+                                : 'NOT_CONNECTED',
                             registrationStatus: registeredIds.has(String(student.studentId))
                                 ? 'REGISTERED'
                                 : 'COHORT ONLY',
@@ -121,7 +124,7 @@ function LecturerStudents() {
         return groups.map(group => ({
             ...group,
             students: group.students.filter(student =>
-                [student.studentName, student.matricNumber, student.registrationStatus, group.courseCode, group.courseTitle,
+                [student.studentName, student.matricNumber, student.registrationStatus, student.connectionStatus, group.courseCode, group.courseTitle,
                     group.academicSessionName, group.semester]
                     .some(value => String(value || '').toLowerCase().includes(term))
             ),
@@ -247,7 +250,7 @@ function LecturerStudents() {
                                             <th className="px-4 py-3">S/N</th>
                                             <th className="px-4 py-3">Matriculation number</th>
                                             <th className="px-4 py-3">Student name</th>
-                                            <th className="px-4 py-3">Course status</th>
+                                            <th className="px-4 py-3">Course connection</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y theme-border">
@@ -257,12 +260,11 @@ function LecturerStudents() {
                                                 <td className="px-4 py-3 font-medium">{student.matricNumber}</td>
                                                 <td className="px-4 py-3">{student.studentName}</td>
                                                 <td className="px-4 py-3">
-                                                    <span className={student.registrationStatus === 'REGISTERED'
-                                                        ? 'rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-800'
-                                                        : 'rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800'}>
-                                                        {student.registrationStatus === 'REGISTERED'
-                                                            ? 'Registered'
-                                                            : 'Cohort member — registration not confirmed'}
+                                                    <span className={student.connectionStatus === 'CONNECTED'
+                                                        ? 'inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800'
+                                                        : 'inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800'}>
+                                                        <span aria-hidden="true">{student.connectionStatus === 'CONNECTED' ? '●' : '○'}</span>
+                                                        {student.connectionStatus === 'CONNECTED' ? 'Connected' : 'Not yet connected'}
                                                     </span>
                                                 </td>
                                             </tr>
