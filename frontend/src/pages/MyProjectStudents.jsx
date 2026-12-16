@@ -83,27 +83,14 @@ function MyProjectStudents() {
     if (loading) return <p className="theme-text-muted">Loading…</p>
 
     return (
-        <div className="max-w-4xl">
+        <div className="max-w-none">
             <h2 className="text-2xl font-bold mb-2">My Project Students</h2>
             <p className="theme-text-muted text-sm mb-4">The final-year students assigned to you for project supervision this session.</p>
             {rows.length > 0 && <div className="flex flex-wrap gap-2 mb-5">
-                <button onClick={() => setShowGroup(true)} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold">Open Group Discussion · {rows.length} students</button>
                 <button onClick={() => setShowFypCodeConfirm(true)} disabled={issuingCodes} className="border theme-border rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">
                     {issuingCodes ? 'Generating…' : 'Issue FYP codes to existing accounts'}
                 </button>
             </div>}
-            {rows.length > 0 && <section className="card p-4 mb-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h3 className="font-semibold">Online Project Meeting</h3>
-                        <p className="text-sm theme-text-muted">Start an audio or video conference with your assigned project students. Students can join from their own CSDT-DAS accounts.</p>
-                    </div>
-                    {meetingAvailable ? <div className="flex flex-wrap gap-2">
-                        <button onClick={() => setPrimaryMeetingMode('AUDIO')} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold border theme-border"><Mic size={16}/> Start audio meeting</button>
-                        <button onClick={() => setPrimaryMeetingMode('VIDEO')} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold accent-gradient text-white"><Video size={16}/> Start video conference</button>
-                    </div> : <span className="text-xs theme-text-muted">{meetingStatusChecked ? 'Online meetings are not enabled on the active server yet.' : 'Checking online meeting availability…'}</span>}
-                </div>
-            </section>}
             {showFypCodeConfirm && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="fyp-code-confirm-title">
                 <div className="w-full max-w-md rounded-2xl border theme-border bg-[var(--surface)] p-6 shadow-2xl">
                     <h3 id="fyp-code-confirm-title" className="text-lg font-bold">Generate FYP activation codes?</h3>
@@ -124,54 +111,77 @@ function MyProjectStudents() {
                 </table></div>
             </section>}
 
-            {sessionId && <section className="card p-4 mb-5">
-                <h3 className="font-semibold mb-1">Co-supervised Students</h3>
-                <p className="text-sm theme-text-muted mb-3">Invite an already allocated student using their matriculation number. This creates a separate meeting-only relationship; it does not change their primary supervisor or grant group messages or document access.</p>
-                <form onSubmit={issueCoInvitation} className="flex flex-wrap gap-2 mb-3">
-                    <input value={coMatric} onChange={e => setCoMatric(e.target.value.toUpperCase())} placeholder="Student matriculation number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]"/>
-                    <button disabled={coBusy || !coMatric.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{coBusy ? 'Issuing…' : 'Issue private code'}</button>
-                </form>
-                {coInvite && <div className="rounded-lg border theme-border p-3 mb-3">
-                    <p className="text-sm font-semibold">Share this code privately with {coInvite.studentName}</p>
-                    <p className="font-mono text-xl font-bold tracking-widest my-2">{coInvite.code}</p>
-                    <p className="text-xs theme-text-muted">Expires: {new Date(coInvite.expiresAt).toLocaleString('en-GB')}. The code is shown only once. The student must redeem it while signed in to their own existing account.</p>
-                </div>}
-                {coRows.length === 0 ? <p className="text-sm theme-text-muted">No students have activated co-supervision with you for this session.</p> :
-                    <div className="divide-y theme-border">{coRows.map((s, i) => <div key={s.matricNumber + i} className="py-3 flex flex-wrap items-center justify-between gap-2">
-                        <div><p className="text-sm font-semibold">{s.fullName}</p><p className="text-xs theme-text-muted">{s.matricNumber} · {s.programme}</p></div>
-                        <div className="flex gap-2">
-                            <button onClick={() => setCoMeeting({sessionId:s.sessionId, supervisorId:s.coSupervisorId, mode:'AUDIO'})} className="border theme-border rounded-lg px-3 py-2 text-xs">Audio meeting</button>
-                            <button onClick={() => setCoMeeting({sessionId:s.sessionId, supervisorId:s.coSupervisorId, mode:'VIDEO'})} className="accent-gradient text-white rounded-lg px-3 py-2 text-xs">Video meeting</button>
-                        </div>
-                    </div>)}</div>}
-            </section>}
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
 
-            {rows.length === 0 ? (
-                <div className="card p-6 text-sm theme-text-muted">No student has been assigned to you yet. The H.O.D assigns supervisors once, at the start of the project year.</div>
-            ) : (
-                <div className="card overflow-hidden">
-                    <div className="theme-sidebar text-white px-4 py-2 text-sm font-semibold">Your supervision list · {rows[0].sessionName} · {rows.length} student(s)</div>
-                    <table className="w-full text-sm text-left">
-                        <thead style={{ backgroundColor: 'var(--surface-soft)' }} className="theme-text-muted uppercase text-xs">
-                        <tr>
-                            <th className="px-4 py-2">Student name</th>
-                            <th className="px-4 py-2">Matric number</th>
-                            <th className="px-4 py-2">Programme</th>
-                        </tr>
-                        </thead>
-                        <tbody className="divide-y theme-border">
-                        {rows.map((r) => (
-                            <tr key={r.studentId}>
-                                <td className="px-4 py-2 font-medium">{r.fullName}</td>
-                                <td className="px-4 py-2">{r.matricNumber}</td>
-                                <td className="px-4 py-2">{r.programme}</td>
-                            </tr>
-                        ))}
-                        </tbody>
-                    </table>
-                </div>
-            )}
+            <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(300px,380px)] gap-5 items-start">
+                <main className="min-w-0">
+                    {rows.length === 0 ? (
+                                    <div className="card p-6 text-sm theme-text-muted">No student has been assigned to you yet. The H.O.D assigns supervisors once, at the start of the project year.</div>
+                                ) : (
+                                    <div className="card overflow-hidden">
+                                        <div className="theme-sidebar text-white px-4 py-2 text-sm font-semibold">Your supervision list · {rows[0].sessionName} · {rows.length} student(s)</div>
+                                        <table className="w-full text-sm text-left">
+                                            <thead style={{ backgroundColor: 'var(--surface-soft)' }} className="theme-text-muted uppercase text-xs">
+                                            <tr>
+                                                <th className="px-4 py-2">Student name</th>
+                                                <th className="px-4 py-2">Matric number</th>
+                                                <th className="px-4 py-2">Programme</th>
+                                            </tr>
+                                            </thead>
+                                            <tbody className="divide-y theme-border">
+                                            {rows.map((r) => (
+                                                <tr key={r.studentId}>
+                                                    <td className="px-4 py-2 font-medium">{r.fullName}</td>
+                                                    <td className="px-4 py-2">{r.matricNumber}</td>
+                                                    <td className="px-4 py-2">{r.programme}</td>
+                                                </tr>
+                                            ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                </main>
+                <aside className="min-w-0 space-y-4">
+                    <section className="card p-4">
+                        <h3 className="font-semibold mb-1">Supervisor group discussion</h3>
+                        <p className="text-sm theme-text-muted mb-3">A shared discussion for you and only the students assigned to you in this academic session.</p>
+                        <button onClick={() => setShowGroup(true)} disabled={!rows.length} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">Open Group Discussion · {rows.length} students</button>
+                    </section>
+                    {rows.length > 0 && <section className="card p-4 mb-5">
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div>
+                                            <h3 className="font-semibold">Online Project Meeting</h3>
+                                            <p className="text-sm theme-text-muted">Start an audio or video conference with your assigned project students. Students can join from their own CSDT-DAS accounts.</p>
+                                        </div>
+                                        {meetingAvailable ? <div className="flex flex-wrap gap-2">
+                                            <button onClick={() => setPrimaryMeetingMode('AUDIO')} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold border theme-border"><Mic size={16}/> Start audio meeting</button>
+                                            <button onClick={() => setPrimaryMeetingMode('VIDEO')} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold accent-gradient text-white"><Video size={16}/> Start video conference</button>
+                                        </div> : <span className="text-xs theme-text-muted">{meetingStatusChecked ? 'Online meetings are not enabled on the active server yet.' : 'Checking online meeting availability…'}</span>}
+                                    </div>
+                                </section>}
+                    {sessionId && <section className="card p-4 mb-5">
+                                    <h3 className="font-semibold mb-1">Co-supervised Students</h3>
+                                    <p className="text-sm theme-text-muted mb-3">Invite an already allocated student using their matriculation number. This creates a separate meeting-only relationship; it does not change their primary supervisor or grant group messages or document access.</p>
+                                    <form onSubmit={issueCoInvitation} className="flex flex-wrap gap-2 mb-3">
+                                        <input value={coMatric} onChange={e => setCoMatric(e.target.value.toUpperCase())} placeholder="Student matriculation number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]"/>
+                                        <button disabled={coBusy || !coMatric.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{coBusy ? 'Issuing…' : 'Issue private code'}</button>
+                                    </form>
+                                    {coInvite && <div className="rounded-lg border theme-border p-3 mb-3">
+                                        <p className="text-sm font-semibold">Share this code privately with {coInvite.studentName}</p>
+                                        <p className="font-mono text-xl font-bold tracking-widest my-2">{coInvite.code}</p>
+                                        <p className="text-xs theme-text-muted">Expires: {new Date(coInvite.expiresAt).toLocaleString('en-GB')}. The code is shown only once. The student must redeem it while signed in to their own existing account.</p>
+                                    </div>}
+                                    {coRows.length === 0 ? <p className="text-sm theme-text-muted">No students have activated co-supervision with you for this session.</p> :
+                                        <div className="divide-y theme-border">{coRows.map((s, i) => <div key={s.matricNumber + i} className="py-3 flex flex-wrap items-center justify-between gap-2">
+                                            <div><p className="text-sm font-semibold">{s.fullName}</p><p className="text-xs theme-text-muted">{s.matricNumber} · {s.programme}</p></div>
+                                            <div className="flex gap-2">
+                                                <button onClick={() => setCoMeeting({sessionId:s.sessionId, supervisorId:s.coSupervisorId, mode:'AUDIO'})} className="border theme-border rounded-lg px-3 py-2 text-xs">Audio meeting</button>
+                                                <button onClick={() => setCoMeeting({sessionId:s.sessionId, supervisorId:s.coSupervisorId, mode:'VIDEO'})} className="accent-gradient text-white rounded-lg px-3 py-2 text-xs">Video meeting</button>
+                                            </div>
+                                        </div>)}</div>}
+                                </section>}
+                </aside>
+            </div>
             {showGroup && rows[0]?.sessionId && <ProjectGroupChat sessionId={rows[0].sessionId} onClose={() => setShowGroup(false)} />}
             {chatTarget && <ProjectStudentChat sessionId={chatTarget.sessionId} studentUserId={chatTarget.studentUserId} onClose={() => setChatTarget(null)} />}
             {coMeeting && <ProjectMeeting sessionId={coMeeting.sessionId} supervisorId={coMeeting.supervisorId} mode={coMeeting.mode} onClose={() => setCoMeeting(null)} />}
