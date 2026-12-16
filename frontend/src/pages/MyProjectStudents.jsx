@@ -113,7 +113,7 @@ function MyProjectStudents() {
 
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
 
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)] gap-4 items-start">
+            <div className="my-project-students-layout">
                 <main className="min-w-0">
                     {rows.length === 0 ? (
                                     <div className="card p-6 text-sm theme-text-muted">No student has been assigned to you yet. The H.O.D assigns supervisors once, at the start of the project year.</div>
