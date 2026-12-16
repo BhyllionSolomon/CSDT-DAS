@@ -161,7 +161,7 @@ function MyProjectStudents() {
                                 </section>}
                     {sessionId && <section className="card p-4 mb-5">
                                     <h3 className="font-semibold mb-1">Co-supervised Students</h3>
-                                    <p className="text-sm theme-text-muted mb-3">Invite an already allocated student using their matriculation number. This creates a separate meeting-only relationship; it does not change their primary supervisor or grant group messages or document access.</p>
+                                    <p className="text-sm theme-text-muted mb-3">Invite any active student in the official student list using their matriculation number. A student without an account can use this code when creating their CSDT-DAS account; an existing student can redeem it after signing in. This does not replace their primary supervisor.</p>
                                     <form onSubmit={issueCoInvitation} className="flex flex-wrap gap-2 mb-3">
                                         <input value={coMatric} onChange={e => setCoMatric(e.target.value.toUpperCase())} placeholder="Student matriculation number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]"/>
                                         <button disabled={coBusy || !coMatric.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{coBusy ? 'Issuing…' : 'Issue private code'}</button>
@@ -169,7 +169,7 @@ function MyProjectStudents() {
                                     {coInvite && <div className="rounded-lg border theme-border p-3 mb-3">
                                         <p className="text-sm font-semibold">Share this code privately with {coInvite.studentName}</p>
                                         <p className="font-mono text-xl font-bold tracking-widest my-2">{coInvite.code}</p>
-                                        <p className="text-xs theme-text-muted">Expires: {new Date(coInvite.expiresAt).toLocaleString('en-GB')}. The code is shown only once. The student must redeem it while signed in to their own existing account.</p>
+                                        <p className="text-xs theme-text-muted">Expires: {new Date(coInvite.expiresAt).toLocaleString('en-GB')}. The code is shown only once. A student without an account should choose Create account on the login page, enter their matriculation number and this code, then complete the account details. Existing account holders can redeem it after signing in.</p>
                                     </div>}
                                     {coRows.length === 0 ? <p className="text-sm theme-text-muted">No students have activated co-supervision with you for this session.</p> :
                                         <div className="divide-y theme-border">{coRows.map((s, i) => <div key={s.matricNumber + i} className="py-3 flex flex-wrap items-center justify-between gap-2">
