@@ -15,6 +15,13 @@ async function getRegistrationsForCourse(courseId, sessionId, semester) {
     return response.data
 }
 
+async function getCourseConnections(courseId, sessionId, semester) {
+    const response = await api.get(
+        `/course-access-codes/course/${courseId}/session/${sessionId}/semester/${semester}/connections`
+    )
+    return response.data
+}
+
 // The existing CA sheet uses the authorised lecturer roster, which includes
 // active students in the course's programme/level cohort as well as registrants.
 async function getCourseCohort(courseId, sessionId, semester) {
@@ -45,20 +52,24 @@ function LecturerStudents() {
                 const allocations = await getMyAllocations(user.id)
                 const withStudents = await Promise.all(
                     allocations.map(async (allocation) => {
-                        const [cohort, registrations] = await Promise.all([
+                        const [cohort, registrations, connections] = await Promise.all([
                             getCourseCohort(allocation.courseId, allocation.academicSessionId, allocation.semester),
                             getRegistrationsForCourse(allocation.courseId, allocation.academicSessionId, allocation.semester),
+                            getCourseConnections(allocation.courseId, allocation.academicSessionId, allocation.semester),
                         ])
                         const registeredIds = new Set(
                             (Array.isArray(registrations) ? registrations : [])
                                 .filter(registration => String(registration.status || '').toUpperCase() === 'REGISTERED')
                                 .map(registration => String(registration.studentId))
                         )
+                        const connectedIds = new Set(
+                            (Array.isArray(connections) ? connections : []).map(connection => String(connection.studentId))
+                        )
                         const students = (Array.isArray(cohort) ? cohort : []).map(student => ({
                             studentId: student.studentId,
                             matricNumber: student.matricNumber,
                             studentName: student.fullName,
-                            connectionStatus: registeredIds.has(String(student.studentId))
+                            connectionStatus: connectedIds.has(String(student.studentId))
                                 ? 'CONNECTED'
                                 : 'NOT_CONNECTED',
                             registrationStatus: registeredIds.has(String(student.studentId))
@@ -143,7 +154,7 @@ function LecturerStudents() {
                 <div>
                     <h2 className="text-2xl font-bold">My Courses & Students</h2>
                     <p className="theme-text-muted text-sm mt-1">
-                        Temporary lecturer cohort lists, with confirmed course registrations shown separately.
+                        See which students are registered and which have successfully joined each course using the lecturer's access code.
                     </p>
                 </div>
                 <Link to="/my-courses" className="text-sm font-semibold" style={{ color: 'var(--accent)' }}>
@@ -250,6 +261,7 @@ function LecturerStudents() {
                                             <th className="px-4 py-3">S/N</th>
                                             <th className="px-4 py-3">Matriculation number</th>
                                             <th className="px-4 py-3">Student name</th>
+                                            <th className="px-4 py-3">Registration status</th>
                                             <th className="px-4 py-3">Course connection</th>
                                         </tr>
                                     </thead>
@@ -259,6 +271,13 @@ function LecturerStudents() {
                                                 <td className="px-4 py-3 theme-text-muted">{index + 1}</td>
                                                 <td className="px-4 py-3 font-medium">{student.matricNumber}</td>
                                                 <td className="px-4 py-3">{student.studentName}</td>
+                                                <td className="px-4 py-3">
+                                                    <span className={student.registrationStatus === 'REGISTERED'
+                                                        ? 'inline-flex items-center rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800'
+                                                        : 'inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800'}>
+                                                        {student.registrationStatus === 'REGISTERED' ? 'Registered' : 'Not registered'}
+                                                    </span>
+                                                </td>
                                                 <td className="px-4 py-3">
                                                     <span className={student.connectionStatus === 'CONNECTED'
                                                         ? 'inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800'
