@@ -16,7 +16,7 @@ import java.util.Set;
 
 @Service
 public class ProjectCoSupervisionService {
-    private static final Set<String> STAFF_ROLES = Set.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER", "HOD", "ADMIN");
+    private static final Set<String> STAFF_ROLES = Set.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER", "ASSISTANT_SUPERVISOR", "FYP_SUPERVISOR", "HOD", "ADMIN");
     private static final char[] ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray();
     private final SecureRandom random = new SecureRandom();
     private final UserRepository users;
@@ -42,9 +42,6 @@ public class ProjectCoSupervisionService {
         Student student = students.findByMatricNumber(matric)
                 .filter(s -> "ACTIVE".equalsIgnoreCase(s.getStatus()))
                 .orElseThrow(() -> bad(HttpStatus.NOT_FOUND, "No active student was found for that matriculation number."));
-        boolean allocated = primary.findForSession(session.getId()).stream()
-                .anyMatch(p -> p.getStudent().getId().equals(student.getId()));
-        if (!allocated) throw bad(HttpStatus.FORBIDDEN, "Only a student with an official primary FYP allocation in this session can be co-supervised.");
         ProjectCoSupervision row = coSupervisions.findByStudent_IdAndCoSupervisor_IdAndAcademicSession_Id(
                 student.getId(), supervisor.getId(), session.getId()).orElseGet(ProjectCoSupervision::new);
         if (row.getRedeemedAt() != null) throw bad(HttpStatus.CONFLICT, "You already co-supervise this student in the selected session.");
