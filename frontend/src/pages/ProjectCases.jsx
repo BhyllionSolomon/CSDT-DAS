@@ -218,8 +218,6 @@ function ProjectCases() {
                             </div>
                         ))}
                     </div>
-                        </aside>
-                    </div>
                         </main>
                         <aside className="project-cases-tools min-w-0 space-y-4">
                     {!all && sessionId !== 'ALL' && (
