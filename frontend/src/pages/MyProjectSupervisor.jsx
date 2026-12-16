@@ -20,13 +20,12 @@ function MyProjectSupervisor() {
     return (
         <div className="max-w-lg">
             <h2 className="text-2xl font-bold mb-2">My Project Supervisor</h2>
-            <p className="theme-text-muted text-sm mb-6">The lecturer who supervises your final-year project.</p>
 
             {error && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
 
             {data && !data.assigned && (
                 <div className="card p-6 text-sm theme-text-muted">
-                    You have not been assigned a supervisor yet. The H.O.D assigns supervisors to final-year students once, at the start of the project year.
+Your supervisor has not been assigned yet.
                 </div>
             )}
 
