@@ -166,6 +166,10 @@ function LecturerStudents() {
                 </div>
             </div>
 
+
+
+            </div><main className="lecturer-students-roster min-w-0 space-y-4">
+
             <div className="card p-3">
                 <label htmlFor="lecturer-class-search" className="block text-sm font-medium mb-2">
                     Search courses or students
@@ -178,8 +182,6 @@ function LecturerStudents() {
                     className="w-full border theme-border rounded-lg px-3 py-2 text-sm"
                 />
             </div>
-
-            </div><main className="lecturer-students-roster min-w-0 space-y-4">
 
             {groups.length === 0 && !error && (
                 <div className="card p-6">
