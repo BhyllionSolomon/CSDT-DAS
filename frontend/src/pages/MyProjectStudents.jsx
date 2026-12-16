@@ -28,6 +28,8 @@ function MyProjectStudents() {
     const [coInvite, setCoInvite] = useState(null)
     const [coCodeCopied, setCoCodeCopied] = useState(false)
     const [coBusy, setCoBusy] = useState(false)
+    const [coRefreshing, setCoRefreshing] = useState(false)
+    const [coLastChecked, setCoLastChecked] = useState(null)
     const [coMeeting, setCoMeeting] = useState(null)
     const [coGroup, setCoGroup] = useState(null)
     const [meetingAvailable, setMeetingAvailable] = useState(false)
@@ -58,8 +60,24 @@ function MyProjectStudents() {
             }).catch(() => {})
             return
         }
-        getMyCoSupervisedStudents(sessionId).then(setCoRows).catch((e) => setError(msg(e)))
+        refreshCoMembers(true)
+        const refreshTimer = setInterval(() => refreshCoMembers(false), 10000)
+        return () => clearInterval(refreshTimer)
     }, [sessionId])
+
+    async function refreshCoMembers(showError = false) {
+        if (!sessionId) return
+        if (showError) setCoRefreshing(true)
+        try {
+            const members = await getMyCoSupervisedStudents(sessionId)
+            setCoRows(Array.isArray(members) ? members : [])
+            setCoLastChecked(new Date())
+        } catch (e) {
+            if (showError) setError(msg(e))
+        } finally {
+            if (showError) setCoRefreshing(false)
+        }
+    }
 
     async function issueCoInvitation(e) {
         e.preventDefault()
@@ -76,7 +94,7 @@ function MyProjectStudents() {
             setCoInvite(invitation)
             setCoCodeCopied(false)
             setCoMatric('')
-            try { setCoRows(await getMyCoSupervisedStudents(sessionId)) } catch { /* Keep the issued code visible even if the list refresh fails. */ }
+            try { await refreshCoMembers(false) } catch { /* Keep the issued code visible even if the list refresh fails. */ }
         } catch (e) { setError(msg(e)) }
         finally { setCoBusy(false) }
     }
@@ -173,9 +191,13 @@ function MyProjectStudents() {
                     {sessionId && <section className="card p-4 mb-5">
                                     <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                                         <h3 className="font-semibold">Co-supervised Students</h3>
-                                        <span className="rounded-full border theme-border px-3 py-1 text-xs font-semibold">{coRows.length} activated member{coRows.length === 1 ? '' : 's'}</span>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="rounded-full border theme-border px-3 py-1 text-xs font-semibold">{coRows.length} activated member{coRows.length === 1 ? '' : 's'}</span>
+                                            <button type="button" onClick={() => refreshCoMembers(true)} disabled={coRefreshing} className="rounded-lg border theme-border px-3 py-1.5 text-xs font-semibold disabled:opacity-50">{coRefreshing ? 'Checking…' : 'Check membership'}</button>
+                                        </div>
                                     </div>
-                                    <p className="text-sm theme-text-muted mb-3">Students appear below only after they redeem their private code. Their appearance in this list confirms that they are now members of your co-supervision group for this session. Their primary supervisor remains unchanged.</p>
+                                    <p className="text-sm theme-text-muted mb-1">A student becomes a member only after redeeming the private code. Activated students appear below; their primary supervisor remains unchanged.</p>
+                                    <p className="text-xs theme-text-muted mb-3">Membership refreshes automatically every 10 seconds. {coLastChecked ? `Last checked ${coLastChecked.toLocaleTimeString()}.` : 'Checking membership…'}</p>
                                     <form onSubmit={issueCoInvitation} className="flex flex-wrap gap-2 mb-3">
                                         <input value={coMatric} onChange={e => setCoMatric(e.target.value.toUpperCase())} placeholder="Student matriculation number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]"/>
                                         <button disabled={coBusy || !coMatric.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{coBusy ? 'Issuing…' : 'Issue private code'}</button>
@@ -194,7 +216,8 @@ function MyProjectStudents() {
                                                 <p className="my-3 select-all break-all font-mono text-2xl font-extrabold tracking-[0.18em]">{coInvite.code}</p>
                                                 <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(coInvite.code); setCoCodeCopied(true) } catch { setCoCodeCopied(false) } }} className="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white">{coCodeCopied ? 'Copied' : 'Copy activation code'}</button>
                                             </div>
-                                            <p className="mt-4 text-xs theme-text-muted">Expires: {new Date(coInvite.expiresAt).toLocaleString('en-GB')}. The code is displayed here once. A student without an account should select Create Student Account, enter their matriculation number and this code, then complete registration. An existing account holder should sign in and redeem the code.</p>
+                                            <p className="mt-4 rounded-lg bg-amber-500/10 p-3 text-sm font-semibold">Status: Awaiting student redemption. The student is not yet an activated member. Their name will appear in your activated-members list after they redeem this code.</p>
+                                            <p className="mt-3 text-xs theme-text-muted">Expires: {new Date(coInvite.expiresAt).toLocaleString('en-GB')}. A student without an account should select Create Student Account, enter their matriculation number and this code, then complete registration. An existing account holder should sign in and redeem the code.</p>
                                         </div>
                                     </div>}
                                     {coRows.length === 0 ? <p className="text-sm theme-text-muted">No students have activated co-supervision with you for this session.</p> :
