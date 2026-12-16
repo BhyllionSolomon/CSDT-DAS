@@ -127,7 +127,6 @@ function MyProjectStudents() {
     return (
         <div className="max-w-none">
             <h2 className="text-2xl font-bold mb-2">My Project Students</h2>
-            <p className="theme-text-muted text-sm mb-4">The final-year students assigned to you for project supervision this session.</p>
             {rows.length > 0 && <div className="flex flex-wrap gap-2 mb-5">
                 <button onClick={() => setShowFypCodeConfirm(true)} disabled={issuingCodes} className="border theme-border rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">
                     {issuingCodes ? 'Generating…' : 'Issue FYP codes to existing accounts'}
@@ -158,7 +157,7 @@ function MyProjectStudents() {
             <div className="my-project-students-layout">
                 <main className="min-w-0">
                     {rows.length === 0 ? (
-                                    <div className="card p-6 text-sm theme-text-muted">No student has been assigned to you yet. The H.O.D assigns supervisors once, at the start of the project year.</div>
+                                    <div className="card p-6 text-sm theme-text-muted">No project students assigned yet.</div>
                                 ) : (
                                     <div className="card overflow-hidden">
                                         <div className="theme-sidebar text-white px-4 py-2 text-sm font-semibold">Your supervision list · {rows[0].sessionName} · {rows.length} student(s)</div>
@@ -186,14 +185,14 @@ function MyProjectStudents() {
                 <aside className="min-w-0 space-y-4">
                     <section className="card p-4">
                         <h3 className="font-semibold mb-1">Supervisor group discussion</h3>
-                        <p className="text-sm theme-text-muted mb-3">A shared discussion for you and only the students assigned to you in this academic session.</p>
+                        <p className="text-sm theme-text-muted mb-3">Messages shared with your project students.</p>
                         <button onClick={() => setShowGroup(true)} disabled={!rows.length} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">Open Group Discussion · {rows.length} students</button>
                     </section>
                     {rows.length > 0 && <section className="card p-4 mb-5">
                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                         <div>
                                             <h3 className="font-semibold">Online Project Meeting</h3>
-                                            <p className="text-sm theme-text-muted">Start an audio or video conference with your assigned project students. Students can join from their own CSDT-DAS accounts.</p>
+                                            <p className="text-sm theme-text-muted">Meet your project students online.</p>
                                         </div>
                                         {meetingAvailable ? <div className="flex flex-wrap gap-2">
                                             <button onClick={() => setPrimaryMeetingMode('AUDIO')} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold border theme-border"><Mic size={16}/> Start audio meeting</button>
@@ -209,8 +208,8 @@ function MyProjectStudents() {
                                             <button type="button" onClick={() => refreshCoMembers(true)} disabled={coRefreshing} className="rounded-lg border theme-border px-3 py-1.5 text-xs font-semibold disabled:opacity-50">{coRefreshing ? 'Checking…' : 'Check membership'}</button>
                                         </div>
                                     </div>
-                                    <p className="text-sm theme-text-muted mb-1">Students appear here after activation.</p>
-                                    <p className="text-xs theme-text-muted mb-3">{coLastChecked ? `Updated ${coLastChecked.toLocaleTimeString()}.` : 'Checking…'}</p>
+                                    
+                                    
                                     <form onSubmit={issueCoInvitation} className="flex flex-wrap gap-2 mb-3">
                                         <input value={coMatric} onChange={e => setCoMatric(e.target.value.toUpperCase())} placeholder="Student matriculation number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]"/>
                                         <button disabled={coBusy || !coMatric.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{coBusy ? 'Issuing…' : 'Issue private code'}</button>
@@ -239,7 +238,7 @@ function MyProjectStudents() {
                                             <div className="min-w-0">
                                                 <p className="text-sm font-semibold">{s.fullName}</p>
                                                 <p className="text-xs theme-text-muted">{s.matricNumber} · {s.programme}</p>
-                                                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-xs font-semibold text-emerald-700"><span aria-hidden="true">✓</span> Activated member</span>
+                                                <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">✓ Activated</span>
                                             </div>
                                             <div className="flex gap-2">
                                                 <button onClick={() => setCoGroup(s.relationshipId)} className="border theme-border rounded-lg px-3 py-2 text-xs">Group discussion</button>
