@@ -45,8 +45,8 @@ function LecturerStudents() {
 
     useEffect(() => {
         let active = true
-        async function load() {
-            setLoading(true)
+        async function load(silent = false) {
+            if (!silent) setLoading(true)
             setError(null)
             try {
                 const allocations = await getMyAllocations(user.id)
@@ -93,7 +93,7 @@ function LecturerStudents() {
         }
         if (user?.id) load()
         else setLoading(false)
-        const refreshTimer = user?.id ? window.setInterval(() => setRefreshKey(value => value + 1), 20000) : null
+        const refreshTimer = user?.id ? window.setInterval(() => load(true), 20000) : null
         return () => {
             active = false
             if (refreshTimer) window.clearInterval(refreshTimer)
