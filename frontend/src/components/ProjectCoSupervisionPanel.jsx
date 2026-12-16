@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Mic, Video } from 'lucide-react'
 import ProjectMeeting from './ProjectMeeting'
+import CoSupervisionGroupChat from './CoSupervisionGroupChat'
 import { getMyCoSupervisors, redeemProjectCoSupervisionInvitation, errorOf } from '../services/projectSuiteService'
 
 export default function ProjectCoSupervisionPanel() {
@@ -10,6 +11,7 @@ export default function ProjectCoSupervisionPanel() {
     const [message, setMessage] = useState('')
     const [error, setError] = useState('')
     const [meeting, setMeeting] = useState(null)
+    const [groupId, setGroupId] = useState(null)
 
     async function refresh() {
         try { setSupervisors(await getMyCoSupervisors()) }
@@ -43,12 +45,14 @@ export default function ProjectCoSupervisionPanel() {
             {supervisors.length === 0 ? <p className="text-sm theme-text-muted">No co-supervision invitations have been activated.</p> :
                 <ul className="space-y-2">{supervisors.map((s, i) => <li key={s.supervisorId + '-' + s.sessionId + '-' + i} className="flex flex-wrap items-center justify-between gap-2 rounded-lg p-3" style={{background:'var(--surface-soft)'}}>
                     <div><p className="text-sm font-medium">{s.fullName}</p><p className="text-xs theme-text-muted">{s.sessionName}</p></div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 flex-wrap">
+                        <button onClick={() => setGroupId(s.relationshipId)} className="border theme-border rounded-lg px-3 py-2 text-xs">Group discussion</button>
                         <button onClick={() => setMeeting({sessionId:s.sessionId, supervisorId:s.supervisorId, mode:'AUDIO'})} className="border theme-border rounded-lg px-3 py-2 text-xs inline-flex items-center gap-1"><Mic size={14}/> Audio</button>
                         <button onClick={() => setMeeting({sessionId:s.sessionId, supervisorId:s.supervisorId, mode:'VIDEO'})} className="accent-gradient text-white rounded-lg px-3 py-2 text-xs inline-flex items-center gap-1"><Video size={14}/> Video</button>
                     </div>
                 </li>)}</ul>}
         </div>
+        {groupId && <CoSupervisionGroupChat relationshipId={groupId} onClose={() => setGroupId(null)} />}
         {meeting && <ProjectMeeting sessionId={meeting.sessionId} supervisorId={meeting.supervisorId} mode={meeting.mode} onClose={() => setMeeting(null)}/>}
     </section>
 }
