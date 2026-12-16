@@ -67,7 +67,7 @@ export default function ProjectGroupChat({ sessionId, onClose }) {
     return <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3" onMouseDown={e => e.target === e.currentTarget && onClose?.()}>
         <div className="card w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
             <header className="p-4 border-b theme-border flex flex-wrap items-start justify-between gap-3">
-                <div><h3 className="font-semibold text-lg">Project Group Discussion</h3><p className="text-xs theme-text-muted">{group?.session || 'Loading group…'} · Shared with your allocated supervisor and assigned students</p></div>
+                <div><h3 className="font-semibold text-lg">Group Discussion</h3><p className="text-xs theme-text-muted">{group?.session || 'Loading…'}</p></div>
                 <div className="flex items-center gap-2 flex-wrap">
                     {meetingsAvailable && <button onClick={() => setMeetingMode('AUDIO')} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold border theme-border"><Mic size={15}/> Audio meeting</button>}
                     {meetingsAvailable && <button onClick={() => setMeetingMode('VIDEO')} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold accent-gradient text-white"><Video size={15}/> Video meeting</button>}
@@ -75,7 +75,7 @@ export default function ProjectGroupChat({ sessionId, onClose }) {
                     <button onClick={onClose} className="border theme-border rounded-lg p-2" aria-label="Close"><X size={17}/></button>
                 </div>
             </header>
-            {group?.members && <div className="px-4 py-3 border-b theme-border text-xs theme-text-muted flex items-start gap-2"><Users size={15} className="shrink-0 mt-0.5"/><span><b>{group.members.length} assigned student(s)</b>: {group.members.join(', ')}</span></div>}
+            {group?.members && <div className="px-4 py-2 border-b theme-border text-xs theme-text-muted">{group.members.length} student(s)</div>}
             {error && <p className="mx-4 mt-3 text-sm text-red-700">{error}</p>}
             <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[220px]">
                 {!group && !error && <p className="text-sm theme-text-muted">Loading group discussion…</p>}
@@ -98,7 +98,7 @@ export default function ProjectGroupChat({ sessionId, onClose }) {
                     <input id="project-group-file" type="file" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="hidden" onChange={e => setFile(e.target.files?.[0] || null)}/>
                     <button disabled={busy || (!draft.trim() && !file)} className="accent-gradient text-white rounded-lg px-4 py-3 text-sm font-semibold disabled:opacity-50"><Send size={17}/></button>
                 </div>
-                <p className="text-[11px] theme-text-muted">Word documents only (.doc or .docx), maximum 5 MB. Messages are visible to all members of this supervisor’s group.</p>
+                <p className="text-[11px] theme-text-muted">Word files only, up to 5 MB.</p>
             </form>
         </div>
         {selectedMessage && <div className="fixed inset-0 z-[60] pointer-events-none" role="dialog" aria-label="Message actions"><div className="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-xl border theme-border p-2 shadow-xl pointer-events-auto flex gap-2" style={{background:'var(--surface)'}}><button type="button" onClick={() => {const m=group?.messages?.find(x => String(x.id) === String(selectedMessage)); if(m) beginEdit(m)}} className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-semibold">Edit message</button><button type="button" onClick={() => setSelectedMessage(null)} className="rounded-lg px-4 py-2 text-sm">Cancel</button></div></div>}
