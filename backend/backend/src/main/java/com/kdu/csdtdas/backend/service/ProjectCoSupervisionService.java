@@ -16,7 +16,7 @@ import java.util.Set;
 
 @Service
 public class ProjectCoSupervisionService {
-    private static final Set<String> STAFF_ROLES = Set.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER", "ASSISTANT_SUPERVISOR", "FYP_SUPERVISOR", "HOD", "ADMIN");
+    private static final Set<String> STAFF_ROLES = Set.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER", "ASSISTANT_SUPERVISOR", "ASSISTANT_FYP_SUPERVISOR", "FYP_SUPERVISOR", "SUPERVISOR", "HOD", "ADMIN");
     private static final char[] ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray();
     private final SecureRandom random = new SecureRandom();
     private final UserRepository users;
