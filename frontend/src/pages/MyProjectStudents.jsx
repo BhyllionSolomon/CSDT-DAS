@@ -28,6 +28,9 @@ function MyProjectStudents() {
     const [coInvite, setCoInvite] = useState(null)
     const [coCodeCopied, setCoCodeCopied] = useState(false)
     const [coBusy, setCoBusy] = useState(false)
+    const [coStatusMessage, setCoStatusMessage] = useState('')
+    const [pendingCoMatric, setPendingCoMatric] = useState('')
+    const [coRefreshing, setCoRefreshing] = useState(false)
     const [coRefreshing, setCoRefreshing] = useState(false)
     const [coLastChecked, setCoLastChecked] = useState(null)
     const [coMeeting, setCoMeeting] = useState(null)
@@ -79,6 +82,32 @@ function MyProjectStudents() {
         }
     }
 
+    async function refreshCoMembers(showFeedback = false) {
+        if (!sessionId) return
+        setCoRefreshing(true)
+        try {
+            const latest = await getMyCoSupervisedStudents(sessionId)
+            setCoRows(latest)
+            if (pendingCoMatric && latest.some(s => s.matricNumber?.toUpperCase() === pendingCoMatric)) {
+                const joined = latest.find(s => s.matricNumber?.toUpperCase() === pendingCoMatric)
+                setCoStatusMessage(`${joined.fullName} (${joined.matricNumber}) has activated co-supervision and joined your group.`)
+                setPendingCoMatric('')
+            } else if (showFeedback) {
+                setCoStatusMessage(pendingCoMatric
+                    ? `No activation found yet for ${pendingCoMatric}. The student has not completed code redemption. Check again after they redeem it.`
+                    : 'Membership list refreshed. Every student shown below has activated and joined your co-supervision group.')
+            }
+        } catch (e) {
+            if (showFeedback) setCoStatusMessage(`Could not check membership status: ${msg(e)}`)
+        } finally { setCoRefreshing(false) }
+    }
+
+    useEffect(() => {
+        if (!sessionId) return
+        const timer = window.setInterval(() => refreshCoMembers(false), 10000)
+        return () => window.clearInterval(timer)
+    }, [sessionId, pendingCoMatric])
+
     async function issueCoInvitation(e) {
         e.preventDefault()
         if (!sessionId || !coMatric.trim()) return
@@ -93,6 +122,8 @@ function MyProjectStudents() {
             if (!invitation?.code) throw new Error('The server did not return an activation code. Please try again.')
             setCoInvite(invitation)
             setCoCodeCopied(false)
+            setPendingCoMatric(coMatric.trim().toUpperCase())
+            setCoStatusMessage(`Code issued for ${invitation.studentName}. Waiting for the student to redeem it. This page will check automatically and confirm when they join.`)
             setCoMatric('')
             try { await refreshCoMembers(false) } catch { /* Keep the issued code visible even if the list refresh fails. */ }
         } catch (e) { setError(msg(e)) }
@@ -201,7 +232,9 @@ function MyProjectStudents() {
                                     <form onSubmit={issueCoInvitation} className="flex flex-wrap gap-2 mb-3">
                                         <input value={coMatric} onChange={e => setCoMatric(e.target.value.toUpperCase())} placeholder="Student matriculation number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]"/>
                                         <button disabled={coBusy || !coMatric.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{coBusy ? 'Issuing…' : 'Issue private code'}</button>
+                                        <button type="button" onClick={() => refreshCoMembers(true)} disabled={coRefreshing} className="border theme-border rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50">{coRefreshing ? 'Checking…' : 'Check membership'}</button>
                                     </form>
+                                    {coStatusMessage && <p role="status" aria-live="polite" className="mb-3 rounded-lg border theme-border px-3 py-2 text-sm">{coStatusMessage}</p>}
                                     {coInvite && <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/75 p-4" role="dialog" aria-modal="true" aria-labelledby="co-invite-code-title">
                                         <div className="w-full max-w-md rounded-2xl border theme-border bg-[var(--surface)] p-6 shadow-2xl">
                                             <div className="flex items-start justify-between gap-3">
