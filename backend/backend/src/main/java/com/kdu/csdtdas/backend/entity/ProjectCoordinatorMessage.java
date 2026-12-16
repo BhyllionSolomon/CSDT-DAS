@@ -37,6 +37,7 @@ public class ProjectCoordinatorMessage {
     private LocalDateTime createdAt;
 
     private LocalDateTime readAt;
+    private LocalDateTime editedAt;
 
     public ProjectCoordinatorMessage() {}
 
@@ -58,5 +59,7 @@ public class ProjectCoordinatorMessage {
     public void setContent(String content) { this.content = content; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getReadAt() { return readAt; }
+    public LocalDateTime getEditedAt() { return editedAt; }
+    public void setEditedAt(LocalDateTime editedAt) { this.editedAt = editedAt; }
     public void setReadAt(LocalDateTime readAt) { this.readAt = readAt; }
 }
