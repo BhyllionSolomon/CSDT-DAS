@@ -77,3 +77,12 @@ export const redeemProjectCoSupervisionInvitation = (code) => data(api.post('/pr
 export const getMyCoSupervisors = () => data(api.get('/project-co-supervision/mine/student'))
 
 export const muteProjectMeetingParticipant = (sessionId, supervisorId, identity, trackSid) => data(api.post('/project-meetings/mute', { sessionId, ...(supervisorId ? { supervisorId } : {}), identity, trackSid }))
+
+export const getCoSupervisionGroup = (relationshipId) => data(api.get('/project-co-supervision/group', { params: { relationshipId } }))
+export const sendCoSupervisionGroupMessage = (relationshipId, content, file) => {
+ const body = new FormData(); body.append('relationshipId', relationshipId)
+ if (content) body.append('content', content); if (file) body.append('file', file)
+ return data(api.post('/project-co-supervision/group', body))
+}
+export const editCoSupervisionGroupMessage = (id, content) => data(api.put(`/project-co-supervision/group/messages/${id}`, { content }))
+export const downloadCoSupervisionGroupAttachment = (id) => api.get(`/project-co-supervision/group/messages/${id}/attachment`, { responseType: 'blob' })
