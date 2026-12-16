@@ -160,7 +160,7 @@ public class StudentSignupService {
                             && p.getSupervisor().getId().equals(issuer.getId()));
             if (!stillAllocated) throw bad("This activation code is no longer valid. Ask your currently allocated project supervisor for a new code.");
         }
-        if (!fullApplicationSignup) {
+        if (legacyFypCodeMatches && code != null) {
             if (code.getLockedUntil() != null && code.getLockedUntil().isAfter(now)) {
                 throw bad("Too many wrong codes. Please wait about 15 minutes and try again.");
             }
