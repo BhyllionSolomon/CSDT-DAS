@@ -31,7 +31,6 @@ function MyProjectStudents() {
     const [coStatusMessage, setCoStatusMessage] = useState('')
     const [pendingCoMatric, setPendingCoMatric] = useState('')
     const [coRefreshing, setCoRefreshing] = useState(false)
-    const [coRefreshing, setCoRefreshing] = useState(false)
     const [coLastChecked, setCoLastChecked] = useState(null)
     const [coMeeting, setCoMeeting] = useState(null)
     const [coGroup, setCoGroup] = useState(null)
@@ -61,41 +60,24 @@ function MyProjectStudents() {
                 const current = Array.isArray(data) ? data.find(s => s.current && s.active) || data.find(s => s.active) : null
                 if (current?.id) setCurrentSessionId(current.id)
             }).catch(() => {})
-            return
         }
-        refreshCoMembers(true)
-        const refreshTimer = setInterval(() => refreshCoMembers(false), 10000)
-        return () => clearInterval(refreshTimer)
     }, [sessionId])
-
-    async function refreshCoMembers(showError = false) {
-        if (!sessionId) return
-        if (showError) setCoRefreshing(true)
-        try {
-            const members = await getMyCoSupervisedStudents(sessionId)
-            setCoRows(Array.isArray(members) ? members : [])
-            setCoLastChecked(new Date())
-        } catch (e) {
-            if (showError) setError(msg(e))
-        } finally {
-            if (showError) setCoRefreshing(false)
-        }
-    }
 
     async function refreshCoMembers(showFeedback = false) {
         if (!sessionId) return
         setCoRefreshing(true)
         try {
             const latest = await getMyCoSupervisedStudents(sessionId)
-            setCoRows(latest)
+            setCoRows(Array.isArray(latest) ? latest : [])
+            setCoLastChecked(new Date())
             if (pendingCoMatric && latest.some(s => s.matricNumber?.toUpperCase() === pendingCoMatric)) {
                 const joined = latest.find(s => s.matricNumber?.toUpperCase() === pendingCoMatric)
-                setCoStatusMessage(`${joined.fullName} (${joined.matricNumber}) has activated co-supervision and joined your group.`)
+                setCoStatusMessage(`${joined.fullName} activated successfully.`)
                 setPendingCoMatric('')
             } else if (showFeedback) {
                 setCoStatusMessage(pendingCoMatric
-                    ? `No activation found yet for ${pendingCoMatric}. The student has not completed code redemption. Check again after they redeem it.`
-                    : 'Membership list refreshed. Every student shown below has activated and joined your co-supervision group.')
+                    ? `No activation yet for ${pendingCoMatric}.`
+                    : 'Membership list updated.')
             }
         } catch (e) {
             if (showFeedback) setCoStatusMessage(`Could not check membership status: ${msg(e)}`)
@@ -113,7 +95,7 @@ function MyProjectStudents() {
         if (!sessionId || !coMatric.trim()) return
         const existingMember = coRows.find(s => s.matricNumber?.toUpperCase() === coMatric.trim().toUpperCase())
         if (existingMember) {
-            setError(`${existingMember.fullName} (${existingMember.matricNumber}) is already an activated member of your co-supervision group for this session. No new code is needed.`)
+            setError(`${existingMember.fullName} is already activated.`)
             return
         }
         setCoBusy(true); setError(null); setCoInvite(null)
@@ -123,7 +105,7 @@ function MyProjectStudents() {
             setCoInvite(invitation)
             setCoCodeCopied(false)
             setPendingCoMatric(coMatric.trim().toUpperCase())
-            setCoStatusMessage(`Code issued for ${invitation.studentName}. Waiting for the student to redeem it. This page will check automatically and confirm when they join.`)
+            setCoStatusMessage(`Code issued for ${invitation.studentName}. Awaiting activation.`)
             setCoMatric('')
             try { await refreshCoMembers(false) } catch { /* Keep the issued code visible even if the list refresh fails. */ }
         } catch (e) { setError(msg(e)) }
@@ -227,20 +209,19 @@ function MyProjectStudents() {
                                             <button type="button" onClick={() => refreshCoMembers(true)} disabled={coRefreshing} className="rounded-lg border theme-border px-3 py-1.5 text-xs font-semibold disabled:opacity-50">{coRefreshing ? 'Checking…' : 'Check membership'}</button>
                                         </div>
                                     </div>
-                                    <p className="text-sm theme-text-muted mb-1">A student becomes a member only after redeeming the private code. Activated students appear below; their primary supervisor remains unchanged.</p>
-                                    <p className="text-xs theme-text-muted mb-3">Membership refreshes automatically every 10 seconds. {coLastChecked ? `Last checked ${coLastChecked.toLocaleTimeString()}.` : 'Checking membership…'}</p>
+                                    <p className="text-sm theme-text-muted mb-1">Students appear here after activation.</p>
+                                    <p className="text-xs theme-text-muted mb-3">{coLastChecked ? `Updated ${coLastChecked.toLocaleTimeString()}.` : 'Checking…'}</p>
                                     <form onSubmit={issueCoInvitation} className="flex flex-wrap gap-2 mb-3">
                                         <input value={coMatric} onChange={e => setCoMatric(e.target.value.toUpperCase())} placeholder="Student matriculation number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]"/>
                                         <button disabled={coBusy || !coMatric.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{coBusy ? 'Issuing…' : 'Issue private code'}</button>
-                                        <button type="button" onClick={() => refreshCoMembers(true)} disabled={coRefreshing} className="border theme-border rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50">{coRefreshing ? 'Checking…' : 'Check membership'}</button>
                                     </form>
                                     {coStatusMessage && <p role="status" aria-live="polite" className="mb-3 rounded-lg border theme-border px-3 py-2 text-sm">{coStatusMessage}</p>}
                                     {coInvite && <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/75 p-4" role="dialog" aria-modal="true" aria-labelledby="co-invite-code-title">
                                         <div className="w-full max-w-md rounded-2xl border theme-border bg-[var(--surface)] p-6 shadow-2xl">
                                             <div className="flex items-start justify-between gap-3">
                                                 <div>
-                                                    <h3 id="co-invite-code-title" className="text-lg font-bold">Co-supervision activation code issued</h3>
-                                                    <p className="mt-1 text-sm theme-text-muted">Share this private code with {coInvite.studentName} ({coInvite.matricNumber}).</p>
+                                                    <h3 id="co-invite-code-title" className="text-lg font-bold">Activation code</h3>
+                                                    <p className="mt-1 text-sm theme-text-muted">Share with {coInvite.studentName}.</p>
                                                 </div>
                                                 <button type="button" onClick={() => setCoInvite(null)} aria-label="Close code dialog" className="rounded-lg border theme-border px-3 py-1 text-sm">Close</button>
                                             </div>
@@ -249,11 +230,11 @@ function MyProjectStudents() {
                                                 <p className="my-3 select-all break-all font-mono text-2xl font-extrabold tracking-[0.18em]">{coInvite.code}</p>
                                                 <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(coInvite.code); setCoCodeCopied(true) } catch { setCoCodeCopied(false) } }} className="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white">{coCodeCopied ? 'Copied' : 'Copy activation code'}</button>
                                             </div>
-                                            <p className="mt-4 rounded-lg bg-amber-500/10 p-3 text-sm font-semibold">Status: Awaiting student redemption. The student is not yet an activated member. Their name will appear in your activated-members list after they redeem this code.</p>
-                                            <p className="mt-3 text-xs theme-text-muted">Expires: {new Date(coInvite.expiresAt).toLocaleString('en-GB')}. A student without an account should select Create Student Account, enter their matriculation number and this code, then complete registration. An existing account holder should sign in and redeem the code.</p>
+                                            <p className="mt-4 rounded-lg bg-amber-500/10 p-3 text-sm font-semibold">Awaiting activation.</p>
+                                            <p className="mt-3 text-xs theme-text-muted">Expires: {new Date(coInvite.expiresAt).toLocaleString('en-GB')}.</p>
                                         </div>
                                     </div>}
-                                    {coRows.length === 0 ? <p className="text-sm theme-text-muted">No students have activated co-supervision with you for this session.</p> :
+                                    {coRows.length === 0 ? <p className="text-sm theme-text-muted">No activated members yet.</p> :
                                         <div className="divide-y theme-border">{coRows.map((s, i) => <div key={s.matricNumber + i} className="py-3 flex flex-wrap items-center justify-between gap-2">
                                             <div className="min-w-0">
                                                 <p className="text-sm font-semibold">{s.fullName}</p>
