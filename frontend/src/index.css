@@ -1052,3 +1052,22 @@ html:is([data-theme="green"],[data-theme="orange"],[data-theme="navy"],[data-the
     transition-duration:.01ms!important;
   }
 }
+
+
+/* My Project Students: keep the app navigation on the far left, the student roster in the centre, and supervision tools in a right-hand rail. */
+.my-project-students-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 22rem);
+    gap: 1rem;
+    align-items: start;
+    width: 100%;
+}
+.my-project-students-layout > main,
+.my-project-students-layout > aside {
+    min-width: 0;
+}
+@media (max-width: 1199px) {
+    .my-project-students-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
