@@ -179,7 +179,7 @@ function LecturerStudents() {
                 />
             </div>
 
-            </div></div><main className="lecturer-students-roster min-w-0 space-y-4">
+            </div><main className="lecturer-students-roster min-w-0 space-y-4">
 
             {groups.length === 0 && !error && (
                 <div className="card p-6">
