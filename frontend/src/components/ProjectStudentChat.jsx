@@ -19,7 +19,7 @@ export default function ProjectStudentChat({ sessionId, studentUserId, mine = fa
     useEffect(() => {
         if (!sessionId || (!mine && !studentUserId)) {
             setThread(null)
-            setError('This student has not completed activation-code registration or does not yet have a supervisor allocation for this session. Once registration and allocation are in place, messaging works automatically.')
+            setError('This conversation is not available yet.')
             return undefined
         }
         let active = true
@@ -66,7 +66,7 @@ export default function ProjectStudentChat({ sessionId, studentUserId, mine = fa
 
     const body = <div className="card w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
         <div className="p-4 border-b theme-border flex items-center justify-between gap-3">
-            <div><h3 className="font-semibold">Messages with {mine ? (thread?.supervisor || 'your supervisor') : (thread?.student || 'student')}</h3><p className="text-xs theme-text-muted">Private conversation · refreshes automatically every 5 seconds</p></div>
+            <div><h3 className="font-semibold">Messages with {mine ? (thread?.supervisor || 'your supervisor') : (thread?.student || 'student')}</h3></div>
             {onClose && <button onClick={onClose} className="border theme-border rounded-lg px-3 py-1.5 text-sm">Close</button>}
         </div>
         {error && <p className="mx-4 mt-3 text-sm text-red-700">{error}</p>}
@@ -94,7 +94,7 @@ export default function ProjectStudentChat({ sessionId, studentUserId, mine = fa
                     onChange={e => { const selected=e.target.files?.[0] || null; if(selected && selected.size>MAX_FILE_SIZE){setError('Attachments must not exceed 5 MB.');e.target.value='';setFile(null)}else{setError('');setFile(selected)} }} />
                 <button disabled={busy || (!draft.trim() && !file)} className="accent-gradient text-white rounded-lg px-4 py-3 text-sm font-semibold disabled:opacity-50">{busy ? 'Sending…' : <Send size={17}/>}</button>
             </div>
-            <p className="text-[11px] theme-text-muted">PDF and Word documents only (.pdf, .doc or .docx), maximum 5 MB.</p>
+            <p className="text-[11px] theme-text-muted">PDF or Word files, up to 5 MB.</p>
         </form>
     </div>
 
