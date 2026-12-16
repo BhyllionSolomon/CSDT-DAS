@@ -116,9 +116,6 @@ public class DirectMessagingService {
         if (!message.getSender().getId().equals(actor.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("You can edit only messages you sent.");
         }
-        if (message.getCreatedAt().isBefore(LocalDateTime.now().minusHours(24))) {
-            throw bad("Messages can be edited within 24 hours of sending.");
-        }
         String revised = content == null ? "" : content.trim();
         if (revised.isBlank() || revised.length() > 2000) {
             throw bad("Edited message must contain 1 to 2,000 characters.");
