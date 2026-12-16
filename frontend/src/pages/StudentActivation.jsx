@@ -44,7 +44,7 @@ export default function StudentActivation() {
             setFypCode('')
             await load()
             window.dispatchEvent(new Event('final-year-project-access-updated'))
-            setNotice('Welcome to Mr. Solomon’s project group.')
+            setNotice('You’re connected to Mr. Solomon’s project group.')
         } catch (e) { setError(messageOf(e)) }
         finally { setBusy(false) }
     }
@@ -89,7 +89,7 @@ export default function StudentActivation() {
 
             {fullActive && fypActive && (
                 <section className="card p-4">
-                    <h1 className="text-lg font-semibold">Welcome to Mr. Solomon’s project group.</h1>
+                    <h1 className="text-lg font-semibold">You’re connected to Mr. Solomon’s project group.</h1>
                 </section>
             )}
         </div>
