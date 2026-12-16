@@ -26,6 +26,7 @@ function MyProjectStudents() {
     const [coRows, setCoRows] = useState([])
     const [coMatric, setCoMatric] = useState('')
     const [coInvite, setCoInvite] = useState(null)
+    const [coCodeCopied, setCoCodeCopied] = useState(false)
     const [coBusy, setCoBusy] = useState(false)
     const [coMeeting, setCoMeeting] = useState(null)
     const [coGroup, setCoGroup] = useState(null)
@@ -65,9 +66,12 @@ function MyProjectStudents() {
         if (!sessionId || !coMatric.trim()) return
         setCoBusy(true); setError(null); setCoInvite(null)
         try {
-            setCoInvite(await issueProjectCoSupervisionInvitation(coMatric.trim(), sessionId))
+            const invitation = await issueProjectCoSupervisionInvitation(coMatric.trim(), sessionId)
+            if (!invitation?.code) throw new Error('The server did not return an activation code. Please try again.')
+            setCoInvite(invitation)
+            setCoCodeCopied(false)
             setCoMatric('')
-            setCoRows(await getMyCoSupervisedStudents(sessionId))
+            try { setCoRows(await getMyCoSupervisedStudents(sessionId)) } catch { /* Keep the issued code visible even if the list refresh fails. */ }
         } catch (e) { setError(msg(e)) }
         finally { setCoBusy(false) }
     }
@@ -168,10 +172,22 @@ function MyProjectStudents() {
                                         <input value={coMatric} onChange={e => setCoMatric(e.target.value.toUpperCase())} placeholder="Student matriculation number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]"/>
                                         <button disabled={coBusy || !coMatric.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{coBusy ? 'Issuing…' : 'Issue private code'}</button>
                                     </form>
-                                    {coInvite && <div className="rounded-lg border theme-border p-3 mb-3">
-                                        <p className="text-sm font-semibold">Share this code privately with {coInvite.studentName}</p>
-                                        <p className="font-mono text-xl font-bold tracking-widest my-2">{coInvite.code}</p>
-                                        <p className="text-xs theme-text-muted">Expires: {new Date(coInvite.expiresAt).toLocaleString('en-GB')}. The code is shown only once. A student without an account should choose Create account on the login page, enter their matriculation number and this code, then complete the account details. Existing account holders can redeem it after signing in.</p>
+                                    {coInvite && <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/75 p-4" role="dialog" aria-modal="true" aria-labelledby="co-invite-code-title">
+                                        <div className="w-full max-w-md rounded-2xl border theme-border bg-[var(--surface)] p-6 shadow-2xl">
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div>
+                                                    <h3 id="co-invite-code-title" className="text-lg font-bold">Co-supervision activation code issued</h3>
+                                                    <p className="mt-1 text-sm theme-text-muted">Share this private code with {coInvite.studentName} ({coInvite.matricNumber}).</p>
+                                                </div>
+                                                <button type="button" onClick={() => setCoInvite(null)} aria-label="Close code dialog" className="rounded-lg border theme-border px-3 py-1 text-sm">Close</button>
+                                            </div>
+                                            <div className="mt-5 rounded-xl border-2 theme-border p-4 text-center">
+                                                <p className="text-xs uppercase tracking-wide theme-text-muted">Activation code</p>
+                                                <p className="my-3 select-all break-all font-mono text-2xl font-extrabold tracking-[0.18em]">{coInvite.code}</p>
+                                                <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(coInvite.code); setCoCodeCopied(true) } catch { setCoCodeCopied(false) } }} className="accent-gradient rounded-lg px-4 py-2 text-sm font-semibold text-white">{coCodeCopied ? 'Copied' : 'Copy activation code'}</button>
+                                            </div>
+                                            <p className="mt-4 text-xs theme-text-muted">Expires: {new Date(coInvite.expiresAt).toLocaleString('en-GB')}. The code is displayed here once. A student without an account should select Create Student Account, enter their matriculation number and this code, then complete registration. An existing account holder should sign in and redeem the code.</p>
+                                        </div>
                                     </div>}
                                     {coRows.length === 0 ? <p className="text-sm theme-text-muted">No students have activated co-supervision with you for this session.</p> :
                                         <div className="divide-y theme-border">{coRows.map((s, i) => <div key={s.matricNumber + i} className="py-3 flex flex-wrap items-center justify-between gap-2">
