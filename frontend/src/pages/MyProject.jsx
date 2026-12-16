@@ -55,7 +55,7 @@ function MyProject() {
             <>
                 <div className="max-w-xl">
                     <h2 className="text-2xl font-bold mb-2">My Project</h2>
-                    <div className="card p-6 text-sm theme-text-muted mb-5">You have not been assigned a primary project supervisor yet. The H.O.D. assigns primary supervisors once, at the start of the project year.</div>
+                    <div className="card p-6 text-sm theme-text-muted mb-5">Your project supervisor has not been assigned yet.</div>
                     <ProjectCoSupervisionPanel />
                 </div>
                 {showMessages && notificationSessionId > 0 && (
@@ -72,7 +72,7 @@ function MyProject() {
         <div className="max-w-4xl">
             <h2 className="text-2xl font-bold mb-1">My Project</h2>
             <ProjectCoSupervisionPanel />
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-6"><p className="theme-text-muted text-sm">Supervisor: <b>{data.supervisor}</b> · {data.session}</p>{data.sessionId ? <div className="flex gap-2 flex-wrap"><button onClick={() => setShowMessages(true)} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold inline-flex items-center gap-2"><MessageCircle size={16}/> Message supervisor</button><button onClick={() => setShowGroup(true)} className="border theme-border rounded-lg px-4 py-2 text-sm font-semibold">Group discussion</button></div> : <span className="text-xs theme-text-muted">Your supervisor allocation is not yet available.</span>}</div>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6"><p className="theme-text-muted text-sm">Supervisor: <b>{data.supervisor}</b> · {data.session}</p>{data.sessionId ? <div className="flex gap-2 flex-wrap"><button onClick={() => setShowMessages(true)} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold inline-flex items-center gap-2"><MessageCircle size={16}/> Message supervisor</button><button onClick={() => setShowGroup(true)} className="border theme-border rounded-lg px-4 py-2 text-sm font-semibold">Group discussion</button></div> : <span className="text-xs theme-text-muted">Supervisor not assigned yet.</span>}</div>
 
             {next && <div className="mb-4 px-4 py-3 rounded-lg bg-blue-50 text-blue-800 text-sm">Your next presentation: <b>{dateTime(next.scheduledAt)}</b>{next.venue ? ` at ${next.venue}` : ''}.</div>}
             {represent && <div className="mb-4 px-4 py-3 rounded-lg bg-red-50 text-red-700 text-sm">You have been asked to re-present. Make the corrections below. Your new date will appear here as soon as it is set.</div>}
@@ -100,7 +100,7 @@ function MyProject() {
             <div className="card overflow-hidden mb-6">
                 <div className="theme-sidebar text-white px-4 py-2 text-sm font-semibold">Meetings with your supervisor</div>
                 <ul className="divide-y theme-border">
-                    {data.meetings.length === 0 && <li className="p-6 text-sm theme-text-muted">No meeting has been recorded yet. Arrange one with your supervisor.</li>}
+                    {data.meetings.length === 0 && <li className="p-6 text-sm theme-text-muted">No meetings yet.</li>}
                     {data.meetings.map((m) => (
                         <li key={m.id} className="px-4 py-3 text-sm">
                             <div className="flex items-center gap-3 flex-wrap">
