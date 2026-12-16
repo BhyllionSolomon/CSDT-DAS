@@ -93,7 +93,11 @@ function LecturerStudents() {
         }
         if (user?.id) load()
         else setLoading(false)
-        return () => { active = false }
+        const refreshTimer = user?.id ? window.setInterval(() => setRefreshKey(value => value + 1), 20000) : null
+        return () => {
+            active = false
+            if (refreshTimer) window.clearInterval(refreshTimer)
+        }
     }, [user?.id, refreshKey])
 
     async function activateCourseCohort(group) {
