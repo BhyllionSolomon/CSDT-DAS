@@ -135,7 +135,7 @@ function LecturerStudents() {
     if (loading) return <p className="theme-text-muted">Loading your course class lists…</p>
 
     return (
-        <div className="lecturer-students-workspace space-y-5">
+        <div className="space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 className="text-2xl font-bold">My Courses & Students</h2>
@@ -151,7 +151,7 @@ function LecturerStudents() {
             {error && <div className="card p-4 text-sm text-red-600">{error}</div>}
             {generatedCode && <div className="card p-4 space-y-2"><p className="font-semibold">{generatedCode.course} shared course access code</p><p className="text-sm theme-text-muted">{generatedCode.message}</p><div className="flex items-center gap-3"><code className="text-xl font-bold">{generatedCode.code}</code><button type="button" className="rounded-lg border theme-border px-3 py-2 text-sm" onClick={() => navigator.clipboard?.writeText(generatedCode.code)}>Copy code</button></div><p className="text-xs theme-text-muted">Send this same code to all eligible students taking this course.</p></div>}
 
-            <div className="lecturer-students-tools"><div className="grid grid-cols-1 gap-3">
+            <div className="lecturer-students-workspace"><div className="lecturer-students-tools"><div className="grid grid-cols-1 gap-3">
                 <div className="card p-4">
                     <p className="text-xs theme-text-muted">Allocated course offerings</p>
                     <p className="text-2xl font-bold mt-1">{groups.length}</p>
