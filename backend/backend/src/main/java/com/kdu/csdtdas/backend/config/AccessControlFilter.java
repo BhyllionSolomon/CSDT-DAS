@@ -174,6 +174,10 @@ public class AccessControlFilter extends OncePerRequestFilter {
                 || path.equals("/api/push/public-key"))) return null;
         if ("POST".equals(method) && (STUDENT_FIXED_POST.matcher(path).matches()
                 || path.equals("/api/push/subscriptions") || path.equals("/api/push/test"))) return null;
+        if ("PUT".equals(method) && (path.matches("^/api/messages/direct/\\d+$")
+                || path.matches("^/api/project-suite/student-messages/messages/\\d+$")
+                || path.matches("^/api/project-suite/group/messages/\\d+$")
+                || path.matches("^/api/project-suite/peer-messages/\\d+$"))) return null;
         if ("DELETE".equals(method) && path.equals("/api/push/subscriptions")) return null;
 
         if (get) {
@@ -225,6 +229,10 @@ public class AccessControlFilter extends OncePerRequestFilter {
         if ("POST".equals(method) && path.equals("/api/project-meetings/token")) return true;
         if ("POST".equals(method) && (path.equals("/api/project-suite/student-messages")
                 || path.equals("/api/project-suite/peer-messages") || path.equals("/api/project-suite/group"))) return true;
+        if ("PUT".equals(method) && (path.matches("^/api/messages/direct/\\d+$")
+                || path.matches("^/api/project-suite/student-messages/messages/\\d+$")
+                || path.matches("^/api/project-suite/peer-messages/\\d+$")
+                || path.matches("^/api/project-suite/group/messages/\\d+$"))) return true;
         if ("POST".equals(method) && path.equals("/api/project-survey/submit")) return true;
         if (path.startsWith("/api/final-year-project/journal/")) return true;
         return false;

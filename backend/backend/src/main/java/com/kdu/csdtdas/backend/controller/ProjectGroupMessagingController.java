@@ -14,6 +14,9 @@ public class ProjectGroupMessagingController {
     public ProjectGroupMessagingController(ProjectGroupMessagingService service){this.service=service;}
     @GetMapping
     public ProjectGroupMessagingService.GroupView group(@RequestParam Long sessionId, Authentication auth){return service.group(name(auth),sessionId);}
+    @PutMapping("/messages/{id}")
+    public ProjectGroupMessagingService.GroupView edit(@PathVariable Long id, @RequestBody EditRequest request, Authentication auth){return service.edit(name(auth),id,request==null?null:request.content());}
+    public record EditRequest(String content) {}
     @PostMapping(consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     public ProjectGroupMessagingService.GroupView send(@RequestParam Long sessionId,@RequestParam(required=false) String content,
             @RequestPart(required=false) MultipartFile file, Authentication auth){return service.send(name(auth),sessionId,content,file);}

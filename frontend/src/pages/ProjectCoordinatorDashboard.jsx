@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getAllSessions } from '../services/sessionService'
 import { currentSessionOf } from '../utils/registrationHelpers'
 import {
     getCoordinatorAccess, getCoordinatorDashboard, getCoordinatorConversation,
-    sendCoordinatorMessage, getCoordinatorInbox, getUnreadCoordinatorMessages, errorOf,
+    sendCoordinatorMessage, editCoordinatorMessage, getCoordinatorInbox, getUnreadCoordinatorMessages, errorOf,
 } from '../services/projectSuiteService'
 import { Donut, HBars, TrendLine } from '../components/ProjectCharts'
 
@@ -24,6 +24,10 @@ function Conversation({ sessionId, supervisor, onClose, onError }) {
     const [conversation, setConversation] = useState(null)
     const [draft, setDraft] = useState('')
     const [busy, setBusy] = useState(false)
+    const [editingId, setEditingId] = useState(null)
+    const [editDraft, setEditDraft] = useState('')
+    const [selectedMessage, setSelectedMessage] = useState(null)
+    const longPressTimer = useRef(null)
 
     useEffect(() => {
         let active = true
@@ -37,6 +41,15 @@ function Conversation({ sessionId, supervisor, onClose, onError }) {
         }, 8000)
         return () => { active = false; window.clearInterval(poll) }
     }, [sessionId, supervisor.supervisorId])
+
+    function beginEdit(m) { if (!m?.mine || !m.content) return; setSelectedMessage(null); setEditingId(m.id); setEditDraft(m.content) }
+    async function saveEdit() {
+        if (!editingId || !editDraft.trim()) return
+        setBusy(true)
+        try { setConversation(await editCoordinatorMessage(editingId, editDraft.trim())); setEditingId(null); setEditDraft('') }
+        catch (e) { onError(errorOf(e)) }
+        finally { setBusy(false) }
+    }
 
     async function send(e) {
         e.preventDefault()
@@ -59,10 +72,11 @@ function Conversation({ sessionId, supervisor, onClose, onError }) {
             <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[240px]">
                 {!conversation && <p className="text-sm theme-text-muted">Loading conversation…</p>}
                 {conversation?.messages?.length === 0 && <p className="text-sm theme-text-muted text-center py-10">No messages yet. Start the conversation below.</p>}
-                {conversation?.messages?.map(m => <div key={m.id} className={m.mine ? 'flex justify-end' : 'flex justify-start'}>
+                {conversation?.messages?.map(m => <div key={m.id} onContextMenu={e => {if(m.mine){e.preventDefault();setSelectedMessage(m.id)}}} onTouchStart={() => {if(m.mine)longPressTimer.current=window.setTimeout(()=>setSelectedMessage(m.id),550)}} onTouchEnd={() => window.clearTimeout(longPressTimer.current)} onTouchMove={() => window.clearTimeout(longPressTimer.current)} className={m.mine ? 'flex justify-end' : 'flex justify-start'}>
                     <div className={`max-w-[85%] rounded-2xl px-3 py-2 ${m.mine ? 'accent-gradient text-white' : ''}`} style={!m.mine ? { background: 'var(--surface-soft)' } : undefined}>
                         <p className="text-[11px] opacity-70 mb-1">From: {m.sender} · To: {m.recipientId === supervisor.supervisorId ? supervisor.supervisor : 'You'} · {stamp(m.createdAt)}</p>
-                        <p className="text-sm whitespace-pre-wrap break-words">{m.content}</p>
+                        {editingId===m.id?<div className="space-y-2 min-w-[240px]"><textarea value={editDraft} onChange={e=>setEditDraft(e.target.value)} rows={3} maxLength={2000} className="w-full rounded-lg p-2 text-sm text-slate-900"/><div className="flex justify-end gap-2"><button type="button" onClick={()=>{setEditingId(null);setEditDraft('')}}>Cancel</button><button type="button" disabled={busy||!editDraft.trim()} onClick={saveEdit}>Save edit</button></div></div>:<p className="text-sm whitespace-pre-wrap break-words">{m.content}</p>}
+                        {m.editedAt&&<p className="text-[10px] opacity-70">Edited</p>}{m.mine&&editingId!==m.id&&<button type="button" onClick={()=>beginEdit(m)} className="text-[11px] underline mt-1">Edit</button>}
                         {m.mine && <p className="text-[10px] opacity-70 text-right mt-1">{m.readAt ? 'Read' : 'Sent'}</p>}
                     </div>
                 </div>)}
@@ -73,6 +87,7 @@ function Conversation({ sessionId, supervisor, onClose, onError }) {
                 <button disabled={busy || !draft.trim()} className="accent-gradient text-white rounded-lg px-4 text-sm font-semibold disabled:opacity-50">{busy ? 'Sending…' : 'Send'}</button>
             </form>
         </div>
+        {selectedMessage && <div className="fixed inset-0 z-[60] pointer-events-none" role="dialog" aria-label="Message actions"><div className="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-xl border theme-border p-2 shadow-xl pointer-events-auto flex gap-2" style={{background:'var(--surface)'}}><button type="button" onClick={()=>{const m=conversation?.messages?.find(x=>String(x.id)===String(selectedMessage));if(m)beginEdit(m)}} className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-semibold">Edit message</button><button type="button" onClick={()=>setSelectedMessage(null)} className="rounded-lg px-4 py-2 text-sm">Cancel</button></div></div>}
     </div>
 }
 
@@ -84,6 +99,10 @@ function SupervisorInbox({ onError, error }) {
     const [busy, setBusy] = useState(false)
     const [query, setQuery] = useState('')
     const [filter, setFilter] = useState('all')
+    const [editingId, setEditingId] = useState(null)
+    const [editDraft, setEditDraft] = useState('')
+    const [selectedMessage, setSelectedMessage] = useState(null)
+    const longPressTimer = useRef(null)
 
     useEffect(() => {
         let active = true
@@ -102,6 +121,15 @@ function SupervisorInbox({ onError, error }) {
         const poll = window.setInterval(load, 8000)
         return () => { active = false; window.clearInterval(poll) }
     }, [selected?.sessionId, selected?.supervisorId])
+
+    function beginEdit(m) { if (!m?.mine || !m.content) return; setSelectedMessage(null); setEditingId(m.id); setEditDraft(m.content) }
+    async function saveEdit() {
+        if (!editingId || !editDraft.trim() || !selected) return
+        setBusy(true)
+        try { setConversation(await editCoordinatorMessage(editingId, editDraft.trim())); setEditingId(null); setEditDraft(''); setMessages(await getCoordinatorInbox()) }
+        catch (e) { onError(errorOf(e)) }
+        finally { setBusy(false) }
+    }
 
     async function send(e) {
         e.preventDefault()
@@ -143,11 +171,12 @@ function SupervisorInbox({ onError, error }) {
             <div className="p-4 border-b theme-border flex items-start justify-between gap-3"><div><h3 className="font-semibold">Conversation with {selected.sender}</h3><p className="text-xs theme-text-muted mt-1">{selected.sessionName} · Project supervisor: {selected.supervisor}</p></div><button type="button" onClick={() => { setSelected(null); setConversation(null) }} className="border theme-border rounded-lg px-3 py-1.5 text-sm">Close</button></div>
             <div className="p-4 min-h-[220px] max-h-[55vh] overflow-y-auto space-y-3">
                 {!conversation && <p className="text-sm theme-text-muted">Loading conversation…</p>}
-                {conversation?.messages?.map(m => <div key={m.id} className={m.mine ? 'flex justify-end' : 'flex justify-start'}><div className={'max-w-[88%] rounded-2xl px-3 py-2 ' + (m.mine ? 'accent-gradient text-white' : '')} style={!m.mine ? { background: 'var(--surface-soft)' } : undefined}><p className="text-[11px] opacity-70 mb-1">From: {m.sender} · {stamp(m.createdAt)}</p><p className="text-sm whitespace-pre-wrap break-words">{m.content}</p>{m.mine && <p className="text-[10px] opacity-70 text-right mt-1">{m.readAt ? 'Read' : 'Sent'}</p>}</div></div>)}
+                {conversation?.messages?.map(m => <div key={m.id} onContextMenu={e=>{if(m.mine){e.preventDefault();setSelectedMessage(m.id)}}} onTouchStart={()=>{if(m.mine)longPressTimer.current=window.setTimeout(()=>setSelectedMessage(m.id),550)}} onTouchEnd={()=>window.clearTimeout(longPressTimer.current)} onTouchMove={()=>window.clearTimeout(longPressTimer.current)} className={m.mine?'flex justify-end':'flex justify-start'}><div className={'max-w-[88%] rounded-2xl px-3 py-2 ' + (m.mine ? 'accent-gradient text-white' : '')} style={!m.mine ? { background: 'var(--surface-soft)' } : undefined}><p className="text-[11px] opacity-70 mb-1">From: {m.sender} · {stamp(m.createdAt)}</p>{editingId===m.id?<div className="space-y-2 min-w-[240px]"><textarea value={editDraft} onChange={e=>setEditDraft(e.target.value)} rows={3} maxLength={2000} className="w-full rounded-lg p-2 text-sm text-slate-900"/><div className="flex justify-end gap-2"><button type="button" onClick={()=>{setEditingId(null);setEditDraft('')}}>Cancel</button><button type="button" disabled={busy||!editDraft.trim()} onClick={saveEdit}>Save edit</button></div></div>:<p className="text-sm whitespace-pre-wrap break-words">{m.content}</p>}{m.editedAt&&<p className="text-[10px] opacity-70">Edited</p>}{m.mine&&editingId!==m.id&&<button type="button" onClick={()=>beginEdit(m)} className="text-[11px] underline mt-1">Edit</button>}{m.mine&&<p className="text-[10px] opacity-70 text-right mt-1">{m.readAt?'Read':'Sent'}</p>}</div></div>)}
                 {conversation?.messages?.length === 0 && <p className="text-sm theme-text-muted text-center py-8">No conversation messages are available.</p>}
             </div>
             <form onSubmit={send} className="p-3 border-t theme-border flex flex-col sm:flex-row gap-2"><textarea value={draft} onChange={e => setDraft(e.target.value)} rows={2} maxLength={2000} placeholder={'Reply to ' + selected.sender + '…'} className={field + ' flex-1 resize-y'} /><button disabled={busy || !draft.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{busy ? 'Sending…' : 'Send reply'}</button></form>
         </section>}
+        {selectedMessage && <div className="fixed inset-0 z-[60] pointer-events-none" role="dialog" aria-label="Message actions"><div className="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-xl border theme-border p-2 shadow-xl pointer-events-auto flex gap-2" style={{background:'var(--surface)'}}><button type="button" onClick={()=>{const m=conversation?.messages?.find(x=>String(x.id)===String(selectedMessage));if(m)beginEdit(m)}} className="accent-gradient text-white rounded-lg px-5 py-2 text-sm font-semibold">Edit message</button><button type="button" onClick={()=>setSelectedMessage(null)} className="rounded-lg px-4 py-2 text-sm">Cancel</button></div></div>}
     </div>
 }
 export default function ProjectCoordinatorDashboard() {

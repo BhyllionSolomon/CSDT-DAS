@@ -42,6 +42,7 @@ public class ProjectStudentMessage {
     private LocalDateTime createdAt;
 
     private LocalDateTime readAt;
+    private LocalDateTime editedAt;
 
     public ProjectStudentMessage() {}
     @PrePersist public void prePersist() { if (createdAt == null) createdAt = LocalDateTime.now(); }
@@ -62,5 +63,7 @@ public class ProjectStudentMessage {
     public void setAttachmentType(String value) { attachmentType = value; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getReadAt() { return readAt; }
+    public LocalDateTime getEditedAt() { return editedAt; }
+    public void setEditedAt(LocalDateTime value) { editedAt = value; }
     public void setReadAt(LocalDateTime value) { readAt = value; }
 }

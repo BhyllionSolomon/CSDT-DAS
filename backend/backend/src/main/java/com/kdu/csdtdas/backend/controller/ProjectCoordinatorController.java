@@ -53,6 +53,12 @@ public class ProjectCoordinatorController {
         return service.conversation(name(auth), sessionId, supervisorId);
     }
 
+    @PutMapping("/messages/{id}")
+    public ProjectCoordinatorService.ConversationView edit(@PathVariable Long id, @RequestBody EditRequest request, Authentication auth) {
+        return service.edit(name(auth), id, request == null ? null : request.content());
+    }
+    public record EditRequest(String content) {}
+
     @PostMapping("/messages")
     public ProjectCoordinatorService.ConversationView send(
             @RequestBody ProjectCoordinatorService.MessageRequest request, Authentication auth) {

@@ -16,6 +16,9 @@ public class ProjectPeerMessagingController {
     @GetMapping("/{peerUserId}")
     public ProjectPeerMessagingService.ThreadView thread(@RequestParam Long sessionId,
             @PathVariable Long peerUserId, Authentication auth){return service.thread(name(auth),sessionId,peerUserId);}
+    @PutMapping("/{id}")
+    public ProjectPeerMessagingService.ThreadView edit(@PathVariable Long id, @RequestBody EditRequest request, Authentication auth) { return service.edit(name(auth), id, request == null ? null : request.content()); }
+    public record EditRequest(String content) {}
     @PostMapping
     public ProjectPeerMessagingService.ThreadView send(@RequestBody ProjectPeerMessagingService.SendRequest req,
             Authentication auth){return service.send(name(auth),req);}

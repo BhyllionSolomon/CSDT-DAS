@@ -15,10 +15,11 @@ public class ProjectGroupMessage {
     @Column(length=255) private String attachmentName;
     @Column(length=120) private String attachmentType;
     @Column(nullable=false) private LocalDateTime createdAt;
+    private LocalDateTime editedAt;
     @PrePersist public void prePersist(){ if(createdAt==null) createdAt=LocalDateTime.now(); }
     public Long getId(){return id;} public ProjectSupervision getSupervision(){return supervision;} public void setSupervision(ProjectSupervision v){supervision=v;}
     public User getSender(){return sender;} public void setSender(User v){sender=v;} public String getContent(){return content;} public void setContent(String v){content=v;}
     public String getAttachmentName(){return attachmentName;} public void setAttachmentName(String v){attachmentName=v;}
     public String getAttachmentType(){return attachmentType;} public void setAttachmentType(String v){attachmentType=v;}
-    public LocalDateTime getCreatedAt(){return createdAt;}
+    public LocalDateTime getCreatedAt(){return createdAt;} public LocalDateTime getEditedAt(){return editedAt;} public void setEditedAt(LocalDateTime v){editedAt=v;}
 }

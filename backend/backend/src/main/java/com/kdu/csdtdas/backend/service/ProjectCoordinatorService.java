@@ -64,7 +64,7 @@ public class ProjectCoordinatorService {
             String sender, String recipient, String content, String createdAt, boolean unread) {}
     public record InboxMessage(Long id, Long sessionId, String sessionName, Long supervisorId, String supervisor, Long senderId, String sender, Long recipientId, String recipient, String content, String createdAt, boolean unread) {}
     public record MessageDto(Long id, Long senderId, String sender, Long recipientId,
-            String content, String createdAt, String readAt, boolean mine) {}
+            String content, String createdAt, String editedAt, String readAt, boolean mine) {}
     public record ConversationView(Long sessionId, Long supervisorId, String supervisor,
             Long coordinatorId, String coordinator, List<MessageDto> messages) {}
 
@@ -317,8 +317,20 @@ public class ProjectCoordinatorService {
                 threadCoordinator.getId(), threadCoordinator.getFullName(), thread.stream()
                 .map(m -> new MessageDto(m.getId(), m.getSender().getId(), m.getSender().getFullName(),
                         m.getRecipient().getId(), m.getContent(), m.getCreatedAt().toString(),
-                        m.getReadAt() == null ? null : m.getReadAt().toString(),
+                        m.getEditedAt() == null ? null : m.getEditedAt().toString(), m.getReadAt() == null ? null : m.getReadAt().toString(),
                         m.getSender().getId().equals(actor.getId()))).toList());
+    }
+
+    public ConversationView edit(String username, Long messageId, String content) {
+        User actor = user(username);
+        ProjectCoordinatorMessage message = messages.findById(messageId).orElseThrow(() -> bad("Message not found."));
+        if (!message.getSender().getId().equals(actor.getId())) throw new org.springframework.security.access.AccessDeniedException("You can edit only messages you sent.");
+        String revised = content == null ? "" : content.trim();
+        if (revised.isBlank() || revised.length() > 2000) throw bad("Edited message must contain 1 to 2,000 characters.");
+        boolean coordinatorSide = isHod(actor) || isCoordinator(actor);
+        conversation(username, message.getAcademicSession().getId(), coordinatorSide ? message.getSupervisor().getId() : null);
+        message.setContent(revised); message.setEditedAt(LocalDateTime.now()); messages.save(message);
+        return conversation(username, message.getAcademicSession().getId(), coordinatorSide ? message.getSupervisor().getId() : null);
     }
 
     public ConversationView send(String username, MessageRequest request) {
