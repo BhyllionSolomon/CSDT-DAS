@@ -1,9 +1,11 @@
 package com.kdu.csdtdas.backend.controller;
 
 import com.kdu.csdtdas.backend.entity.CourseAccessCode;
+import com.kdu.csdtdas.backend.entity.CourseAccessConnection;
 import com.kdu.csdtdas.backend.entity.Student;
 import com.kdu.csdtdas.backend.entity.User;
 import com.kdu.csdtdas.backend.repository.CourseAccessCodeRepository;
+import com.kdu.csdtdas.backend.repository.CourseAccessConnectionRepository;
 import com.kdu.csdtdas.backend.repository.CourseAllocationRepository;
 import com.kdu.csdtdas.backend.repository.StudentRepository;
 import com.kdu.csdtdas.backend.service.CourseRegistrationService;
@@ -21,6 +23,7 @@ import java.util.Set;
 public class CourseAccessCodeController {
     private static final String ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     private final CourseAccessCodeRepository codes;
+    private final CourseAccessConnectionRepository connections;
     private final CourseAllocationRepository allocations;
     private final StudentRepository students;
     private final CourseRegistrationService registrations;
@@ -28,16 +31,34 @@ public class CourseAccessCodeController {
     private final PasswordEncoder encoder;
     private final SecureRandom random = new SecureRandom();
 
-    public CourseAccessCodeController(CourseAccessCodeRepository codes, CourseAllocationRepository allocations,
-            StudentRepository students, CourseRegistrationService registrations, UserService users,
-            PasswordEncoder encoder) {
-        this.codes=codes; this.allocations=allocations; this.students=students;
+    public CourseAccessCodeController(CourseAccessCodeRepository codes, CourseAccessConnectionRepository connections,
+            CourseAllocationRepository allocations, StudentRepository students,
+            CourseRegistrationService registrations, UserService users, PasswordEncoder encoder) {
+        this.codes=codes; this.connections=connections; this.allocations=allocations; this.students=students;
         this.registrations=registrations; this.users=users; this.encoder=encoder;
     }
 
     public record CodeResponse(String code, String message) {}
     public record RedeemRequest(String code) {}
     public record RedeemResponse(String message, String courseAccess) {}
+    public record ConnectionRecord(Long studentId, java.time.LocalDateTime connectedAt) {}
+
+    @GetMapping("/course/{courseId}/session/{sessionId}/semester/{semester}/connections")
+    public ResponseEntity<java.util.List<ConnectionRecord>> connections(
+            @PathVariable Long courseId, @PathVariable Long sessionId, @PathVariable String semester,
+            Authentication auth) {
+        User actor = currentUser(auth);
+        boolean allowed = actor.getRoles().stream().anyMatch(Set.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER")::contains)
+                && allocations.findByLecturerId(actor.getId()).stream().anyMatch(a ->
+                    a.getCourse().getId().equals(courseId) && a.getAcademicSession().getId().equals(sessionId)
+                    && a.getSemester().equalsIgnoreCase(semester)
+                    && (a.getStatus() == null || !"INACTIVE".equalsIgnoreCase(a.getStatus())));
+        if (!allowed) throw new AccessDeniedException("You may view connections only for a course allocated to you.");
+        var result = connections.findByCourseIdAndAcademicSessionIdAndSemester(
+                courseId, sessionId, semester.toUpperCase()).stream()
+                .map(c -> new ConnectionRecord(c.getStudentId(), c.getConnectedAt())).toList();
+        return ResponseEntity.ok(result);
+    }
 
     @PostMapping("/course/{courseId}/session/{sessionId}/semester/{semester}")
     public ResponseEntity<CodeResponse> issue(@PathVariable Long courseId, @PathVariable Long sessionId,
@@ -79,6 +100,15 @@ public class CourseAccessCodeController {
         } catch (IllegalArgumentException already) {
             if (already.getMessage()==null || !already.getMessage().toLowerCase().contains("already registered")) throw already;
         }
+        CourseAccessConnection connection = connections
+                .findByStudentIdAndCourseIdAndAcademicSessionIdAndSemester(
+                        student.getId(), match.getCourseId(), match.getAcademicSessionId(), match.getSemester())
+                .orElseGet(CourseAccessConnection::new);
+        connection.setStudentId(student.getId());
+        connection.setCourseId(match.getCourseId());
+        connection.setAcademicSessionId(match.getAcademicSessionId());
+        connection.setSemester(match.getSemester());
+        connections.save(connection);
         return ResponseEntity.ok(new RedeemResponse("You have joined the course successfully.", "COURSE_ONLY"));
     }
 
