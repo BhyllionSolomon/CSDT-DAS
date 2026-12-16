@@ -1096,3 +1096,25 @@ html:is([data-theme="green"],[data-theme="orange"],[data-theme="navy"],[data-the
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+/* Dense lecturer and project-allocation workspaces: keep primary lists in the centre and supporting filters/actions in a right rail. */
+.lecturer-students-workspace,
+.final-year-project-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+.lecturer-students-tools,
+.lecturer-students-roster,
+.final-year-project-main,
+.final-year-project-tools { min-width: 0; }
+@media (min-width: 1280px) {
+    .lecturer-students-workspace,
+    .final-year-project-workspace {
+        grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+    }
+    .lecturer-students-tools,
+    .final-year-project-tools { position: sticky; top: 1rem; }
+}
