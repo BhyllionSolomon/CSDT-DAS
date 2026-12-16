@@ -23,7 +23,7 @@ public class ProjectGroupMessagingService {
         this.users=users; this.supervisions=supervisions; this.messages=messages; this.attachments=attachments;
         this.pushNotifications=pushNotifications;
     }
-    public record MessageDto(Long id, Long senderId, String sender, String content, String createdAt, String attachmentName, String attachmentType, boolean mine) {}
+    public record MessageDto(Long id, Long senderId, String sender, String content, String createdAt, String editedAt, String attachmentName, String attachmentType, boolean mine) {}
     public record GroupView(Long sessionId, String session, String supervisor, List<String> members, List<MessageDto> messages) {}
     public record Attachment(String name, String type, byte[] data) {}
 
@@ -37,6 +37,18 @@ public class ProjectGroupMessagingService {
         return new GroupView(sessionId,p.getAcademicSession().getName(),p.getSupervisor().getFullName(),members,
             rows.stream().map(m->dto(m,actor)).toList());
     }
+    public GroupView edit(String username, Long messageId, String content) {
+        User actor=user(username);
+        ProjectGroupMessage message=messages.findById(messageId).orElseThrow(()->bad("Message not found."));
+        ProjectSupervision own=resolve(actor,message.getSupervision().getAcademicSession().getId());
+        if(!own.getSupervisor().getId().equals(message.getSupervision().getSupervisor().getId())) throw bad("You are not a member of this project group.");
+        if(!message.getSender().getId().equals(actor.getId())) throw new org.springframework.security.access.AccessDeniedException("You can edit only messages you sent.");
+        String revised=content==null?"":content.trim();
+        if(revised.isBlank()||revised.length()>2000) throw bad("Edited message must contain 1 to 2,000 characters.");
+        message.setContent(revised); message.setEditedAt(LocalDateTime.now()); messages.save(message);
+        return group(username,message.getSupervision().getAcademicSession().getId());
+    }
+
     public GroupView send(String username, Long sessionId, String content, MultipartFile file) {
         User actor=user(username); ProjectSupervision p=resolve(actor,sessionId);
         String text=content==null?"":content.trim();
@@ -88,7 +100,7 @@ public class ProjectGroupMessagingService {
     }
     private MessageDto dto(ProjectGroupMessage m, User actor) {
         return new MessageDto(m.getId(),m.getSender().getId(),m.getSender().getFullName(),m.getContent(),
-            m.getCreatedAt().toString(),m.getAttachmentName(),m.getAttachmentType(),m.getSender().getId().equals(actor.getId()));
+            m.getCreatedAt().toString(),m.getEditedAt()==null?null:m.getEditedAt().toString(),m.getAttachmentName(),m.getAttachmentType(),m.getSender().getId().equals(actor.getId()));
     }
     private User user(String username){return users.findByUsername(username).orElseThrow(()->bad("User not found."));}
     private IllegalArgumentException bad(String message){return new IllegalArgumentException(message);}
