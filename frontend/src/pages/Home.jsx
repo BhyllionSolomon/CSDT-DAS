@@ -171,7 +171,7 @@ function Home() {
 
     const titles = {
         signin: ['Welcome back', 'Sign in to your department workspace.'],
-        signup: ['Create your account', 'Students need their matric number and either a full-application code from the Level Adviser or an FYP account code from the supervisor.'],
+        signup: ['Create your account', 'Students can create an account with their matric number and an activation code from their Level Adviser, course lecturer, project supervisor or co-supervisor. Access is limited to what that staff member authorises.'],
         forgot: step === 1
             ? ['Reset your password', 'We will email a 6-digit code to the address on your account.']
             : ['Enter your code', 'Type the code we emailed you, then choose a new password.'],
@@ -286,8 +286,8 @@ function Home() {
                                         )}
                                         {/^KDU/i.test(f.idNumber || '') && (
                                             <div className="sm:col-span-2">
-                                                <Field label="Full Application or FYP account activation code" placeholder="ABCD-EFGH" autoComplete="off"
-                                                       hint="Use the Level Adviser code for full CSDT-DAS access, or the supervisor-issued FYP code for FYP-only access." {...bind('activationCode')} />
+                                                <Field label="Student activation code" placeholder="ABCD-EFGH" autoComplete="off"
+                                                       hint="Use the code given to you by your Level Adviser, course lecturer, project supervisor or co-supervisor. A co-supervisor code creates your account and gives access to that co-supervision relationship only." {...bind('activationCode')} />
                                             </div>
                                         )}
                                     </>
