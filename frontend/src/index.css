@@ -1071,3 +1071,28 @@ html:is([data-theme="green"],[data-theme="orange"],[data-theme="navy"],[data-the
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+/* My Project Students desktop workspace: student progress is the primary centre panel; collaboration tools stay in a compact right rail. */
+.project-cases-dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 21rem);
+    gap: 1rem;
+    align-items: start;
+    width: 100%;
+}
+.project-cases-main,
+.project-cases-tools {
+    min-width: 0;
+}
+.project-cases-main > .card:first-child {
+    margin-bottom: 1rem;
+}
+.project-cases-tools > section {
+    margin-bottom: 0;
+}
+@media (max-width: 1199px) {
+    .project-cases-dashboard-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
