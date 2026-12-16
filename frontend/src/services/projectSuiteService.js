@@ -36,6 +36,7 @@ export const getUnreadCoordinatorMessages = () => data(api.get('/project-suite/m
 export const getUnreadStudentProjectMessages = () => data(api.get('/project-suite/student-messages/unread'))
 export const getCoordinatorConversation = (sessionId, supervisorId) => data(api.get('/project-suite/messages', { params: { sessionId, ...(supervisorId ? { supervisorId } : {}) } }))
 export const sendCoordinatorMessage = (body) => data(api.post('/project-suite/messages', body))
+export const editCoordinatorMessage = (messageId, content) => data(api.put(`/project-suite/messages/${messageId}`, { content }))
 export const getCoordinatorStudentRating = (supervisionId) => data(api.get(`/project-suite/coordinator-ratings/${supervisionId}`))
 export const saveCoordinatorStudentRating = (supervisionId, body) => data(api.put(`/project-suite/coordinator-ratings/${supervisionId}`, body))
 export const getSurveyState = () => data(api.get('/project-survey/state'))
