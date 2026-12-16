@@ -22,7 +22,7 @@ public class ProjectPeerMessagingService {
     public record PeerDto(Long userId, String fullName, String matricNumber, String programme) {}
     public record SendRequest(Long sessionId, Long recipientUserId, String content) {}
     public record MessageDto(Long id, Long senderId, String sender, String content, String createdAt,
-            String readAt, boolean mine) {}
+            String readAt, String editedAt, boolean mine) {}
     public record ThreadView(Long sessionId, Long peerUserId, String peerName, List<MessageDto> messages) {}
 
     @Transactional(readOnly=true)
@@ -53,6 +53,17 @@ public class ProjectPeerMessagingService {
         return view(actor,peer,sessionId);
     }
 
+    public ThreadView edit(String username, Long messageId, String content) {
+        User actor=student(username);
+        ProjectPeerMessage message=messages.findById(messageId).orElseThrow(()->bad("Message not found."));
+        if(!message.getSender().getId().equals(actor.getId())) throw new org.springframework.security.access.AccessDeniedException("You can edit only messages you sent.");
+        String revised=content==null?"":content.trim();
+        if(revised.isBlank()||revised.length()>2000) throw bad("Edited message must contain 1 to 2,000 characters.");
+        User peer=message.getRecipient(); validatePair(actor,peer,message.getAcademicSession().getId());
+        message.setContent(revised); message.setEditedAt(LocalDateTime.now()); messages.save(message);
+        return view(actor,peer,message.getAcademicSession().getId());
+    }
+
     public ThreadView send(String username, SendRequest req) {
         User actor=student(username);
         if(req==null||req.sessionId()==null||req.recipientUserId()==null) throw bad("Choose a student to message.");
@@ -74,7 +85,7 @@ public class ProjectPeerMessagingService {
         for(ProjectPeerMessage m:rows) if(m.getRecipient().getId().equals(actor.getId())&&m.getReadAt()==null)m.setReadAt(now);
         return new ThreadView(sessionId,peer.getId(),peer.getFullName(),rows.stream().map(m ->
             new MessageDto(m.getId(),m.getSender().getId(),m.getSender().getFullName(),m.getContent(),
-                m.getCreatedAt().toString(),m.getReadAt()==null?null:m.getReadAt().toString(),
+                m.getCreatedAt().toString(),m.getReadAt()==null?null:m.getReadAt().toString(),m.getEditedAt()==null?null:m.getEditedAt().toString(),
                 m.getSender().getId().equals(actor.getId()))).toList());
     }
     private void validatePair(User actor,User peer,Long sessionId) {
