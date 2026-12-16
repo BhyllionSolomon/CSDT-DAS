@@ -141,7 +141,7 @@ function ProjectCases() {
     }
 
     return (
-        <div className="max-w-5xl">
+        <div className="max-w-none">
             <h2 className="text-2xl font-bold mb-2">{canViewAll && all ? 'All Project Cases' : 'My Project Students'}</h2>
             <p className="theme-text-muted text-sm mb-6">
                 {canViewAll && all ? 'Department-wide project progress, meetings and students requiring attention.' : 'Only the final-year students assigned to you: their progress, meetings and follow-up.'}
@@ -164,6 +164,10 @@ function ProjectCases() {
 
             {cases && cases.length > 0 && (
                 <>
+                    <div className="project-cases-dashboard-grid">
+                        <main className="project-cases-main min-w-0">
+                        </main>
+                        <aside className="project-cases-tools min-w-0 space-y-4">
                     {!all && sessionId !== 'ALL' && (
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border theme-border p-4">
                             <div>
@@ -264,6 +268,8 @@ function ProjectCases() {
                                 </div>
                             </div>
                         ))}
+                    </div>
+                        </aside>
                     </div>
                 </>
             )}
