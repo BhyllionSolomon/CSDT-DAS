@@ -64,6 +64,11 @@ function MyProjectStudents() {
     async function issueCoInvitation(e) {
         e.preventDefault()
         if (!sessionId || !coMatric.trim()) return
+        const existingMember = coRows.find(s => s.matricNumber?.toUpperCase() === coMatric.trim().toUpperCase())
+        if (existingMember) {
+            setError(`${existingMember.fullName} (${existingMember.matricNumber}) is already an activated member of your co-supervision group for this session. No new code is needed.`)
+            return
+        }
         setCoBusy(true); setError(null); setCoInvite(null)
         try {
             const invitation = await issueProjectCoSupervisionInvitation(coMatric.trim(), sessionId)
@@ -166,8 +171,11 @@ function MyProjectStudents() {
                                     </div>
                                 </section>}
                     {sessionId && <section className="card p-4 mb-5">
-                                    <h3 className="font-semibold mb-1">Co-supervised Students</h3>
-                                    <p className="text-sm theme-text-muted mb-3">Invite any active student in the official student list using their matriculation number. A student without an account can use this code when creating their CSDT-DAS account; an existing student can redeem it after signing in. This does not replace their primary supervisor.</p>
+                                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                        <h3 className="font-semibold">Co-supervised Students</h3>
+                                        <span className="rounded-full border theme-border px-3 py-1 text-xs font-semibold">{coRows.length} activated member{coRows.length === 1 ? '' : 's'}</span>
+                                    </div>
+                                    <p className="text-sm theme-text-muted mb-3">Students appear below only after they redeem their private code. Their appearance in this list confirms that they are now members of your co-supervision group for this session. Their primary supervisor remains unchanged.</p>
                                     <form onSubmit={issueCoInvitation} className="flex flex-wrap gap-2 mb-3">
                                         <input value={coMatric} onChange={e => setCoMatric(e.target.value.toUpperCase())} placeholder="Student matriculation number" className="border theme-border rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px]"/>
                                         <button disabled={coBusy || !coMatric.trim()} className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{coBusy ? 'Issuing…' : 'Issue private code'}</button>
@@ -191,7 +199,11 @@ function MyProjectStudents() {
                                     </div>}
                                     {coRows.length === 0 ? <p className="text-sm theme-text-muted">No students have activated co-supervision with you for this session.</p> :
                                         <div className="divide-y theme-border">{coRows.map((s, i) => <div key={s.matricNumber + i} className="py-3 flex flex-wrap items-center justify-between gap-2">
-                                            <div><p className="text-sm font-semibold">{s.fullName}</p><p className="text-xs theme-text-muted">{s.matricNumber} · {s.programme}</p></div>
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-semibold">{s.fullName}</p>
+                                                <p className="text-xs theme-text-muted">{s.matricNumber} · {s.programme}</p>
+                                                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-xs font-semibold text-emerald-700"><span aria-hidden="true">✓</span> Activated member</span>
+                                            </div>
                                             <div className="flex gap-2">
                                                 <button onClick={() => setCoGroup(s.relationshipId)} className="border theme-border rounded-lg px-3 py-2 text-xs">Group discussion</button>
                                                 <button onClick={() => setCoMeeting({sessionId:s.sessionId, supervisorId:s.coSupervisorId, mode:'AUDIO'})} className="border theme-border rounded-lg px-3 py-2 text-xs">Audio meeting</button>
