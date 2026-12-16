@@ -82,7 +82,7 @@ public class ProjectCoSupervisionService {
                 supervisor.getId(), session.getId()).stream().map(r -> new StudentRow(
                 r.getStudent().getFullName(), r.getStudent().getMatricNumber(),
                 r.getStudent().getProgramme() == null ? "" : r.getStudent().getProgramme().getName(),
-                r.getAcademicSession().getId(), r.getCoSupervisor().getId())).toList();
+                r.getAcademicSession().getId(), r.getCoSupervisor().getId(), r.getId())).toList();
     }
 
     public boolean isCoSupervised(Long studentId, Long supervisorId, Long sessionId) {
@@ -97,7 +97,7 @@ public class ProjectCoSupervisionService {
             throw bad(HttpStatus.FORBIDDEN, "This list is available only to a linked student account.");
         return coSupervisions.findByStudent_IdAndRedeemedAtIsNotNull(actor.getStudent().getId()).stream()
                 .map(r -> new SupervisorRow(r.getCoSupervisor().getFullName(), r.getCoSupervisor().getId(),
-                        r.getAcademicSession().getId(), r.getAcademicSession().getName()))
+                        r.getAcademicSession().getId(), r.getAcademicSession().getName(), r.getId()))
                 .toList();
     }
 
@@ -124,7 +124,7 @@ public class ProjectCoSupervisionService {
     }
     private ResponseStatusException bad(HttpStatus status, String message) { return new ResponseStatusException(status, message); }
     public record Invitation(String studentName, String matricNumber, String code, LocalDateTime expiresAt) {}
-    public record StudentRow(String fullName, String matricNumber, String programme, Long sessionId, Long coSupervisorId) {}
-    public record SupervisorRow(String fullName, Long supervisorId, Long sessionId, String sessionName) {}
+    public record StudentRow(String fullName, String matricNumber, String programme, Long sessionId, Long coSupervisorId, Long relationshipId) {}
+    public record SupervisorRow(String fullName, Long supervisorId, Long sessionId, String sessionName, Long relationshipId) {}
     public record Message(String message) {}
 }
