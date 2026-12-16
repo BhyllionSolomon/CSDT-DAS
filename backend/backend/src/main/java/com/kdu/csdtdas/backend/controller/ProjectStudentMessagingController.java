@@ -21,6 +21,9 @@ public class ProjectStudentMessagingController {
     public ProjectStudentMessagingService.ThreadView thread(@RequestParam Long sessionId, @PathVariable Long studentUserId, Authentication auth) {
         return service.supervisorThread(name(auth), sessionId, studentUserId);
     }
+    @PutMapping("/messages/{id}")
+    public ProjectStudentMessagingService.ThreadView edit(@PathVariable Long id, @RequestBody EditRequest request, Authentication auth) { return service.edit(name(auth), id, request == null ? null : request.content()); }
+    public record EditRequest(String content) {}
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ProjectStudentMessagingService.ThreadView send(@RequestParam Long sessionId,
             @RequestParam(required = false) Long studentUserId, @RequestParam(required = false) String content,
