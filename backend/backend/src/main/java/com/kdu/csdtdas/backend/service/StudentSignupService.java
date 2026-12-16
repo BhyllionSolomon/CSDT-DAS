@@ -12,6 +12,8 @@ import com.kdu.csdtdas.backend.repository.CourseAllocationRepository;
 import com.kdu.csdtdas.backend.repository.LevelRepository;
 import com.kdu.csdtdas.backend.repository.PendingSignupRepository;
 import com.kdu.csdtdas.backend.repository.ProjectSupervisionRepository;
+import com.kdu.csdtdas.backend.repository.ProjectCoSupervisionRepository;
+import com.kdu.csdtdas.backend.entity.ProjectCoSupervision;
 import com.kdu.csdtdas.backend.repository.StudentActivationCodeRepository;
 import com.kdu.csdtdas.backend.repository.StudentRepository;
 import com.kdu.csdtdas.backend.repository.UserRepository;
@@ -77,6 +79,7 @@ public class StudentSignupService {
     private final AdviserAssignmentRepository adviserAssignments;
     private final LevelRepository levelRepository;
     private final ProjectSupervisionRepository supervisionRepository;
+    private final ProjectCoSupervisionRepository coSupervisionRepository;
     private final RegistrationClearanceService clearanceService;
     private final PasswordEncoder passwordEncoder;
     private final MailService mail;
@@ -95,6 +98,7 @@ public class StudentSignupService {
             AdviserAssignmentRepository adviserAssignments,
             LevelRepository levelRepository,
             ProjectSupervisionRepository supervisionRepository,
+            ProjectCoSupervisionRepository coSupervisionRepository,
             RegistrationClearanceService clearanceService,
             PasswordEncoder passwordEncoder,
             MailService mail,
@@ -111,6 +115,7 @@ public class StudentSignupService {
         this.adviserAssignments = adviserAssignments;
         this.levelRepository = levelRepository;
         this.supervisionRepository = supervisionRepository;
+        this.coSupervisionRepository = coSupervisionRepository;
         this.clearanceService = clearanceService;
         this.passwordEncoder = passwordEncoder;
         this.mail = mail;
@@ -138,7 +143,9 @@ public class StudentSignupService {
         StudentActivationCode code = codeRepository.findByStudentId(student.getId()).orElse(null);
         boolean legacyFypCodeMatches = code != null && code.getUsedAt() == null
                 && same(hash("activation", student.getId(), normalise(activationCode)), code.getCodeHash());
-        boolean fullApplicationSignup = !legacyFypCodeMatches;
+        ProjectCoSupervision coInvite = findValidCoSupervisionInvitation(student, activationCode, now);
+        boolean coSupervisionSignup = coInvite != null;
+        boolean fullApplicationSignup = !legacyFypCodeMatches && !coSupervisionSignup;
         if (fullApplicationSignup) {
             clearanceService.activateForSignup(matric, activationCode);
         }
@@ -197,17 +204,43 @@ public class StudentSignupService {
 
         student.setUser(user);
         studentRepository.save(student);
-        if (!fullApplicationSignup && code != null) {
+        if (legacyFypCodeMatches && code != null) {
             code.setFailedAttempts(0);
             code.setUsedAt(now);
             codeRepository.save(code);
         }
+        if (coInvite != null) {
+            coInvite.setRedeemedAt(now);
+            coSupervisionRepository.save(coInvite);
+        }
         pendingRepository.findByStudentId(student.getId()).ifPresent(pendingRepository::delete);
 
         audit.record(user.getUsername(), "STUDENT", ip, "SIGNUP_COMPLETED",
-                fullApplicationSignup ? "full CSDT-DAS activation for " + matric : "FYP activation registration for " + matric);
+                fullApplicationSignup ? "full CSDT-DAS activation for " + matric : coSupervisionSignup ? "co-supervision account activation for " + matric : "FYP activation registration for " + matric);
         return new LoginResponse(jwtUtil.generateToken(user.getUsername(), "STUDENT"),
                 user.getUsername(), user.getFullName(), "STUDENT");
+    }
+
+
+    private ProjectCoSupervision findValidCoSupervisionInvitation(Student student, String suppliedCode, LocalDateTime now) {
+        String normalised = normalise(suppliedCode);
+        if (normalised.length() != 10) return null;
+        String digest;
+        try {
+            digest = java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(normalised.getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Could not validate the co-supervision code.", e);
+        }
+        ProjectCoSupervision invite = coSupervisionRepository.findPendingInvitationForUpdate(digest).orElse(null);
+        if (invite == null) return null;
+        if (invite.getExpiresAt() == null || invite.getExpiresAt().isBefore(now) || invite.getFailedAttempts() >= MAX_CODE_FAILS) {
+            throw bad("This co-supervision code has expired. Ask the co-supervisor to issue a new one.");
+        }
+        if (!invite.getStudent().getId().equals(student.getId())) {
+            throw bad("This co-supervision code was issued for a different matriculation number.");
+        }
+        return invite;
     }
 
     /** Step 1: checks the activation code and details, then emails a 6-digit code. Creates nothing but a pending sign-up. */
