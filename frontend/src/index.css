@@ -1110,11 +1110,20 @@ html:is([data-theme="green"],[data-theme="orange"],[data-theme="navy"],[data-the
 .lecturer-students-roster,
 .final-year-project-main,
 .final-year-project-tools { min-width: 0; }
-@media (min-width: 1280px) {
-    .lecturer-students-workspace,
+@media (min-width: 1100px) {
+    /* Keep the course search and student roster as the wide primary column. */
+    .lecturer-students-workspace {
+        grid-template-columns: minmax(0, 1fr) minmax(12rem, 15rem);
+    }
+    .lecturer-students-roster { grid-column: 1; grid-row: 1; }
+    .lecturer-students-tools {
+        grid-column: 2; grid-row: 1;
+        position: sticky; top: 1rem;
+    }
+    .lecturer-students-tools > .grid { gap: .5rem; }
+    .lecturer-students-tools .card { padding: .65rem .75rem; }
     .final-year-project-workspace {
         grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
     }
-    .lecturer-students-tools,
     .final-year-project-tools { position: sticky; top: 1rem; }
 }
