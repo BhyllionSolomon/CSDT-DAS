@@ -4,6 +4,7 @@ import { getMyStudents } from '../services/projectService'
 import api from '../services/api'
 import ProjectStudentChat from '../components/ProjectStudentChat'
 import ProjectGroupChat from '../components/ProjectGroupChat'
+import CoSupervisionGroupChat from '../components/CoSupervisionGroupChat'
 import ProjectMeeting from '../components/ProjectMeeting'
 import { getProjectMeetingStatus } from '../services/projectSuiteService'
 import { Video, Mic } from 'lucide-react'
@@ -27,6 +28,7 @@ function MyProjectStudents() {
     const [coInvite, setCoInvite] = useState(null)
     const [coBusy, setCoBusy] = useState(false)
     const [coMeeting, setCoMeeting] = useState(null)
+    const [coGroup, setCoGroup] = useState(null)
     const [meetingAvailable, setMeetingAvailable] = useState(false)
     const [meetingStatusChecked, setMeetingStatusChecked] = useState(false)
     const [primaryMeetingMode, setPrimaryMeetingMode] = useState(null)
@@ -175,6 +177,7 @@ function MyProjectStudents() {
                                         <div className="divide-y theme-border">{coRows.map((s, i) => <div key={s.matricNumber + i} className="py-3 flex flex-wrap items-center justify-between gap-2">
                                             <div><p className="text-sm font-semibold">{s.fullName}</p><p className="text-xs theme-text-muted">{s.matricNumber} · {s.programme}</p></div>
                                             <div className="flex gap-2">
+                                                <button onClick={() => setCoGroup(s.relationshipId)} className="border theme-border rounded-lg px-3 py-2 text-xs">Group discussion</button>
                                                 <button onClick={() => setCoMeeting({sessionId:s.sessionId, supervisorId:s.coSupervisorId, mode:'AUDIO'})} className="border theme-border rounded-lg px-3 py-2 text-xs">Audio meeting</button>
                                                 <button onClick={() => setCoMeeting({sessionId:s.sessionId, supervisorId:s.coSupervisorId, mode:'VIDEO'})} className="accent-gradient text-white rounded-lg px-3 py-2 text-xs">Video meeting</button>
                                             </div>
@@ -184,6 +187,7 @@ function MyProjectStudents() {
             </div>
             {showGroup && rows[0]?.sessionId && <ProjectGroupChat sessionId={rows[0].sessionId} onClose={() => setShowGroup(false)} />}
             {chatTarget && <ProjectStudentChat sessionId={chatTarget.sessionId} studentUserId={chatTarget.studentUserId} onClose={() => setChatTarget(null)} />}
+            {coGroup && <CoSupervisionGroupChat relationshipId={coGroup} onClose={() => setCoGroup(null)} />}
             {coMeeting && <ProjectMeeting sessionId={coMeeting.sessionId} supervisorId={coMeeting.supervisorId} mode={coMeeting.mode} onClose={() => setCoMeeting(null)} />}
             {primaryMeetingMode && rows[0]?.sessionId && <ProjectMeeting sessionId={rows[0].sessionId} mode={primaryMeetingMode} onClose={() => setPrimaryMeetingMode(null)} />}
         </div>
