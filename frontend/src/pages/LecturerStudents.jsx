@@ -152,17 +152,17 @@ function LecturerStudents() {
             {generatedCode && <div className="card p-4 space-y-2"><p className="font-semibold">{generatedCode.course} shared course access code</p><p className="text-sm theme-text-muted">{generatedCode.message}</p><div className="flex items-center gap-3"><code className="text-xl font-bold">{generatedCode.code}</code><button type="button" className="rounded-lg border theme-border px-3 py-2 text-sm" onClick={() => navigator.clipboard?.writeText(generatedCode.code)}>Copy code</button></div><p className="text-xs theme-text-muted">Send this same code to all eligible students taking this course.</p></div>}
 
             <div className="lecturer-students-workspace"><div className="lecturer-students-tools"><div className="grid grid-cols-1 gap-3">
-                <div className="card p-4">
+                <div className="card p-3">
                     <p className="text-xs theme-text-muted">Allocated course offerings</p>
-                    <p className="text-2xl font-bold mt-1">{groups.length}</p>
+                    <p className="text-xl font-bold mt-1">{groups.length}</p>
                 </div>
-                <div className="card p-4">
+                <div className="card p-3">
                     <p className="text-xs theme-text-muted">Students in course cohorts</p>
-                    <p className="text-2xl font-bold mt-1">{totalCohortPlaces}</p>
+                    <p className="text-xl font-bold mt-1">{totalCohortPlaces}</p>
                 </div>
-                <div className="card p-4">
+                <div className="card p-3">
                     <p className="text-xs theme-text-muted">Confirmed course registrations</p>
-                    <p className="text-2xl font-bold mt-1">{totalRegistrations}</p>
+                    <p className="text-xl font-bold mt-1">{totalRegistrations}</p>
                 </div>
             </div>
 
