@@ -25,7 +25,7 @@ public class ProjectStudentMessagingService {
         this.pushNotifications=pushNotifications;
     }
     public record MessageDto(Long id, Long senderId, String sender, Long recipientId, String content,
-            String createdAt, String readAt, String attachmentName, String attachmentType, boolean mine) {}
+            String createdAt, String editedAt, String readAt, String attachmentName, String attachmentType, boolean mine) {}
     public record MessageNotification(Long id, Long sessionId, Long senderId, Long studentUserId, String sender, String recipient, String content, String createdAt, boolean unread) {}
     public record ThreadView(Long sessionId, Long studentUserId, String student, Long supervisorId, String supervisor, List<MessageDto> messages) {}
     public record Attachment(String name, String type, byte[] data) {}
@@ -54,6 +54,17 @@ public class ProjectStudentMessagingService {
         if(!p.getSupervisor().getId().equals(actor.getId())) throw bad("You can only view messages with students assigned to you.");
         return thread(actor,p,student);
     }
+    public ThreadView edit(String username, Long messageId, String content) {
+        User actor=user(username);
+        ProjectStudentMessage message=messages.findById(messageId).orElseThrow(()->bad("Message not found."));
+        if(!message.getSender().getId().equals(actor.getId())) throw new org.springframework.security.access.AccessDeniedException("You can edit only messages you sent.");
+        String revised=content==null?"":content.trim();
+        if(revised.isBlank()||revised.length()>2000) throw bad("Edited message must contain 1 to 2,000 characters.");
+        message.setContent(revised); message.setEditedAt(LocalDateTime.now()); messages.save(message);
+        User student=message.getSender().getStudent()!=null?message.getSender():message.getRecipient();
+        return thread(actor,message.getSupervision(),student);
+    }
+
     public ThreadView send(String username, Long sessionId, Long studentUserId, String content, MultipartFile file) {
         User actor=user(username); if(sessionId==null) throw bad("Select an academic session.");
         String text=content==null?"":content.trim();
@@ -105,7 +116,7 @@ public class ProjectStudentMessagingService {
         for(ProjectStudentMessage m:rows) if(m.getRecipient().getId().equals(viewer.getId())&&m.getReadAt()==null) m.setReadAt(now);
         return new ThreadView(p.getAcademicSession().getId(),student.getId(),student.getFullName(),p.getSupervisor().getId(),p.getSupervisor().getFullName(),
             rows.stream().map(m->new MessageDto(m.getId(),m.getSender().getId(),m.getSender().getFullName(),m.getRecipient().getId(),m.getContent(),
-                m.getCreatedAt().toString(),m.getReadAt()==null?null:m.getReadAt().toString(),m.getAttachmentName(),m.getAttachmentType(),m.getSender().getId().equals(viewer.getId()))).toList());
+                m.getCreatedAt().toString(),m.getEditedAt()==null?null:m.getEditedAt().toString(),m.getReadAt()==null?null:m.getReadAt().toString(),m.getAttachmentName(),m.getAttachmentType(),m.getSender().getId().equals(viewer.getId()))).toList());
     }
     private ProjectSupervision supervisionForStudent(Long studentId, Long sessionId) {
         return supervisions.findForStudent(studentId).stream().filter(p->p.getAcademicSession().getId().equals(sessionId))
