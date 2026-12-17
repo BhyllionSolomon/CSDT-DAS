@@ -483,10 +483,9 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                         </section>}
                     </div>
                 </div>
-            </> : <div className="max-w-xl mx-auto mt-10 rounded-2xl bg-slate-900 p-6">
-                <div className="flex items-center gap-3 mb-4"><Users/><span className="font-semibold">People in this meeting</span></div>
-                <p className="text-sm text-slate-300">You</p>
-                {participants.map(p => <p key={p.identity} className="text-sm text-slate-300 mt-2">{p.name || p.identity}</p>)}
+            </> : <div className="lg:col-start-1 lg:row-start-1 rounded-2xl bg-slate-900 p-6">
+                <p className="font-semibold">Audio meeting</p>
+                <p className="mt-2 text-sm text-slate-300">Your microphone is ready. Invite others using the panel on the right.</p>
             </div>}
             {remoteAudioTracks.map(({ track }) => <MediaTrack key={track.sid} track={track} video={false}/>)}
 
