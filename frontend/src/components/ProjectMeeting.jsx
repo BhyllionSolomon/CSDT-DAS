@@ -325,14 +325,17 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
     const remoteCameraTracks = remoteTracks.filter(x => x.track.kind === Track.Kind.Video && x.source !== Track.Source.ScreenShare)
     const remoteAudioTracks = remoteTracks.filter(x => x.track.kind === Track.Kind.Audio)
 
+    const invitationLink = invitationCode
+        ? `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}&mode=${mode}`
+        : ''
+
     async function copyInvite() {
-        if (!invitationCode) return
-        const link = `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}&mode=${mode}`
+        if (!invitationLink) return
         try {
-            await navigator.clipboard.writeText(link)
+            await navigator.clipboard.writeText(invitationLink)
             setInviteCopied(true)
             window.setTimeout(() => setInviteCopied(false), 2500)
-        } catch { setError('Could not copy the invitation link. Copy the invitation code from the Online Meeting page instead.') }
+        } catch { setError('Copy was blocked. Select and copy the invitation link shown below.') }
     }
 
     return <div className="fixed inset-0 z-[70] bg-slate-950 text-white flex flex-col">
@@ -347,6 +350,22 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
         {error && <div className="mx-4 mt-3 rounded-lg bg-red-950 border border-red-800 p-3 text-sm text-red-200">{error}</div>}
 
         <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5">
+            {invitationLink && <section className="max-w-3xl mx-auto mb-4 rounded-xl border border-emerald-500/40 bg-emerald-950/50 p-3 sm:p-4 space-y-2">
+                <p className="text-sm font-semibold text-emerald-200">Share this meeting link</p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                        aria-label="Meeting invitation link"
+                        readOnly
+                        value={invitationLink}
+                        onFocus={event => event.currentTarget.select()}
+                        className="min-w-0 flex-1 rounded-lg border border-white/20 bg-slate-950 px-3 py-2 text-xs text-white"
+                    />
+                    <button type="button" onClick={copyInvite} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 px-4 py-2 text-sm font-semibold">
+                        <Copy size={15}/>{inviteCopied ? 'Copied' : 'Copy link'}
+                    </button>
+                </div>
+                <p className="text-xs text-emerald-100/80">Send this link to CSDT-DAS users. They can open it to join this same {mode === 'AUDIO' ? 'audio' : 'video'} meeting.</p>
+            </section>}
             {mode === 'VIDEO' ? <>
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] gap-4 items-start">
                     <aside className="min-w-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-3">
@@ -400,7 +419,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                     })}
                 </div>
             </section>}
-            {participants.length === 0 && status === 'Connected' && <p className="text-center text-sm text-slate-400 mt-4">You are the first person here. Share the meeting invitation link so other CSDT-DAS users can join this room.</p>}
+            {participants.length === 0 && status === 'Connected' && <p className="text-center text-sm text-slate-400 mt-4">You are the first person here. Share the link above so others can join.</p>}
         </main>
 
         {presentation && <div className="flex items-center justify-center flex-wrap gap-3 px-3 py-2 border-t border-white/10 bg-slate-900">
