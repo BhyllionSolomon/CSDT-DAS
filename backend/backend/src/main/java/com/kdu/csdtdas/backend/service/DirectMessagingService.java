@@ -107,7 +107,12 @@ public class DirectMessagingService {
         if(content.isBlank() || content.length()>2000) throw bad("Message must contain 1 to 2,000 characters.");
         User other=activeRecipient(actor,request.recipientId());
         DirectMessage m=new DirectMessage(); m.setSender(actor); m.setRecipient(other); m.setContent(content); messages.save(m);
-        pushNotifications.notifyUser(other.getId(), actor.getFullName(), m.getId());
+        if (content.startsWith("You missed an audio call") || content.startsWith("You missed a video call")) {
+            String mode = content.startsWith("You missed an audio call") ? "AUDIO" : "VIDEO";
+            pushNotifications.notifyMissedCall(other.getId(), actor.getFullName(), m.getId(), mode);
+        } else {
+            pushNotifications.notifyUser(other.getId(), actor.getFullName(), m.getId());
+        }
         return conversation(username,other.getId());
     }
     public ThreadView edit(String username, Long messageId, String content) {
