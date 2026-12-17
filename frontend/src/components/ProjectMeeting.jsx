@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, CameraOff, Mic, MicOff, MonitorUp, PhoneOff, Users, X, FileUp, ChevronLeft, ChevronRight, VolumeX, Copy } from 'lucide-react'
+import { Camera, CameraOff, Mic, MicOff, MonitorUp, PhoneOff, Users, X, FileUp, ChevronLeft, ChevronRight, VolumeX, Copy, Search, Send, Check } from 'lucide-react'
 import { Room, RoomEvent, Track } from 'livekit-client'
 import { createProjectMeetingToken, createMeetingInvitation, muteProjectMeetingParticipant } from '../services/projectSuiteService'
+import api from '../services/api'
 
 const errorOf = (e) => e.response?.data?.message || e.message || 'The meeting action could not be completed.'
 const mediaPermissionError = (e, device) => {
@@ -47,6 +48,11 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
     const [mutingIdentity, setMutingIdentity] = useState('')
     const [inviteCopied, setInviteCopied] = useState(false)
     const [generatedInvitationCode, setGeneratedInvitationCode] = useState('')
+    const [peopleQuery, setPeopleQuery] = useState('')
+    const [people, setPeople] = useState([])
+    const [selectedPeople, setSelectedPeople] = useState([])
+    const [sendingInvites, setSendingInvites] = useState(false)
+    const [inviteNotice, setInviteNotice] = useState('')
     const [presentation, setPresentation] = useState(null)
     const [slideIndex, setSlideIndex] = useState(0)
     const [loadingSlides, setLoadingSlides] = useState(false)
@@ -341,6 +347,41 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
         ? `${window.location.origin}/online-meeting?invite=${encodeURIComponent(effectiveInvitationCode)}&mode=${mode}`
         : ''
 
+    useEffect(() => {
+        let live = true
+        const query = peopleQuery.trim()
+        if (query.length < 2) { setPeople([]); return () => { live = false } }
+        const timer = window.setTimeout(() => {
+            api.get('/messages/direct/search', { params: { q: query } })
+                .then(response => { if (live) setPeople(response.data || []) })
+                .catch(() => { if (live) setError('Unable to search the CSDT-DAS user directory.') })
+        }, 250)
+        return () => { live = false; window.clearTimeout(timer) }
+    }, [peopleQuery])
+
+    function toggleInviteRecipient(person) {
+        setSelectedPeople(current => current.some(item => item.id === person.id)
+            ? current.filter(item => item.id !== person.id)
+            : [...current, person])
+    }
+
+    async function sendMeetingInvitations() {
+        if (!invitationLink || !selectedPeople.length) return
+        setSendingInvites(true)
+        setInviteNotice('')
+        const content = `You are invited to join my CSDT-DAS online meeting.\\n\\nJoin Meeting: ${invitationLink}\\n\\nOpen this link while signed in to CSDT-DAS to join the same ${mode === 'AUDIO' ? 'audio' : 'video'} meeting.`
+        const results = await Promise.allSettled(selectedPeople.map(person =>
+            api.post('/messages/direct', { recipientId: person.id, content })
+        ))
+        const sent = results.filter(result => result.status === 'fulfilled').length
+        const failed = results.length - sent
+        setInviteNotice(`${sent} invitation${sent === 1 ? '' : 's'} sent${failed ? `; ${failed} failed` : ''}.`)
+        if (sent) setSelectedPeople(current => current.filter(person =>
+            results.some((result, index) => result.status === 'rejected' && selectedPeople[index]?.id === person.id)
+        ))
+        setSendingInvites(false)
+    }
+
     async function copyInvite() {
         if (!invitationLink) return
         try {
@@ -370,6 +411,23 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                         <button type="button" onClick={copyInvite} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 px-4 py-2 text-sm font-semibold"><Copy size={15}/>{inviteCopied ? 'Copied' : 'Copy link'}</button>
                     </div>
                     <p className="text-xs text-emerald-100/80">Send this link to CSDT-DAS users to join this same {mode === 'AUDIO' ? 'audio' : 'video'} meeting.</p>
+                    <div className="border-t border-white/15 pt-3 space-y-2">
+                        <p className="text-sm font-semibold text-emerald-100">Find a recipient</p>
+                        <div className="relative">
+                            <Search size={17} className="absolute left-3 top-3 text-slate-400"/>
+                            <input value={peopleQuery} onChange={event => setPeopleQuery(event.target.value)} placeholder="Search by name, username or matric number" className="w-full rounded-lg border border-white/20 bg-slate-950 text-white pl-10 pr-3 py-2 text-sm"/>
+                        </div>
+                        {peopleQuery.trim().length >= 2 && <div className="max-h-44 overflow-y-auto rounded-lg border border-white/15 divide-y divide-white/10">
+                            {people.map(person => <button type="button" key={person.id} onClick={() => toggleInviteRecipient(person)} className="w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-white/5">
+                                <span className="min-w-0"><span className="block text-sm font-medium truncate">{person.fullName}</span><span className="block text-xs text-slate-300">{person.role}{person.matricNumber ? ' · ' + person.matricNumber : ''}</span></span>
+                                {selectedPeople.some(item => item.id === person.id) ? <Check size={18} className="text-emerald-400"/> : <span className="text-xs text-slate-300">Select</span>}
+                            </button>)}
+                            {!people.length && <p className="p-3 text-sm text-slate-300">No matching users found.</p>}
+                        </div>}
+                        {selectedPeople.length > 0 && <div className="flex flex-wrap gap-2">{selectedPeople.map(person => <span key={person.id} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs">{person.fullName}<button type="button" onClick={() => toggleInviteRecipient(person)} aria-label={'Remove '+person.fullName}><X size={13}/></button></span>)}</div>}
+                        <button type="button" disabled={!selectedPeople.length || sendingInvites} onClick={sendMeetingInvitations} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 px-4 py-2 text-sm font-semibold disabled:opacity-50"><Send size={15}/>{sendingInvites ? 'Sending…' : `Send meeting link${selectedPeople.length > 1 ? 's' : ''}`}</button>
+                        {inviteNotice && <p className="text-xs text-emerald-200">{inviteNotice}</p>}
+                    </div>
                 </> : <p className="text-sm text-amber-200">Invitation link was not returned. Close this room and start the meeting again. If it happens again, report it to the administrator.</p>}
             </section>
             {mode === 'VIDEO' ? <>
