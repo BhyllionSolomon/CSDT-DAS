@@ -419,15 +419,15 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
 
         {error && <div className="mx-4 mt-3 rounded-lg bg-red-950 border border-red-800 p-3 text-sm text-red-200">{error}</div>}
 
-        <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5">
-            <section className="max-w-3xl mx-auto mb-4 rounded-xl border border-emerald-500/40 bg-emerald-950/50 p-3 sm:p-4 space-y-2">
+        <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5"><div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(210px,260px)_minmax(280px,340px)] gap-4 items-start">
+            <section className="w-full lg:col-start-3 lg:row-start-1 rounded-xl border border-emerald-500/40 bg-emerald-950/50 p-3 sm:p-4 space-y-2">
                 <p className="text-sm font-semibold text-emerald-200">Share this meeting link</p>
                 {invitationLink ? <>
                     <div className="flex flex-col sm:flex-row gap-2">
                         <input aria-label="Meeting invitation link" readOnly value={invitationLink} onFocus={event => event.currentTarget.select()} className="min-w-0 flex-1 rounded-lg border border-white/20 bg-slate-950 px-3 py-2 text-xs text-white"/>
                         <button type="button" onClick={copyInvite} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 px-4 py-2 text-sm font-semibold"><Copy size={15}/>{inviteCopied ? 'Copied' : 'Copy link'}</button>
                     </div>
-                    <p className="text-xs text-emerald-100/80">Send this link to CSDT-DAS users to join this same {mode === 'AUDIO' ? 'audio' : 'video'} meeting.</p>
+                    <p className="text-xs text-emerald-100/80">Send this link to CSDT-DAS users to join this meeting.</p>
                     <div className="border-t border-white/15 pt-3 space-y-2">
                         <p className="text-sm font-semibold text-emerald-100">Find a recipient</p>
                         <div className="relative">
@@ -443,13 +443,20 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                         </div>}
                         {selectedPeople.length > 0 && <div className="flex flex-wrap gap-2">{selectedPeople.map(person => <span key={person.id} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs">{person.fullName}<button type="button" onClick={() => toggleInviteRecipient(person)} aria-label={'Remove '+person.fullName}><X size={13}/></button></span>)}</div>}
                         <button type="button" disabled={!selectedPeople.length || sendingInvites} onClick={sendMeetingInvitations} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 px-4 py-2 text-sm font-semibold disabled:opacity-50"><Send size={15}/>{sendingInvites ? 'Sending…' : `Send meeting link${selectedPeople.length > 1 ? 's' : ''}`}</button>
-                        {inviteNotice && <p className="text-xs text-emerald-200">{inviteNotice}</p>}
+                        {inviteNotice && <p role="status" className="rounded-lg bg-emerald-900/70 border border-emerald-500/30 p-2 text-sm text-emerald-100">{inviteNotice}</p>}
+                        {invitedPeople.length > 0 && <div className="space-y-2 border-t border-white/15 pt-3">
+                            <p className="text-xs font-semibold text-emerald-100">Invitation status</p>
+                            {invitedPeople.map(person => <div key={person.id} className="flex items-center justify-between gap-2 text-xs">
+                                <span className="truncate">{person.fullName}</span><span className="shrink-0 inline-flex items-center gap-1 text-emerald-300"><Check size={13}/> Link sent</span>
+                            </div>)}
+                            <p className="text-[11px] text-slate-300">Sent to their CSDT-DAS inbox. This does not confirm they have opened it.</p>
+                        </div>}
                     </div>
                 </> : <p className="text-sm text-amber-200">Invitation link was not returned. Close this room and start the meeting again. If it happens again, report it to the administrator.</p>}
             </section>
             {mode === 'VIDEO' ? <>
-                <div className="grid grid-cols-1 lg:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] gap-4 items-start">
-                    <aside className="min-w-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-3">
+                <div className="lg:col-start-1 lg:row-start-1 min-w-0 grid grid-cols-1 gap-3 items-start">
+                    <aside className="min-w-0 grid grid-cols-2 gap-3">
                         <section className="relative h-36 sm:h-44 lg:aspect-video lg:h-auto rounded-xl bg-slate-900 overflow-hidden">
                             {localCamera ? <MediaTrack track={localCamera} muted/> : <div className="h-full flex items-center justify-center text-slate-300 text-sm">Your camera is off</div>}
                             <span className="absolute bottom-2 left-2 text-xs bg-black/60 rounded-md px-2 py-1">You</span>
@@ -483,24 +490,26 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
             </div>}
             {remoteAudioTracks.map(({ track }) => <MediaTrack key={track.sid} track={track} video={false}/>)}
 
-            {participants.length > 0 && <section className="max-w-3xl mx-auto mt-4 rounded-xl bg-slate-900 border border-white/10 p-3">
-                <div className="flex items-center gap-2 mb-2 text-sm font-semibold"><Users size={16}/> Participants</div>
+            <section className="lg:col-start-2 lg:row-start-1 rounded-xl bg-slate-900 border border-white/10 p-3">
+                <div className="flex items-center gap-2 mb-3 text-sm font-semibold"><Users size={16}/> People in this meeting</div>
                 <div className="divide-y divide-white/10">
+                    <div className="py-2 text-sm">You</div>
                     {participants.map(participant => {
                         const microphone = Array.from(participant.trackPublications.values())
                             .find(publication => publication.source === Track.Source.Microphone)
-                        return <div key={participant.identity} className="flex items-center justify-between gap-3 py-2 text-sm">
-                            <span className="truncate">{participant.name || participant.identity}</span>
+                        return <div key={participant.identity} className="flex items-center justify-between gap-2 py-2 text-sm">
+                            <span className="min-w-0 truncate">{participant.name || participant.identity}</span>
                             {canModerate && microphone && <button onClick={() => muteParticipant(participant)}
                                 disabled={Boolean(mutingIdentity) || microphone.isMuted}
-                                className="shrink-0 flex items-center gap-1 rounded-lg px-3 py-1.5 bg-amber-700 hover:bg-amber-600 disabled:opacity-50">
-                                <VolumeX size={14}/>{mutingIdentity === participant.identity ? 'Muting…' : microphone.isMuted ? 'Muted' : 'Mute'}
+                                className="shrink-0 flex items-center gap-1 rounded-lg px-2 py-1.5 bg-amber-700 hover:bg-amber-600 disabled:opacity-50 text-xs">
+                                <VolumeX size={13}/>{mutingIdentity === participant.identity ? 'Muting…' : microphone.isMuted ? 'Muted' : 'Mute'}
                             </button>}
                         </div>
                     })}
                 </div>
-            </section>}
-            {participants.length === 0 && status === 'Connected' && <p className="text-center text-sm text-slate-400 mt-4">You are the first person here. Share the link above so others can join.</p>}
+                {participants.length === 0 && <p className="text-xs text-slate-400 mt-2">No one else has joined yet.</p>}
+            </section>
+            </div>
         </main>
 
         {presentation && <div className="flex items-center justify-center flex-wrap gap-3 px-3 py-2 border-t border-white/10 bg-slate-900">
