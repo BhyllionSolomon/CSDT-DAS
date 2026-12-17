@@ -51,6 +51,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
     const [peopleQuery, setPeopleQuery] = useState('')
     const [people, setPeople] = useState([])
     const [selectedPeople, setSelectedPeople] = useState([])
+    const [invitedPeople, setInvitedPeople] = useState([])
     const [sendingInvites, setSendingInvites] = useState(false)
     const [inviteNotice, setInviteNotice] = useState('')
     const [presentation, setPresentation] = useState(null)
@@ -63,6 +64,8 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
     const presentationStreamRef = useRef(null)
     const presentationTrackRef = useRef(null)
     const fileInputRef = useRef(null)
+    const joinedRecipientIdsRef = useRef(new Set())
+    const missedCallSentRef = useRef(false)
 
     useEffect(() => {
         if (!presentation || !presentationCanvasRef.current || !presentationCanvasHostRef.current) return
@@ -99,7 +102,9 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                 currentRoom = new Room({ adaptiveStream: true, dynacast: true })
                 roomRef.current = currentRoom
                 const refreshParticipants = () => {
-                    if (active) setParticipants(Array.from(currentRoom.remoteParticipants.values()))
+                    const currentParticipants = Array.from(currentRoom.remoteParticipants.values())
+                    currentParticipants.forEach(participant => joinedRecipientIdsRef.current.add(String(participant.identity)))
+                    if (active) setParticipants(currentParticipants)
                 }
 
                 currentRoom.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
@@ -327,8 +332,16 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
         finally { setMutingIdentity('') }
     }
 
-    function leave() {
-        stopPresentation()
+    async function leave() {
+        if (!missedCallSentRef.current && invitedPeople.length && invitationLink) {
+            missedCallSentRef.current = true
+            const missed = invitedPeople.filter(person => !joinedRecipientIdsRef.current.has(String(person.id)))
+            await Promise.allSettled(missed.map(person => api.post('/messages/direct', {
+                recipientId: person.id,
+                content: `You missed a ${mode === 'AUDIO' ? 'audio' : 'video'} call. The caller has ended the meeting. Return the call by joining here: ${invitationLink}`
+            })))
+        }
+        await stopPresentation()
         roomRef.current?.disconnect()
         onClose?.()
     }
@@ -376,9 +389,13 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
         const sent = results.filter(result => result.status === 'fulfilled').length
         const failed = results.length - sent
         setInviteNotice(`${sent} invitation${sent === 1 ? '' : 's'} sent${failed ? `; ${failed} failed` : ''}.`)
-        if (sent) setSelectedPeople(current => current.filter(person =>
-            results.some((result, index) => result.status === 'rejected' && selectedPeople[index]?.id === person.id)
-        ))
+        if (sent) {
+            const delivered = selectedPeople.filter((person, index) => results[index]?.status === 'fulfilled')
+            setInvitedPeople(current => [...current.filter(person => !delivered.some(item => item.id === person.id)), ...delivered])
+            setSelectedPeople(current => current.filter(person =>
+                results.some((result, index) => result.status === 'rejected' && selectedPeople[index]?.id === person.id)
+            ))
+        }
         setSendingInvites(false)
     }
 
