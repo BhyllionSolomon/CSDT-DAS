@@ -9,7 +9,7 @@ export const API_URL = String(
     import.meta.env.VITE_API_URL ||
     import.meta.env.VITE_API_BASE_URL ||
     (onThisComputer ? LOCAL_API : '')
-).replace(/\/+$/, '')
+).replace(/\\/+$/, '')
 
 const api = axios.create({
     baseURL: API_URL || '/api',
@@ -26,7 +26,7 @@ const PROGRAMME_ORDER = ['CS', 'SEN', 'CYB', 'IFT']
 function tidy(url, data) {
     if (!Array.isArray(data)) return data
 
-    const path = String(url || '').split('?')[0].replace(/\/+$/, '')
+    const path = String(url || '').split('?')[0].replace(/\\/+$/, '')
 
     if (path.endsWith('/programmes')) {
         const rank = (p) => {
@@ -69,12 +69,16 @@ api.interceptors.request.use((config) => {
     return config
 })
 
-// Render Free services can take time to wake after inactivity. Retry safe requests
-// when the browser receives no HTTP response, rather than immediately showing a
-// misleading internet-connection error. Never automatically replay other writes.
+// Render Free services can take several minutes to wake. During that period its
+// edge proxy can return 502/503/504 before the application is ready. Retry only
+// safe reads and login, never arbitrary writes such as registration or payments.
 const RETRYABLE_LOGIN = (config) =>
     (config.method || 'get').toLowerCase() === 'post' &&
-    ['auth/login', '/auth/login'].includes(String(config.url || '').split('?')[0])
+    ['/auth/login', 'auth/login'].includes(String(config.url || '').split('?')[0])
+
+const TRANSIENT_WAKE_STATUSES = new Set([502, 503, 504, 520, 521, 522, 523, 524])
+const MAX_WAKE_RETRIES = 18
+const MAX_WAKE_WAIT_MS = 240000
 
 api.interceptors.response.use(
     (response) => response,
@@ -83,9 +87,14 @@ api.interceptors.response.use(
         const method = (config?.method || 'get').toLowerCase()
         const safeToRetry = method === 'get' || RETRYABLE_LOGIN(config || {})
         const hasNoResponse = !error.response
+        const transientGatewayResponse = TRANSIENT_WAKE_STATUSES.has(error.response?.status)
         const retryCount = config?._wakeRetryCount || 0
+        const wakeStartedAt = config?._wakeStartedAt || Date.now()
+        const withinWakeWindow = Date.now() - wakeStartedAt < MAX_WAKE_WAIT_MS
 
-        if (config && safeToRetry && hasNoResponse && retryCount < 10) {
+        if (config && safeToRetry && (hasNoResponse || transientGatewayResponse) &&
+            retryCount < MAX_WAKE_RETRIES && withinWakeWindow) {
+            config._wakeStartedAt = wakeStartedAt
             config._wakeRetryCount = retryCount + 1
             const delay = Math.min(2000 * Math.pow(1.6, retryCount), 15000)
             await new Promise((resolve) => setTimeout(resolve, delay))
