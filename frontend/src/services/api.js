@@ -10,7 +10,7 @@ export const API_URL = String(
     import.meta.env.VITE_API_BASE_URL ||
     (onThisComputer ? LOCAL_API : '')
 ).replace(/\\/+$/, '')
-
+).replace(/\/+$/, '')
 const api = axios.create({
     baseURL: API_URL || '/api',
     timeout: 300000, // Render Free can take several minutes to cold-start; allow the backend to wake before failing mobile requests.
