@@ -64,7 +64,9 @@ export default function OnlineMeeting() {
         setError('')
         try {
             const invitation = await createMeetingInvitation(Number(sessionId), nextMode)
-            setInvitationCode(invitation.invitationCode)
+            const code = invitation?.invitationCode || invitation?.code || ''
+            if (!code) throw new Error('The meeting started, but CSDT-DAS did not return an invitation link. Please try again.')
+            setInvitationCode(code)
             setInviteMode(nextMode)
             setMode(nextMode)
         } catch (e) { setError(errorOf(e)) }
@@ -78,8 +80,10 @@ export default function OnlineMeeting() {
         setInviteNotice('')
         try {
             const invitation = await createMeetingInvitation(Number(sessionId), inviteMode)
-            setInvitationCode(invitation.invitationCode)
-            setInviteNotice('Invitation link generated. Search for a CSDT-DAS recipient below and send it when ready.')
+            const code = invitation?.invitationCode || invitation?.code || ''
+            if (!code) throw new Error('CSDT-DAS did not return an invitation link. Please try again.')
+            setInvitationCode(code)
+            setInviteNotice('Invitation link generated. Copy it or send it to a CSDT-DAS user.')
         } catch (e) { setError(errorOf(e)) }
         finally { setCreating(false) }
     }
@@ -173,6 +177,13 @@ export default function OnlineMeeting() {
                 <button type="button" disabled={!sessionId || available !== true || creating} onClick={() => startMeeting('VIDEO')} className="inline-flex items-center gap-2 rounded-lg accent-gradient text-white px-4 py-3 text-sm font-semibold disabled:opacity-50"><Video size={17}/>{creating ? 'Preparing…' : 'Start video conference'}</button>
                 <button type="button" disabled={!sessionId || available !== true || creating} onClick={() => startMeeting('AUDIO')} className="inline-flex items-center gap-2 rounded-lg border theme-border px-4 py-3 text-sm font-semibold disabled:opacity-50"><Mic size={17}/> Start audio meeting</button>
             </div>
+            {invitationCode && <div className="rounded-lg border border-emerald-500/40 p-3 space-y-2">
+                <p className="text-sm font-semibold">Meeting invitation link</p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                    <input readOnly aria-label="Meeting invitation link" value={invitationCode.startsWith('http') ? invitationCode : `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}&mode=${inviteMode}`} onFocus={e => e.currentTarget.select()} className={field + ' min-w-0 flex-1 mt-0'}/>
+                    <button type="button" onClick={copyInvitation} className="inline-flex items-center justify-center gap-2 rounded-lg accent-gradient text-white px-4 py-2.5 text-sm font-semibold"><Copy size={15}/>{copied ? 'Copied' : 'Copy link'}</button>
+                </div>
+            </div>}
             {canHost && <div className="rounded-lg border theme-border p-4 space-y-3">
                 <div><h3 className="font-semibold">Generate and send an invitation</h3><p className="text-sm theme-text-muted mt-1">Generate a reusable meeting link without starting the call. Search for the recipient and send the invitation through CSDT-DAS Messages whenever you need to.</p></div>
                 <div className="flex flex-wrap items-end gap-3">
