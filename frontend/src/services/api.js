@@ -9,7 +9,6 @@ export const API_URL = String(
     import.meta.env.VITE_API_URL ||
     import.meta.env.VITE_API_BASE_URL ||
     (onThisComputer ? LOCAL_API : '')
-).replace(/\\/+$/, '')
 ).replace(/\/+$/, '')
 const api = axios.create({
     baseURL: API_URL || '/api',
@@ -26,7 +25,7 @@ const PROGRAMME_ORDER = ['CS', 'SEN', 'CYB', 'IFT']
 function tidy(url, data) {
     if (!Array.isArray(data)) return data
 
-    const path = String(url || '').split('?')[0].replace(/\\/+$/, '')
+    const path = String(url || '').split('?')[0].replace(/\/+$/, '')
 
     if (path.endsWith('/programmes')) {
         const rank = (p) => {
