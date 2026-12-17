@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, CameraOff, Mic, MicOff, MonitorUp, PhoneOff, Users, X, FileUp, ChevronLeft, ChevronRight, VolumeX, Copy } from 'lucide-react'
 import { Room, RoomEvent, Track } from 'livekit-client'
-import { createProjectMeetingToken, muteProjectMeetingParticipant } from '../services/projectSuiteService'
+import { createProjectMeetingToken, createMeetingInvitation, muteProjectMeetingParticipant } from '../services/projectSuiteService'
 
 const errorOf = (e) => e.response?.data?.message || e.message || 'The meeting action could not be completed.'
 const mediaPermissionError = (e, device) => {
@@ -46,6 +46,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
     const [canModerate, setCanModerate] = useState(false)
     const [mutingIdentity, setMutingIdentity] = useState('')
     const [inviteCopied, setInviteCopied] = useState(false)
+    const [generatedInvitationCode, setGeneratedInvitationCode] = useState('')
     const [presentation, setPresentation] = useState(null)
     const [slideIndex, setSlideIndex] = useState(0)
     const [loadingSlides, setLoadingSlides] = useState(false)
@@ -77,7 +78,17 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
         let currentRoom
         async function connect() {
             try {
-                const credentials = await createProjectMeetingToken(sessionId, mode, supervisorId, invitationCode)
+                // Always create an invitation for a host-started room, even if the
+                // page that opened this component did not pass one through.
+                let activeInvitation = invitationCode || generatedInvitationCode
+                if (!activeInvitation) {
+                    const invitation = await createMeetingInvitation(sessionId, mode)
+                    activeInvitation = invitation?.invitationCode || invitation?.code || ''
+                    if (!activeInvitation) throw new Error('CSDT-DAS could not create the meeting invitation link. Please try again.')
+                    if (active) setGeneratedInvitationCode(activeInvitation)
+                }
+                if (!active) return
+                const credentials = await createProjectMeetingToken(sessionId, mode, supervisorId, activeInvitation)
                 if (!active) return
                 currentRoom = new Room({ adaptiveStream: true, dynacast: true })
                 roomRef.current = currentRoom
@@ -325,8 +336,9 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
     const remoteCameraTracks = remoteTracks.filter(x => x.track.kind === Track.Kind.Video && x.source !== Track.Source.ScreenShare)
     const remoteAudioTracks = remoteTracks.filter(x => x.track.kind === Track.Kind.Audio)
 
-    const invitationLink = invitationCode
-        ? `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}&mode=${mode}`
+    const effectiveInvitationCode = invitationCode || generatedInvitationCode
+    const invitationLink = effectiveInvitationCode
+        ? `${window.location.origin}/online-meeting?invite=${encodeURIComponent(effectiveInvitationCode)}&mode=${mode}`
         : ''
 
     async function copyInvite() {
@@ -344,7 +356,7 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
                 <p className="font-semibold">CSDT-DAS {mode === 'AUDIO' ? 'Audio' : 'Video'} Conference</p>
                 <p className="text-xs text-slate-300">{status} · {participants.length + 1} participant(s)</p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">{invitationCode && <button onClick={copyInvite} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 px-3 py-2 text-xs font-medium"><Copy size={14}/>{inviteCopied ? 'Link copied' : 'Copy invite link'}</button>}<button onClick={leave} className="rounded-lg p-2 hover:bg-white/10" aria-label="Close meeting"><X size={19}/></button></div>
+            <div className="flex items-center gap-2 shrink-0">{effectiveInvitationCode && <button onClick={copyInvite} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 px-3 py-2 text-xs font-medium"><Copy size={14}/>{inviteCopied ? 'Link copied' : 'Copy invite link'}</button>}<button onClick={leave} className="rounded-lg p-2 hover:bg-white/10" aria-label="Close meeting"><X size={19}/></button></div>
         </header>
 
         {error && <div className="mx-4 mt-3 rounded-lg bg-red-950 border border-red-800 p-3 text-sm text-red-200">{error}</div>}
