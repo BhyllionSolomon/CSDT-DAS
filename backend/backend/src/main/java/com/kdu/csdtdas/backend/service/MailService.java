@@ -72,9 +72,12 @@ public class MailService {
         try {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() / 100 != 2) {
-                log.error("The email service refused the message (HTTP {}): {}", response.statusCode(), response.body());
+                // Do not log the response body: provider errors may contain recipient details.
+                log.error("Brevo refused an email submission (HTTP {}).", response.statusCode());
                 throw new IllegalStateException("The email could not be sent.");
             }
+            // HTTP 2xx confirms provider acceptance, not final inbox delivery.
+            log.info("Brevo accepted an email submission (HTTP {}).", response.statusCode());
         } catch (IOException e) {
             throw new IllegalStateException("The email could not be sent.", e);
         } catch (InterruptedException e) {

@@ -6,7 +6,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth/forgot-password")
-@CrossOrigin(origins = "*")
 public class PasswordRecoveryController {
 
     private final AccountSecurityService service;

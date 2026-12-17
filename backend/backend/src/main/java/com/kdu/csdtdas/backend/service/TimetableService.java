@@ -639,7 +639,7 @@ public class TimetableService {
     }
 
     private boolean isHod(User user) {
-        return "HOD".equalsIgnoreCase(user.getRole()) || "ADMIN".equalsIgnoreCase(user.getRole());
+        return user.getRoles().contains("HOD") || user.getRoles().contains("ADMIN");
     }
 
     private void requireHod(String username) {

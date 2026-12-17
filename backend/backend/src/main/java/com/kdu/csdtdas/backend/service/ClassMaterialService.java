@@ -152,9 +152,9 @@ public class ClassMaterialService {
         String semester = material.getSemester();
 
         boolean teacher = accessService.canTeach(user, courseId, sessionId, semester);
-        boolean registeredStudent = accessService.isRegistered(user, courseId, sessionId, semester);
+        boolean studentCourseAccess = accessService.canAccessCourseAsStudent(user, courseId, sessionId, semester);
 
-        if (!teacher && !registeredStudent) {
+        if (!teacher && !studentCourseAccess) {
             throw new IllegalArgumentException("You do not have access to this material.");
         }
 
@@ -170,7 +170,7 @@ public class ClassMaterialService {
             throw new IllegalArgumentException("The file is no longer available on the server.");
         }
 
-        if (registeredStudent && !teacher) {
+        if (studentCourseAccess && !teacher) {
             material.setDownloadCount(material.getDownloadCount() + 1);
             materialRepository.save(material);
         }

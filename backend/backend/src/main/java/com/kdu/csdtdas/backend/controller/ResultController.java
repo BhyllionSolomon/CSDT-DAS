@@ -16,7 +16,6 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/results")
-@CrossOrigin(origins = "*")
 public class ResultController {
 
     private final ResultService resultService;

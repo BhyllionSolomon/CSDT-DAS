@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "CSDT-DAS",
+  "short_name": "CSDT-DAS",
+  "description": "Department of Computing Science and Digital Technology, Kola Daisi University",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#080f28",
+  "theme_color": "#111a3d",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

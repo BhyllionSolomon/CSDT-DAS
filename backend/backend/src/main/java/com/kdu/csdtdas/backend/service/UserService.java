@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.LinkedHashSet;
 
 @Service
 @Transactional
@@ -60,6 +62,12 @@ public class UserService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found."));
     }
 
+    /** Resolve the identifier shown on the sign-in screen without changing the stored username. */
+    @Transactional(readOnly = true)
+    public User getByLoginIdentifier(String identifier) {
+        return findUserByLoginIdentifier(identifier);
+    }
+
     public User create(
             String username,
             String password,
@@ -84,6 +92,7 @@ public class UserService {
         user.setFullName(fullName);
         user.setEmail(email);
         user.setRole(cleanRole);
+        user.setRoles(Set.of(cleanRole));
         user.setActive(true);
 
         if (programmeId != null) {
@@ -118,6 +127,7 @@ public class UserService {
         user.setEmail(email);
         user.setActive(true);
 
+        Student linkedStudent = null;
         if (looksLikeStudent) {
             Student student = studentRepository.findByMatricNumber(cleanId)
                     .orElseThrow(() -> new IllegalArgumentException(
@@ -136,12 +146,18 @@ public class UserService {
 
             user.setRole("STUDENT");
             user.setStudent(student);
+            linkedStudent = student;
         } else {
             user.setRole("LECTURER");
             user.setActive(false); // staff accounts wait for the H.O.D's approval
         }
 
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        if (linkedStudent != null) {
+            linkedStudent.setUser(saved);
+            studentRepository.save(linkedStudent);
+        }
+        return saved;
     }
 
     public User update(
@@ -167,6 +183,18 @@ public class UserService {
         return userRepository.save(existing);
     }
 
+    public User update(Long id, String fullName, String email, String role, Set<String> roles, Boolean active, Long programmeId) {
+        User existing = update(id, fullName, email, role, active, programmeId);
+        if (roles != null) {
+            existing.setRoles(roles);
+            if (!roles.isEmpty() && roles.stream().noneMatch(value ->
+                    value != null && value.trim().equalsIgnoreCase(existing.getRole()))) {
+                existing.setRole(roles.iterator().next());
+            }
+        }
+        return userRepository.save(existing);
+    }
+
     /**
      * Promotes an EXISTING lecturer/adjunct account to Level Adviser for a
      * given programme + level, instead of creating a duplicate account. The
@@ -176,9 +204,7 @@ public class UserService {
 
         User user = getById(userId);
 
-        if (!"LECTURER".equalsIgnoreCase(user.getRole())
-                && !"ADJUNCT".equalsIgnoreCase(user.getRole())
-                && !"LEVEL_ADVISER".equalsIgnoreCase(user.getRole())) {
+        if (user.getRoles().stream().noneMatch(role -> List.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER").contains(role))) {
             throw new IllegalArgumentException(
                     "Only an existing lecturer or adjunct account can be assigned as a Level Adviser."
             );
@@ -194,7 +220,9 @@ public class UserService {
         Level level = levelRepository.findById(levelId)
                 .orElseThrow(() -> new IllegalArgumentException("Level not found."));
 
-        user.setRole("LEVEL_ADVISER");
+        Set<String> assigned = new LinkedHashSet<>(user.getRoles());
+        assigned.add("LEVEL_ADVISER");
+        user.setRoles(assigned);
         user.setProgramme(programme);
         user.setLevel(level);
 
@@ -205,18 +233,31 @@ public class UserService {
     public List<User> searchLecturersByName(String query) {
         String q = query == null ? "" : query.trim().toLowerCase();
         return userRepository.findAll().stream()
-                .filter(u -> "LECTURER".equalsIgnoreCase(u.getRole()) || "ADJUNCT".equalsIgnoreCase(u.getRole()))
+                .filter(u -> u.getRoles().stream().anyMatch(role -> "LECTURER".equalsIgnoreCase(role) || "ADJUNCT".equalsIgnoreCase(role)))
                 .filter(u -> q.isEmpty() || u.getFullName().toLowerCase().contains(q))
                 .toList();
     }
 
+    /**
+     * Removes a lecturer from active departmental access without deleting
+     * the user row. Historical results and allocations retain their user link.
+     */
     public void delete(Long id) {
-        userRepository.deleteById(id);
+        User user = getById(id);
+        if (user.getRoles().stream().noneMatch(role -> List.of("LECTURER", "ADJUNCT", "LEVEL_ADVISER").contains(role))) {
+            throw new IllegalArgumentException("Only lecturer accounts can be removed here.");
+        }
+        user.setActive(false);
+        userRepository.save(user);
     }
 
-    public String authenticate(String username, String password) {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Invalid username or password."));
+    public String authenticate(String identifier, String password) {
+        User user;
+        try {
+            user = findUserByLoginIdentifier(identifier);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Invalid sign-in details. Check your email, username or matric number and try again.");
+        }
 
         if (!Boolean.TRUE.equals(user.getActive())) {
             throw new IllegalArgumentException("This account is inactive.");
@@ -226,7 +267,21 @@ public class UserService {
             throw new IllegalArgumentException("Invalid username or password.");
         }
 
-        return jwtUtil.generateToken(user.getUsername(), user.getRole());
+        return jwtUtil.generateToken(user.getUsername(), user.getRole(), user.getRoles());
+    }
+
+    private User findUserByLoginIdentifier(String identifier) {
+        String value = identifier == null ? "" : identifier.trim();
+        if (value.isEmpty()) {
+            throw new IllegalArgumentException("Enter your email address, username or matric number.");
+        }
+        return userRepository.findAll().stream()
+                .filter(user -> user.getUsername() != null && user.getUsername().equalsIgnoreCase(value)
+                        || user.getEmail() != null && user.getEmail().equalsIgnoreCase(value)
+                        || user.getStudent() != null && user.getStudent().getMatricNumber() != null
+                            && user.getStudent().getMatricNumber().equalsIgnoreCase(value))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Invalid sign-in details. Check your email, username or matric number and try again."));
     }
 
     public void resetPassword(String matricNumber, String newPassword) {

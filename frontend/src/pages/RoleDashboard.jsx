@@ -1,32 +1,33 @@
 import { useAuth } from '../context/AuthContext'
+import TodayPanel from '../components/TodayPanel'
+import NoticeStrip from '../components/NoticeStrip'
 import Dashboard from './Dashboard'
-import LecturerDashboard from './LecturerDashboard'
 import AdviserDashboard from './AdviserDashboard'
+import LecturerDashboard from './LecturerDashboard'
 import StudentDashboard from './StudentDashboard'
 import LabDashboard from './LabDashboard'
 
 function RoleDashboard() {
     const { user } = useAuth()
 
-    if (!user) return null
+    const roles = user?.roles?.length ? user.roles : [user?.role]
+    const has = (...values) => values.some(value => roles.includes(value))
+    let page
+    if (has('HOD', 'ADMIN')) page = <Dashboard />
+    else if (has('LECTURER', 'ADJUNCT')) page = <LecturerDashboard />
+    else if (has('LEVEL_ADVISER')) page = <AdviserDashboard />
+    else if (has('STUDENT')) page = <StudentDashboard />
+    else if (has('LAB_OFFICER', 'TECHNICAL_STAFF')) page = <LabDashboard />
+    else page = <Dashboard />
 
-    switch (user.role) {
-        case 'HOD':
-        case 'ADMIN':
-            return <Dashboard />
-        case 'LEVEL_ADVISER':
-            return <AdviserDashboard />
-        case 'LECTURER':
-        case 'ADJUNCT':
-            return <LecturerDashboard />
-        case 'STUDENT':
-            return <StudentDashboard />
-        case 'LAB_OFFICER':
-        case 'TECHNICAL_STAFF':
-            return <LabDashboard />
-        default:
-            return <p className="theme-text-muted">No dashboard is available for this role.</p>
-    }
+
+    return (
+        <>
+            <TodayPanel />
+            <NoticeStrip />
+            {page}
+        </>
+    )
 }
 
 export default RoleDashboard

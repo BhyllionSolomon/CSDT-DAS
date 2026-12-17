@@ -35,10 +35,11 @@ public interface CourseAllocationRepository extends JpaRepository<CourseAllocati
     );
 
     @Query("""
-        SELECT ca FROM CourseAllocation ca
+        SELECT DISTINCT ca FROM CourseAllocation ca
         JOIN FETCH ca.lecturer l
         JOIN FETCH ca.course c
         JOIN FETCH c.level
+        LEFT JOIN FETCH c.programmes
         JOIN FETCH ca.academicSession s
         WHERE l.id = :lecturerId
         ORDER BY s.startDate DESC, ca.semester, c.code

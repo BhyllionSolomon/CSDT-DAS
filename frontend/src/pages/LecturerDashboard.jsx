@@ -25,6 +25,12 @@ function LecturerDashboard() {
         <div>
             <h2 className="text-2xl font-bold mb-2">Welcome, {user.fullName}</h2>
 
+            <div className="flex flex-wrap gap-3 mb-4">
+                <Link to="/lecturer-students" className="accent-gradient text-white rounded-lg px-4 py-2 text-sm font-semibold">
+                    View my students and class lists →
+                </Link>
+            </div>
+
             {allocations.length === 0 ? (
                 <div className="card p-6">
                     <p className="theme-text-muted mb-2">

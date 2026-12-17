@@ -51,3 +51,7 @@ export async function setRequiredUnits(programmeId, levelId, semester, requiredU
     )
     return response.data
 }
+export async function createCourseForStudent(studentId, payload) {
+    const response = await api.post(`/course-registrations/student/${studentId}/quick-course`, payload)
+    return response.data
+}

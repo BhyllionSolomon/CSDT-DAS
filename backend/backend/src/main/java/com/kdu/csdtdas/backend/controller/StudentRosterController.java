@@ -13,7 +13,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/students/roster")
-@CrossOrigin(origins = "*")
 public class StudentRosterController {
 
     private final StudentRosterUploadService rosterService;

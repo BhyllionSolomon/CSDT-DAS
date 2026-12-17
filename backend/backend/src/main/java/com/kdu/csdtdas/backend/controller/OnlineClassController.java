@@ -12,7 +12,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/online-classes")
-@CrossOrigin(origins = "*")
 public class OnlineClassController {
 
     private final OnlineClassService classService;

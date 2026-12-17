@@ -7,7 +7,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/students/csv")
-@CrossOrigin(origins = "*")
 public class StudentCsvController {
 
     private final StudentCsvService studentCsvService;

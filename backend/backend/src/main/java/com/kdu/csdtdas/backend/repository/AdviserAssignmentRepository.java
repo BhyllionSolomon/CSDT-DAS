@@ -20,4 +20,14 @@ public interface AdviserAssignmentRepository extends JpaRepository<AdviserAssign
 
     @Query("SELECT a FROM AdviserAssignment a WHERE a.user.id = :userId AND a.endedAt IS NULL")
     List<AdviserAssignment> findActiveByUser(@Param("userId") Long userId);
+
+    @Query("""
+        SELECT a FROM AdviserAssignment a
+        JOIN FETCH a.user
+        JOIN FETCH a.programme
+        LEFT JOIN FETCH a.level
+        WHERE a.programme.id = :programmeId AND a.level.id = :levelId AND a.endedAt IS NULL
+    """)
+    List<AdviserAssignment> findActiveForGroup(@Param("programmeId") Long programmeId,
+                                               @Param("levelId") Long levelId);
 }

@@ -145,16 +145,25 @@ public class AccountSecurityService {
 
         User user = findByIdentifier(identifier);
 
-        // Same reply whether or not the account exists, so this cannot be used to find accounts.
-        if (user == null || !Boolean.TRUE.equals(user.getActive())
-                || user.getEmail() == null || user.getEmail().isBlank()) {
+        // Keep the public response generic, but record the internal outcome without logging
+        // the supplied identifier, email address, or verification code.
+        if (user == null) {
+            log.info("Password reset request: no matching account.");
+            return;
+        }
+        if (!Boolean.TRUE.equals(user.getActive()) || user.getEmail() == null || user.getEmail().isBlank()) {
+            log.warn("Password reset request skipped: accountId={}, active={}, emailConfigured={}",
+                    user.getId(), Boolean.TRUE.equals(user.getActive()),
+                    user.getEmail() != null && !user.getEmail().isBlank());
             return;
         }
 
         try {
             sendCode(user, "RESET", null, user.getEmail(), "resetting your password");
+            log.info("Password reset email accepted by provider: accountId={}", user.getId());
         } catch (RuntimeException e) {
-            log.warn("A password reset code could not be sent for '{}': {}", user.getUsername(), e.getMessage());
+            log.warn("Password reset email submission failed: accountId={}, errorType={}",
+                    user.getId(), e.getClass().getSimpleName());
         }
     }
 
@@ -275,7 +284,9 @@ public class AccountSecurityService {
 
         return userRepository.findAll().stream()
                 .filter(u -> u.getUsername().equalsIgnoreCase(id)
-                        || (u.getStudent() != null && u.getStudent().getMatricNumber().equalsIgnoreCase(id)))
+                        || (u.getEmail() != null && u.getEmail().equalsIgnoreCase(id))
+                        || (u.getStudent() != null && u.getStudent().getMatricNumber() != null
+                            && u.getStudent().getMatricNumber().equalsIgnoreCase(id)))
                 .findFirst()
                 .orElse(null);
     }

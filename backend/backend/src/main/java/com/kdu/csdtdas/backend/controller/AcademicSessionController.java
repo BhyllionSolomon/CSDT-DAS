@@ -13,7 +13,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/academic-sessions")
-@CrossOrigin(origins = "*")
 public class AcademicSessionController {
 
     private final AcademicSessionService academicSessionService;

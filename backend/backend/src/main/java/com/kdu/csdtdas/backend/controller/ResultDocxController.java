@@ -8,7 +8,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/results/docx")
-@CrossOrigin(origins = "*")
 public class ResultDocxController {
 
     private final ResultDocxService resultDocxService;

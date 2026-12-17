@@ -12,7 +12,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/self-results")
-@CrossOrigin(origins = "*")
 public class SelfReportedResultController {
 
     private final SelfReportedResultService service;

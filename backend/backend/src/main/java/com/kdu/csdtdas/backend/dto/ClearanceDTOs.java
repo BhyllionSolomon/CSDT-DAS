@@ -15,6 +15,8 @@ public final class ClearanceDTOs {
 
     public record Submit(String invoiceCode) {}
 
+    public record Activate(String registrationCode) {}
+
     public record Decision(String note) {}
 
     public record Assisted(Long studentId, String invoiceCode) {}

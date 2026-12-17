@@ -21,6 +21,7 @@ public class UserMapper {
         response.setEmail(user.getEmail());
         response.setPhoneNumber(user.getPhoneNumber());
         response.setRole(user.getRole());
+        response.setRoles(user.getRoles());
         response.setActive(user.getActive());
 
         if (user.getProgramme() != null) {
