@@ -177,39 +177,29 @@ export default function OnlineMeeting() {
                 <button type="button" disabled={!sessionId || available !== true || creating} onClick={() => startMeeting('VIDEO')} className="inline-flex items-center gap-2 rounded-lg accent-gradient text-white px-4 py-3 text-sm font-semibold disabled:opacity-50"><Video size={17}/>{creating ? 'Preparing…' : 'Start video conference'}</button>
                 <button type="button" disabled={!sessionId || available !== true || creating} onClick={() => startMeeting('AUDIO')} className="inline-flex items-center gap-2 rounded-lg border theme-border px-4 py-3 text-sm font-semibold disabled:opacity-50"><Mic size={17}/> Start audio meeting</button>
             </div>
-            {invitationCode && <div className="rounded-lg border border-emerald-500/40 p-3 space-y-2">
-                <p className="text-sm font-semibold">Meeting invitation link</p>
-                <div className="flex flex-col sm:flex-row gap-2">
-                    <input readOnly aria-label="Meeting invitation link" value={invitationCode.startsWith('http') ? invitationCode : `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}&mode=${inviteMode}`} onFocus={e => e.currentTarget.select()} className={field + ' min-w-0 flex-1 mt-0'}/>
-                    <button type="button" onClick={copyInvitation} className="inline-flex items-center justify-center gap-2 rounded-lg accent-gradient text-white px-4 py-2.5 text-sm font-semibold"><Copy size={15}/>{copied ? 'Copied' : 'Copy link'}</button>
+            <div className="rounded-lg border border-emerald-500/40 p-3 space-y-3">
+                <div>
+                    <p className="text-sm font-semibold">Meeting invitation link</p>
+                    {invitationCode ? <div className="flex flex-col sm:flex-row gap-2 mt-2">
+                        <input readOnly aria-label="Meeting invitation link" value={invitationCode.startsWith('http') ? invitationCode : `${window.location.origin}/online-meeting?invite=${encodeURIComponent(invitationCode)}&mode=${inviteMode}`} onFocus={e => e.currentTarget.select()} className={field + ' min-w-0 flex-1 mt-0'}/>
+                        <button type="button" onClick={copyInvitation} className="inline-flex items-center justify-center gap-2 rounded-lg accent-gradient text-white px-4 py-2.5 text-sm font-semibold"><Copy size={15}/>{copied ? 'Copied' : 'Copy link'}</button>
+                    </div> : <p className="text-xs theme-text-muted mt-1">Start a meeting or generate a link to invite participants.</p>}
                 </div>
-            </div>}
-            {canHost && <div className="rounded-lg border theme-border p-4 space-y-3">
-                <div><h3 className="font-semibold">Generate and send an invitation</h3><p className="text-sm theme-text-muted mt-1">Generate a reusable meeting link without starting the call. Search for the recipient and send the invitation through CSDT-DAS Messages whenever you need to.</p></div>
-                <div className="flex flex-wrap items-end gap-3">
-                    <label className="text-sm font-medium">Invitation type
-                        <select value={inviteMode} onChange={e => setInviteMode(e.target.value)} className={field}>
-                            <option value="VIDEO">Video meeting</option>
-                            <option value="AUDIO">Audio meeting</option>
-                        </select>
-                    </label>
-                    <button type="button" disabled={!sessionId || available !== true || creating} onClick={generateInvitation} className="inline-flex items-center gap-2 rounded-lg border theme-border px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Link2 size={16}/>{creating ? 'Generating…' : 'Generate invitation link'}</button>
-                    {invitationCode && <button type="button" onClick={copyInvitation} className="inline-flex items-center gap-2 rounded-lg border theme-border px-4 py-2.5 text-sm"><Copy size={15}/>{copied ? 'Copied' : 'Copy link'}</button>}
+                <div className="border-t theme-border pt-3 space-y-2">
+                    <p className="text-sm font-semibold">Send to CSDT-DAS users</p>
+                    <div className="relative"><Search className="absolute left-3 top-3" size={17}/><input value={peopleQuery} onChange={e => setPeopleQuery(e.target.value)} placeholder="Search by name, username or matric number" className={field + ' pl-10'}/></div>
+                    {peopleQuery.trim().length >= 2 && <div className="max-h-48 overflow-y-auto rounded-lg border theme-border divide-y">
+                        {people.map(person => <button type="button" key={person.id} onClick={() => toggleRecipient(person)} className="w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-black/5">
+                            <span className="min-w-0"><span className="block text-sm font-medium truncate">{person.fullName}</span><span className="block text-xs theme-text-muted">{person.role}{person.matricNumber ? ' · ' + person.matricNumber : ''}</span></span>
+                            {selectedPeople.some(p => p.id === person.id) ? <Check size={18} className="text-emerald-600"/> : <span className="text-xs theme-text-muted">Select</span>}
+                        </button>)}
+                        {!people.length && <p className="p-3 text-sm theme-text-muted">No matching users found.</p>}
+                    </div>}
+                    {selectedPeople.length > 0 && <div className="flex flex-wrap gap-2">{selectedPeople.map(person => <span key={person.id} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs" style={{background:'var(--surface-soft)'}}>{person.fullName}<button type="button" onClick={() => toggleRecipient(person)} aria-label={'Remove '+person.fullName}><X size={13}/></button></span>)}</div>}
+                    <button type="button" disabled={!invitationCode || !selectedPeople.length || sendingInvites} onClick={sendInvitations} className="inline-flex items-center gap-2 rounded-lg accent-gradient text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Send size={16}/>{sendingInvites ? 'Sending…' : `Send invitation${selectedPeople.length > 1 ? 's' : ''} (${selectedPeople.length})`}</button>
+                    {inviteNotice && <p className="text-sm text-emerald-700">{inviteNotice}</p>}
                 </div>
-                {invitationCode && <p className="text-xs theme-text-muted break-all">Current invitation code: {invitationCode}</p>}
-                <div className="relative"><Search className="absolute left-3 top-3" size={17}/><input value={peopleQuery} onChange={e => setPeopleQuery(e.target.value)} placeholder="Search recipient by name, username or matric number" className={field + ' pl-10'}/></div>
-                {peopleQuery.trim().length >= 2 && <div className="max-h-48 overflow-y-auto rounded-lg border theme-border divide-y">
-                    {people.map(person => <button type="button" key={person.id} onClick={() => toggleRecipient(person)} className="w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-black/5">
-                        <span className="min-w-0"><span className="block text-sm font-medium truncate">{person.fullName}</span><span className="block text-xs theme-text-muted">{person.role}{person.matricNumber ? ' · ' + person.matricNumber : ''}</span></span>
-                        {selectedPeople.some(p => p.id === person.id) ? <Check size={18} className="text-emerald-600"/> : <span className="text-xs theme-text-muted">Select</span>}
-                    </button>)}
-                    {!people.length && <p className="p-3 text-sm theme-text-muted">No matching users found.</p>}
-                </div>}
-                {selectedPeople.length > 0 && <div className="flex flex-wrap gap-2">{selectedPeople.map(person => <span key={person.id} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs" style={{background:'var(--surface-soft)'}}>{person.fullName}<button type="button" onClick={() => toggleRecipient(person)} aria-label={'Remove '+person.fullName}><X size={13}/></button></span>)}</div>}
-                <button type="button" disabled={!invitationCode || !selectedPeople.length || sendingInvites} onClick={sendInvitations} className="inline-flex items-center gap-2 rounded-lg accent-gradient text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"><Send size={16}/>{sendingInvites ? 'Sending invitations…' : `Send invitation${selectedPeople.length > 1 ? 's' : ''} (${selectedPeople.length})`}</button>
-                {!invitationCode && <p className="text-xs theme-text-muted">Generate a link first. The recipient search is available here at all times.</p>}
-                {inviteNotice && <p className="text-sm text-emerald-700">{inviteNotice}</p>}
-            </div>}
+            </div>
         </section>}
 
         <section className="card p-5 sm:p-6 space-y-4">
