@@ -350,22 +350,16 @@ export default function ProjectMeeting({ sessionId, supervisorId, mode = 'VIDEO'
         {error && <div className="mx-4 mt-3 rounded-lg bg-red-950 border border-red-800 p-3 text-sm text-red-200">{error}</div>}
 
         <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5">
-            {invitationLink && <section className="max-w-3xl mx-auto mb-4 rounded-xl border border-emerald-500/40 bg-emerald-950/50 p-3 sm:p-4 space-y-2">
+            <section className="max-w-3xl mx-auto mb-4 rounded-xl border border-emerald-500/40 bg-emerald-950/50 p-3 sm:p-4 space-y-2">
                 <p className="text-sm font-semibold text-emerald-200">Share this meeting link</p>
-                <div className="flex flex-col sm:flex-row gap-2">
-                    <input
-                        aria-label="Meeting invitation link"
-                        readOnly
-                        value={invitationLink}
-                        onFocus={event => event.currentTarget.select()}
-                        className="min-w-0 flex-1 rounded-lg border border-white/20 bg-slate-950 px-3 py-2 text-xs text-white"
-                    />
-                    <button type="button" onClick={copyInvite} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 px-4 py-2 text-sm font-semibold">
-                        <Copy size={15}/>{inviteCopied ? 'Copied' : 'Copy link'}
-                    </button>
-                </div>
-                <p className="text-xs text-emerald-100/80">Send this link to CSDT-DAS users. They can open it to join this same {mode === 'AUDIO' ? 'audio' : 'video'} meeting.</p>
-            </section>}
+                {invitationLink ? <>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                        <input aria-label="Meeting invitation link" readOnly value={invitationLink} onFocus={event => event.currentTarget.select()} className="min-w-0 flex-1 rounded-lg border border-white/20 bg-slate-950 px-3 py-2 text-xs text-white"/>
+                        <button type="button" onClick={copyInvite} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 px-4 py-2 text-sm font-semibold"><Copy size={15}/>{inviteCopied ? 'Copied' : 'Copy link'}</button>
+                    </div>
+                    <p className="text-xs text-emerald-100/80">Send this link to CSDT-DAS users to join this same {mode === 'AUDIO' ? 'audio' : 'video'} meeting.</p>
+                </> : <p className="text-sm text-amber-200">Invitation link was not returned. Close this room and start the meeting again. If it happens again, report it to the administrator.</p>}
+            </section>
             {mode === 'VIDEO' ? <>
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] gap-4 items-start">
                     <aside className="min-w-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-3">
