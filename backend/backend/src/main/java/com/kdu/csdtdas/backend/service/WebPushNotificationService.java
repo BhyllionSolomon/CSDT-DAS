@@ -101,6 +101,19 @@ public class WebPushNotificationService {
     }
 
     public void notifyUser(Long recipientId, String senderName, Long messageId, String targetUrl) {
+        notifyUser(recipientId, senderName, messageId, targetUrl,
+                "New CSDT-DAS message", "You have a new private message from " + safeName(senderName) + ". Open CSDT-DAS to read it.");
+    }
+
+    public void notifyMissedCall(Long recipientId, String callerName, Long messageId, String mode) {
+        String callType = "AUDIO".equalsIgnoreCase(mode) ? "audio" : "video";
+        notifyUser(recipientId, callerName, messageId, "/messages",
+                "Missed " + callType + " call",
+                safeName(callerName) + " tried to call you on CSDT-DAS.");
+    }
+
+    private void notifyUser(Long recipientId, String senderName, Long messageId, String targetUrl,
+                            String title, String body) {
         if (!configured() || recipientId == null) {
             log.warn("Push skipped: configured={}, recipientPresent={}", configured(), recipientId != null);
             return;
@@ -112,8 +125,8 @@ public class WebPushNotificationService {
         }
         try {
             Map<String, String> payload = new LinkedHashMap<>();
-            payload.put("title", "New CSDT-DAS message");
-            payload.put("body", "You have a new private message from " + safeName(senderName) + ". Open CSDT-DAS to read it.");
+            payload.put("title", title);
+            payload.put("body", body);
             payload.put("url", safeTargetUrl(targetUrl));
             payload.put("tag", "csdtdas-direct-message-" + messageId);
             String json = mapper.writeValueAsString(payload);
